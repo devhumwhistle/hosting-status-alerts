@@ -204,6 +204,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   let objs = [], nextRowZ = 40, laneBusy = [0, 0, 0];
   let lane = 1, px = 0, py = 0, vy = 0, rollT = 0, lastLane = 1, lastStumble = -99, stumbleFlash = 0, sideGrace = 0;
   let magnetT = 0, multT = 0, crashT = 0, particles = [];
+  let pz = 0, crashVz = 0, tip = 0, landed = false;
   let best = 0;
   try { best = parseInt(localStorage.getItem('raildash.best') || '0', 10) || 0; } catch (e) {}
   $('bestMenu').textContent = best;
@@ -213,6 +214,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     objs = []; nextRowZ = 45; laneBusy = [0, 0, 0];
     lane = 1; lastLane = 1; px = 0; py = 0; vy = 0; rollT = 0; lastStumble = -99; stumbleFlash = 0; sideGrace = 0;
     magnetT = 0; multT = 0; crashT = 0; particles = []; camX = 0;
+    pz = 0; crashVz = 0; tip = 0; landed = false;
   }
 
   // ---------- spawning ----------
@@ -347,7 +349,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function resume() { if (state !== 'paused') return; state = 'play'; show('paused', false); last = performance.now(); }
   function crash(caught) {
     if (state !== 'play') return;
-    state = 'crashed'; crashT = 0; shake = 0.5;
+    state = 'crashed'; crashT = 0; shake = 0.6;
+    // knock-back: pop up and fly backwards off the obstacle
+    rollT = 0; landed = false; tip = 0;
+    vy = Math.max(vy, 0) + 8.5; crashVz = -3.2;
+    const [hx, hy] = P(px, py + 1.2, 0.4);
+    for (let j = 0; j < 14; j++) particles.push({ x: hx, y: hy, vx: rnd(-220, 220), vy: rnd(-260, -40), life: 0.5, c: j % 2 ? '#ffffff' : C.coin });
     $('overTitle').textContent = caught ? 'Clipped twice' : 'Wiped out';
     sfx(160, 0.45, 'sawtooth', -120, 0.1);
   }
@@ -380,7 +387,23 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   function update(dt) {
     time += dt;
     if (state === 'menu' || state === 'over') { dist += 7 * dt; runT += dt; camX *= 0.9; return; }
-    if (state === 'crashed') { crashT += dt; if (crashT > 0.9) finish(); return; }
+    if (state === 'crashed') {
+      crashT += dt;
+      vy -= GRAV * dt; py += vy * dt; pz = Math.max(-0.75, pz + crashVz * dt);
+      if (py <= 0) {
+        py = 0;
+        if (vy < -4) { vy = -vy * 0.32; crashVz *= 0.4; shake = Math.max(shake, 0.35); sfx(90, 0.15, 'square', -30, 0.07); }
+        else { vy = 0; crashVz = 0; landed = true; }
+      }
+      // tip over backwards while airborne, lie flat once down
+      tip += ((Math.PI / 2) - tip) * Math.min(1, dt * 5);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      if (crashT > 1.9) finish();
+      return;
+    }
     if (state !== 'play') return;
 
     speed = Math.min(36, 14 + time * 0.2);
@@ -648,18 +671,24 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 
   // The courier: seen from behind — yellow helmet, coral jacket, teal backpack with a reflective strip.
   function drawPlayer() {
-    const [gx, gy, s] = P(px, 0, 0);
+    const [gx, gy, s] = P(px, 0, pz);
     // shadow
     const shadowK = Math.max(0.35, 1 - py * 0.25);
     ctx.fillStyle = 'rgba(20,10,30,.35)';
     ctx.beginPath(); ctx.ellipse(gx, gy, s * 0.5 * shadowK, s * 0.16 * shadowK, 0, 0, Math.PI * 2); ctx.fill();
-    const [x, y] = P(px, py, 0), u = s;
+    const [x, y] = P(px, py, pz), u = s;
     const crashed = state === 'crashed';
     const lean = (laneX(lane) - px) * 0.12;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(lean + (crashed ? -0.5 : 0));
+    ctx.save(); ctx.translate(x, y);
+    if (crashed) {
+      // falling backwards toward the camera: spin a little in the air, then flatten out on the ground
+      const wobble = landed ? 0 : Math.sin(crashT * 22) * 0.18;
+      ctx.rotate(wobble);
+      ctx.scale(1, Math.max(0.3, Math.cos(tip)));
+    } else ctx.rotate(lean);
     if (stumbleFlash > 0 && Math.floor(stumbleFlash * 20) % 2 === 0) ctx.globalAlpha = 0.5;
 
-    if (rollT > 0 && py <= 0.001) {
+    if (!crashed && rollT > 0 && py <= 0.001) {
       const a = runT * 18;
       ctx.translate(0, -u * 0.45);
       rr(-u * 0.42, -u * 0.36, u * 0.84, u * 0.72, u * 0.3, C.jacket);
@@ -669,7 +698,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       ctx.restore(); return;
     }
 
-    const airborne = py > 0.001;
+    const airborne = py > 0.001 || crashed;
     const ph = runT * (8 + speed * 0.25);
     const stepL = airborne ? -0.2 : Math.sin(ph), stepR = airborne ? 0.15 : -Math.sin(ph);
     const hip = -u * 0.85;
@@ -698,6 +727,25 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     ctx.fillStyle = C.helmet; ctx.beginPath(); ctx.arc(0, -u * 1.86, u * 0.23, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e0a82a'; ctx.fillRect(-u * 0.04, -u * 2.08, u * 0.08, u * 0.3);
     ctx.restore();
+
+    // dizzy stars circling the helmet once the courier is down
+    if (crashed && landed) {
+      const hy = y - u * 1.86 * Math.max(0.3, Math.cos(tip)) - u * 0.35;
+      ctx.fillStyle = C.coin;
+      for (let i = 0; i < 3; i++) {
+        const a = crashT * 6 + i * (Math.PI * 2 / 3);
+        const sx = x + Math.cos(a) * u * 0.45, sy = hy + Math.sin(a) * u * 0.12;
+        star(sx, sy, u * (0.09 + 0.03 * Math.sin(a)));
+      }
+    }
+  }
+  function star(cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill();
   }
 
   function render() {
