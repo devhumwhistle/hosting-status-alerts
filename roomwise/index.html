@@ -68,12 +68,23 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .snap-toggle { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
 .snap-toggle[aria-pressed="false"] { border-color: var(--line); background: var(--surface); color: var(--muted); }
 .fit-btn { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
+.grab { display: flex; justify-content: center; padding: 7px 0 3px; cursor: grab; touch-action: none; flex: none; }
+.grab span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
+.tuck { display: none; align-items: center; gap: 8px; padding: 2px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); touch-action: none; }
+.tuck span { flex: 1; color: var(--muted); font-size: 13px; font-weight: 600; }
+#app.tucked .drawer { height: auto; }
+#app.tucked .drawer .tabs, #app.tucked .drawer .pane { display: none; }
+#app.tucked .tuck { display: flex; }
+#app.bare .bar, #app.bare .rooms, #app.bare .plan-tools, #app.bare .drawer, #app.bare .status, #app.bare .snap-toggle, #app.bare .fit-btn { display: none !important; }
+.show-ui { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; opacity: .85; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 3; }
+#app.bare .plan-wrap { margin-top: env(safe-area-inset-top, 0px); }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
 .toast.show { opacity: 1; }
 
-.drawer { flex: 0 0 auto; height: min(44%, 420px); background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+.drawer { flex: 0 0 auto; height: min(44%, 420px); transition: height .25s ease; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
 .tabs { display: flex; gap: 4px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
 .tab { flex: 1; border: 0; background: none; padding: 9px 4px 10px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; position: relative; }
 .tab.on { color: var(--ink); border-bottom-color: var(--accent); }
@@ -170,9 +181,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <div class="toast" id="toast"></div>
+    <button class="show-ui" id="showUI" hidden>Show tools</button>
   </div>
 
-  <section class="drawer">
+  <section class="drawer" id="drawer">
+    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Swipe down to tuck the tools away, swipe up to bring them back"><span></span></div>
+    <div class="tuck" id="tuck"><span>Swipe up for tools</span><button class="btn sm" id="tuckOpen">Show tools</button><button class="btn sm" id="hideAll">Hide everything</button></div>
     <div class="tabs" role="tablist">
       <button class="tab on" data-t="add">Add</button>
       <button class="tab" data-t="item">Item</button>
@@ -1160,6 +1174,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
   function refreshAll() { renderRooms(); fit(); draw(); renderPane(); }
+
+  // ---- tools drawer: normal → tucked → bare (just the room). Swipe down to hide, up to show ----
+  let uiMode = 'normal';
+  function setUI(m) {
+    uiMode = m;
+    const app = $('app');
+    app.classList.toggle('tucked', m === 'tucked');
+    app.classList.toggle('bare', m === 'bare');
+    $('showUI').hidden = m !== 'bare';
+    if (m === 'bare') toast('Room only. Tap “Show tools” to bring everything back');
+  }
+  const down = () => setUI(uiMode === 'normal' ? 'tucked' : 'bare');
+  const up = () => setUI('normal');
+  let sw = null;
+  for (const el of [$('grab'), $('tuck'), document.querySelector('.tabs')]) {
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button') && el !== document.querySelector('.tabs')) return; sw = { y: e.clientY, t: Date.now(), el }; });
+  }
+  window.addEventListener('pointerup', e => {
+    if (!sw) return;
+    const dy = e.clientY - sw.y, el = sw.el; sw = null;
+    if (dy > 35) down();
+    else if (dy < -35) up();
+    else if (el.id === 'grab') (uiMode === 'normal' ? down : up)();  // a tap on the handle toggles too
+  });
+  $('grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (uiMode === 'normal' ? down : up)(); } });
+  $('tuckOpen').addEventListener('click', up);
+  $('hideAll').addEventListener('click', () => setUI('bare'));
+  $('showUI').addEventListener('click', up);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && uiMode !== 'normal') up(); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
