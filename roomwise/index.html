@@ -108,9 +108,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .show-ui { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; opacity: .85; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 3; }
 #app.bare .plan-wrap { margin-top: env(safe-area-inset-top, 0px); }
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
-.money { position: absolute; inset: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; transform: translateX(0); transition: transform .25s ease; }
-.money.off { transform: translateX(100%); }
-.money-bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.money { position: absolute; inset: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; transform: translateY(0); transition: transform .34s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
+.money.off { transform: translateY(100%); }
+.money.dragging { transition: none; }
+.money-grab { display: flex; justify-content: center; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 0; background: var(--surface); touch-action: none; cursor: grab; }
+.money-grab span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
+.money-bar { touch-action: none; }
+.money-bar { display: flex; align-items: center; gap: 10px; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--surface); }
 .money-bar b { flex: 1; font: 700 18px var(--display); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .money-body { flex: 1; overflow-y: auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 16px; }
 .m-hero { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -274,7 +278,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </div>
 
   <section class="drawer" id="drawer">
-    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Swipe up for more detail, swipe down to tuck the tools away"><span></span></div>
+    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Swipe up for more detail and then your budget, swipe down to tuck the tools away"><span></span></div>
     <div class="tuck" id="tuck"><span>Swipe up for tools</span><button class="btn sm" id="tuckOpen">Show tools</button><button class="btn sm" id="hideAll">Hide everything</button></div>
     <div class="tabs" role="tablist">
       <button class="tab on" data-t="add">Add</button>
@@ -286,7 +290,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </section>
 
   <section class="money" id="money" aria-label="Money" hidden>
-    <div class="money-bar"><button class="btn sm" id="moneyBack">‹ Back</button><b id="moneyTitle">Money</b><button class="btn sm" id="moneyEdit">Edit budget</button></div>
+    <div class="money-grab" id="moneyGrab" role="button" tabindex="0" aria-label="Swipe down to close Money"><span></span></div>
+    <div class="money-bar" id="moneyBarEl"><button class="btn sm" id="moneyBack">‹ Back</button><b id="moneyTitle">Money</b><button class="btn sm" id="moneyEdit">Edit budget</button></div>
     <div class="money-body" id="moneyBody"></div>
   </section>
   <div class="mtip" id="mtip" hidden></div>
@@ -1052,11 +1057,32 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   let moneyRoom = null;
   function openMoney(rid) {
     moneyRoom = rid || null;
-    const m = $('money'); m.hidden = false; m.classList.add('off');
+    const m = $('money'); m.hidden = false; m.style.transform = ''; m.classList.add('off');
     renderMoney();
     requestAnimationFrame(() => requestAnimationFrame(() => m.classList.remove('off')));
   }
-  function closeMoney() { const m = $('money'); m.classList.add('off'); setTimeout(() => { m.hidden = true; }, 260); hideTip(); }
+  function closeMoney() { const m = $('money'); m.classList.remove('dragging'); m.style.transform = ''; m.classList.add('off'); setTimeout(() => { if (m.classList.contains('off')) m.hidden = true; }, calm.matches ? 0 : 350); hideTip(); }
+  // pull the Money screen down by its handle or title bar; it follows your finger
+  let mdrag = null;
+  for (const el of [$('moneyGrab'), $('moneyBarEl')]) el.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    mdrag = { y: e.clientY, dy: 0, id: e.pointerId }; $('money').classList.add('dragging');
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  window.addEventListener('pointermove', e => {
+    if (!mdrag || e.pointerId !== mdrag.id) return;
+    mdrag.dy = Math.max(0, e.clientY - mdrag.y);
+    $('money').style.transform = `translateY(${mdrag.dy}px)`;
+  });
+  const endMoneyDrag = e => {
+    if (!mdrag || (e && e.pointerId !== mdrag.id)) return;
+    const dy = mdrag.dy, tap = dy < 4; mdrag = null;
+    const m = $('money'); m.classList.remove('dragging');
+    if (dy > 90) closeMoney();
+    else { m.style.transform = ''; if (tap && e && e.target.closest('#moneyGrab')) closeMoney(); }
+  };
+  window.addEventListener('pointerup', endMoneyDrag); window.addEventListener('pointercancel', endMoneyDrag);
+  $('moneyGrab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); closeMoney(); } });
   $('moneyBack').addEventListener('click', () => { if (moneyRoom) { moneyRoom = null; renderMoney(); $('moneyBody').scrollTop = 0; } else closeMoney(); });
   const buyable = items => items.filter(it => !isFixture(it));
   function statsFor(items) {
@@ -1405,7 +1431,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     app.classList.toggle('tucked', m === 'tucked');
     app.classList.toggle('expanded', m === 'expanded');
     if (m === 'expanded' || from === 'expanded') renderPane();
-    if (m === 'expanded' && !moreHinted) { moreHinted = true; toast('More detail. Swipe down to go back'); }
+    if (m === 'expanded' && !moreHinted) { moreHinted = true; toast('More detail. Swipe up again for your budget, or down to go back'); }
   }
   let moreHinted = false;
   const down = () => setUI(uiMode === 'expanded' ? 'normal' : uiMode === 'normal' ? 'tucked' : 'bare');
@@ -1418,14 +1444,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!sw) return;
     const dy = e.clientY - sw.y, el = sw.el; sw = null;
     if (dy > 35) down();
+    else if (dy < -35 && (uiMode === 'expanded' || dy < -200)) { openMoney(); setUI('normal'); }
     else if (dy < -35) up();
     else if (el.id === 'grab') setUI(uiMode === 'normal' ? 'tucked' : 'normal');  // a tap on the handle toggles too
   });
-  $('grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUI(uiMode === 'normal' ? 'tucked' : 'normal'); } if (e.key === 'ArrowUp') { e.preventDefault(); up(); } if (e.key === 'ArrowDown') { e.preventDefault(); down(); } });
+  $('grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUI(uiMode === 'normal' ? 'tucked' : 'normal'); } if (e.key === 'ArrowUp') { e.preventDefault(); if (uiMode === 'expanded') { openMoney(); setUI('normal'); } else up(); } if (e.key === 'ArrowDown') { e.preventDefault(); down(); } });
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
