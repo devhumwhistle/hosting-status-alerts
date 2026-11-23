@@ -48,6 +48,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .room-edit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
+.no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
 .toast.show { opacity: 1; }
 
@@ -81,7 +83,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .opt.on small { color: var(--accent); }
 .btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.btn.danger { color: var(--danger); }
+.btn.danger { color: var(--danger); white-space: normal; }
 .btn.sm { padding: 6px 10px; font-size: 13px; }
 .angle { display: flex; align-items: center; gap: 8px; }
 .angle input[type=range] { flex: 1; accent-color: var(--accent); }
@@ -129,7 +131,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
-    <button class="room-edit" id="roomEdit">Room size</button>
+    <button class="room-edit" id="roomEdit">Edit room</button>
+    <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <div class="toast" id="toast"></div>
   </div>
 
@@ -228,7 +231,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   let S;
   try { S = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) { S = null; }
-  if (!S || !Array.isArray(S.rooms) || !S.rooms.length) S = example();
+  if (!S || !Array.isArray(S.rooms)) S = example();
   const save = () => { try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {} };
   const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
 
@@ -308,7 +311,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fit(); draw();
   }
-  function fit() { const r = room(); const pad = 34; sc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; }
+  function fit() { const r = room(); if (!r) return; const pad = 34; sc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; }
   const toScreen = (x, y) => [ox + x * sc, oy + y * sc];
   const toWorld = (px, py) => [(px - ox) / sc, (py - oy) / sc];
 
@@ -355,6 +358,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     readTheme();
     const r = room();
     ctx.clearRect(0, 0, W, H);
+    $('noRooms').hidden = !!r; $('roomEdit').hidden = !r;
+    if (!r) { $('status').innerHTML = ''; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
     ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
@@ -431,6 +436,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   cvs.addEventListener('pointerdown', e => {
     const [px, py] = pointerWorld(e), r = room();
+    if (!r) return;
     const s = r.items.find(i => i.uid === sel);
     if (s) {
       const hit = corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18);
@@ -449,6 +455,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     draw();
   });
   cvs.addEventListener('pointermove', e => {
+    if (!room()) return;
     if (!drag) { const [px, py] = pointerWorld(e); const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
     const it = room().items.find(i => i.uid === drag.uid); if (!it) return;
     const [px, py] = pointerWorld(e);
@@ -478,7 +485,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const b = e.target.closest('[data-r]'); if (!b) return;
     S.cur = b.dataset.r; sel = null; save(); renderRooms(); fit(); draw(); renderPane();
   });
-  $('roomEdit').addEventListener('click', () => roomSheet(room()));
+  $('roomEdit').addEventListener('click', () => { if (room()) roomSheet(room()); });
+  $('firstRoom').addEventListener('click', () => roomSheet(null));
   function roomSheet(r) {
     const isNew = !r;
     openSheet(`<h2>${isNew ? 'Add a room' : 'Edit room'}</h2>
@@ -487,7 +495,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="field"><label for="rl">Length (m)</label><input id="rl" type="number" step="0.05" min="1" max="20" inputmode="decimal" value="${r ? (r.l / 100).toFixed(2) : '3.20'}"></div></div>
       <p>Measure wall to wall. Furniture keeps its place if you resize.</p>
       <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">${isNew ? 'Add room' : 'Save'}</button></div>
-      ${isNew ? '' : `<div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del" ${S.rooms.length < 2 ? 'disabled' : ''}>Delete room</button></div>`}`);
+      ${isNew ? '' : `<div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del">Delete room</button></div>`}`);
     $('cancel').onclick = closeSheet;
     $('ok').onclick = () => {
       const w = Math.round(Math.min(2000, Math.max(100, parseFloat($('rw').value) * 100)) || 350);
@@ -500,7 +508,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!isNew) {
       let armed = { clear: false, del: false };
       $('clear').onclick = () => { if (!armed.clear) { armed.clear = true; $('clear').textContent = 'Tap again to empty'; return; } r.items = []; sel = null; save(); closeSheet(); draw(); renderPane(); };
-      $('del').onclick = () => { if (S.rooms.length < 2) return; if (!armed.del) { armed.del = true; $('del').textContent = 'Tap again to delete'; return; } S.rooms = S.rooms.filter(x => x !== r); S.cur = S.rooms[0].id; sel = null; save(); closeSheet(); renderRooms(); fit(); draw(); renderPane(); };
+      $('del').onclick = () => {
+        if (!armed.del) { armed.del = true; const n = r.items.length; $('del').textContent = n ? `Tap again: delete room and ${n} item${n > 1 ? 's' : ''}` : 'Tap again to delete'; return; }
+        const idx = S.rooms.indexOf(r);
+        S.rooms = S.rooms.filter(x => x !== r);
+        S.cur = (S.rooms[Math.max(0, idx - 1)] || {}).id || null; sel = null;
+        save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
+        toast(`Deleted ${r.name}`);
+      };
     }
   }
 
@@ -542,7 +557,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <div class="grid">${CAT.filter(c => c.group === group).map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small></button>`).join('')}
         <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
     } else if (tab === 'item') {
-      const it = room().items.find(i => i.uid === sel);
+      const it = room()?.items.find(i => i.uid === sel);
       if (!it) { P.innerHTML = `<div class="empty">Tap a piece on the plan to edit it.<br>Drag to move. Grab any corner handle and spin to rotate.</div>`; return; }
       const tiers = tiersFor(it);
       P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
@@ -610,11 +625,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('pane').addEventListener('click', e => {
     const g = e.target.closest('[data-g]'); if (g) { group = g.dataset.g; renderPane(); return; }
     const a = e.target.closest('[data-add]'); if (!a) return;
+    if (!room()) { toast('Add a room first'); roomSheet(null); return; }
     if (a.dataset.add === '__custom') { customSheet(); return; }
     addItem({ id: a.dataset.add, name: C[a.dataset.add].name, w: C[a.dataset.add].w, d: C[a.dataset.add].d });
   });
   function addItem(base) {
     const r = room();
+    if (!r) { toast('Add a room first'); roomSheet(null); return; }
     const it = { uid: S.uid++, x: Math.round(r.w / 2 / 5) * 5, y: Math.round(r.l / 2 / 5) * 5, a: 0, tier: 'standard', later: false, ...base };
     // nudge so new items don't land exactly on top of each other
     let tries = 0; while (tries < 12 && r.items.some(o => o.x === it.x && o.y === it.y)) { it.x += 15; it.y += 15; tries++; }
