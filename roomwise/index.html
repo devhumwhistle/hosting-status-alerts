@@ -33,6 +33,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }
 .brand { font: 700 20px var(--display); letter-spacing: -.01em; flex: 1; }
 .brand span { color: var(--accent); }
+.hist { display: flex; gap: 4px; }
+.hbtn { display: flex; flex-direction: column; align-items: center; gap: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 2px 8px 3px; font-size: 16px; line-height: 1.1; cursor: pointer; min-width: 44px; }
+.hbtn span { font-size: 10px; font-weight: 600; color: var(--muted); }
+.hbtn:disabled { opacity: .4; cursor: default; }
 .budget-pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
 .budget-pill.over { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .budget-pill.under { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
@@ -149,6 +153,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 <div id="app">
   <header class="bar">
     <div class="brand">Room<span>wise</span></div>
+    <div class="hist"><button class="hbtn" id="undoBtn" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="redoBtn" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div>
     <button class="budget-pill" id="budgetPill">Budget</button>
   </header>
   <nav class="rooms" id="rooms" aria-label="Rooms"></nav>
@@ -276,10 +281,32 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     rm.design = d.id; rm.items = d.items;
   }
   const activeDesign = rm => rm.designs && rm.designs.find(x => x.id === rm.design);
+  // history: every save is a step; quick bursts (typing a name) become one step; switching rooms isn't a step
+  let undoStack = [], redoStack = [], lastSnap = null, lastPush = 0;
+  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined });
   const save = () => {
     for (const rm of S.rooms) { const d = activeDesign(rm); if (d) d.items = rm.items; } // the open design always holds the latest changes
+    const now = snap();
+    if (lastSnap !== null && now !== lastSnap) {
+      if (Date.now() - lastPush > 600) { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); }
+      lastPush = Date.now(); redoStack = [];
+    }
+    lastSnap = now;
     try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {}
+    syncHist();
   };
+  function syncHist() { const u = document.getElementById('undoBtn'), rd = document.getElementById('redoBtn'); if (u) { u.disabled = !undoStack.length; rd.disabled = !redoStack.length; } }
+  function restore(json) {
+    const cur = S.cur;
+    S = JSON.parse(json);
+    S.cur = S.rooms.some(x => x.id === cur) ? cur : (S.rooms[0] || {}).id || null;
+    S.rooms.forEach(ensureDesigns);
+    lastSnap = json; lastPush = 0; sel = null; drag = null;
+    try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {}
+    syncHist(); refreshAll();
+  }
+  function undo() { if (!undoStack.length) return; redoStack.push(lastSnap); restore(undoStack.pop()); toast('Undone'); }
+  function redo() { if (!redoStack.length) return; undoStack.push(lastSnap); restore(redoStack.pop()); toast('Redone'); }
   function settleWallItems() { for (const rm of S.rooms) for (const it of rm.items) if (it.id === 'door' || it.id === 'window') { if (it.id === 'window' && it.d > 10) it.d = 10; attachToWall(it, rm, it.wall); } }
   const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
 
@@ -759,7 +786,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return null;
   }
   // ---- view: pinch zoom, two-finger pan, one-finger pan on empty floor, wheel zoom ----
-  const ptrs = new Map(); let pinch = null;
+  const ptrs = new Map(); let pinch = null, selectHints = 0;
   const MIN_Z = 0.6, MAX_Z = 8;
   function setView(nsc, px, py, wx, wy) {
     sc = Math.min(fitSc * MAX_Z, Math.max(fitSc * MIN_Z, nsc));
@@ -810,10 +837,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         draw(); return;
       }
     }
-    const it = hitItem(px, py);
+    // a tap inside the selected piece keeps it, even if something else sits on top
+    const selIt = r.items.find(i => i.uid === sel);
+    const inside = q => { const [wx0, wy0] = toWorld(px, py), c = Math.cos(-rad(q.a)), sn = Math.sin(-rad(q.a)), dx = wx0 - q.x, dy = wy0 - q.y; return Math.abs(dx * c - dy * sn) <= q.w / 2 && Math.abs(dx * sn + dy * c) <= q.d / 2; };
+    const it = selIt && inside(selIt) ? selIt : hitItem(px, py);
     if (!it) {
       if (sel) { sel = null; renderPane(); }
-      drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy };
+      // phones and tablets move the plan with two fingers only; a mouse can drag empty floor
+      if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy };
+      draw(); return;
+    }
+    if (it.uid !== sel) {
+      // first tap only selects, so nothing gets knocked out of place by accident
+      sel = it.uid; drag = null;
+      if (tab !== 'item') setTab('item'); else renderPane();
+      if (selectHints < 2) { selectHints++; toast(`${it.name} selected. Now drag it to move`); }
       draw(); return;
     }
     const [wx, wy] = toWorld(px, py);
@@ -978,7 +1016,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
     } else if (tab === 'item') {
       const it = room()?.items.find(i => i.uid === sel);
-      if (!it) { P.innerHTML = `<div class="empty">Tap a piece on the plan to edit it.<br>Drag to move. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
+      if (!it) { P.innerHTML = `<div class="empty">Tap a piece once to select it, then drag it to move.<br>Move the plan with two fingers. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
       if (isWallItem(it)) { wallPanel(P, it); return; }
       const tiers = tiersFor(it);
       P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
@@ -1179,6 +1217,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   S.rooms.forEach(ensureDesigns);
   settleWallItems();
+  lastSnap = snap();
+  $('undoBtn').addEventListener('click', undo);
+  $('redoBtn').addEventListener('click', redo);
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.target.closest('input, select, textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+  });
   renderRooms(); resize(); renderPane();
   if (S.example) { S.example = false; save(); setTimeout(() => toast('Example plan: edit it, or start fresh from the budget button'), 300); }
 })();
