@@ -1,0 +1,733 @@
+<title>Floorplan Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@500;700;800&display=swap">
+<style>
+/* Layout: portrait column — job header, client brief strip, floor-plan canvas, furniture drawer. One light "drafting table" look in both themes. */
+:root {
+  --bg: #e7eaf0;
+  --panel: #ffffff;
+  --ink: #1d2430;
+  --muted: #687082;
+  --line: #d6dbe4;
+  --accent: #5b4fd6;
+  --money: #168a5b;
+  --warn: #dc4f3d;
+  --star: #f5b301;
+  --display: 'Bricolage Grotesque', 'Trebuchet MS', system-ui, sans-serif;
+  --ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); }
+body { display: flex; justify-content: center; font-family: var(--ui); -webkit-tap-highlight-color: transparent; }
+#app { position: relative; width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.head { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); }
+.job { flex: 1; min-width: 0; }
+.job small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.job h1 { margin: 0; font: 800 clamp(20px, 6vw, 26px)/1.05 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wallet { font: 800 clamp(18px, 5.4vw, 22px) var(--display); color: var(--money); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ring { position: relative; width: 46px; height: 46px; flex: none; }
+.ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 14px var(--display); font-variant-numeric: tabular-nums; }
+
+.brief { display: flex; align-items: center; gap: 8px; margin: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); background: var(--panel); border-radius: 14px; padding: 8px 8px 8px 10px; border: 1px solid var(--line); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 800 15px var(--display); color: #fff; flex: none; }
+.brief-text { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.brief-text span { color: var(--muted); font-weight: 600; }
+.brief-text .chip { color: #fff; font-weight: 800; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; }
+.btn { border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 800; font-size: 14px; cursor: pointer; background: var(--bg); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.big { width: 100%; padding: 15px; font: 800 18px var(--display); border-radius: 14px; }
+
+.stage { position: relative; flex: 1 1 auto; min-height: 200px; margin-top: 8px; }
+#plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.seltools { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; border-radius: 16px; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100% - 24px); }
+.seltools .nm { font-size: 12px; font-weight: 800; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.tool { border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.tool.del { background: var(--warn); }
+.sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; flex: none; }
+.sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; z-index: 4; }
+.toast.show { opacity: 1; }
+
+.drawer { flex: 0 0 auto; background: var(--panel); border-radius: 20px 20px 0 0; box-shadow: 0 -4px 18px rgba(20,30,50,.12); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.finrow { display: flex; align-items: center; gap: 8px; padding: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.finrow .opts { display: flex; gap: 6px; overflow-x: auto; }
+.fin { display: flex; align-items: center; gap: 5px; border: 1.5px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 9px 4px 4px; font-size: 12px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.fin i { width: 16px; height: 16px; border-radius: 50%; }
+.fin.on { border-color: var(--accent); background: #efedff; }
+.cats { display: flex; gap: 6px; overflow-x: auto; padding: 0 max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); scrollbar-width: none; }
+.cat { border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 13px; background: var(--bg); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.cat.on { background: var(--ink); color: #fff; }
+.items { display: flex; gap: 8px; overflow-x: auto; padding: 2px max(14px, env(safe-area-inset-right, 0px)) 2px max(14px, env(safe-area-inset-left, 0px)); scrollbar-width: thin; }
+.item { flex: 0 0 88px; border: 1.5px solid var(--line); border-radius: 14px; background: #fafbfc; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.item img { width: 60px; height: 60px; }
+.item b { font-size: 12px; line-height: 1.15; text-align: center; min-height: 28px; display: flex; align-items: center; }
+.item span { font-size: 12px; font-weight: 800; color: var(--money); font-variant-numeric: tabular-nums; }
+.item.poor span { color: var(--warn); }
+.item.need { border-color: var(--accent); }
+
+.sheet-wrap { position: absolute; inset: 0; background: rgba(20,26,40,.5); display: flex; align-items: flex-end; z-index: 6; }
+.sheet { width: 100%; max-height: 92%; overflow-y: auto; background: var(--panel); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; gap: 12px; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+.sheet h2 { margin: 0; font: 800 26px/1.1 var(--display); text-wrap: balance; }
+.sheet p { margin: 0; color: var(--muted); font-weight: 600; line-height: 1.45; }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.checks { display: flex; flex-direction: column; gap: 6px; }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; }
+.check i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; flex: none; background: var(--bg); color: var(--muted); }
+.check.ok i { background: var(--money); color: #fff; }
+.check.ok { color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 9px; }
+.bar { display: grid; grid-template-columns: 96px 1fr 44px; gap: 10px; align-items: center; font-weight: 700; font-size: 13px; }
+.bar .track { height: 10px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.bar .track span { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.bar em { font-style: normal; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stars { font-size: 34px; letter-spacing: 4px; color: var(--star); line-height: 1; }
+.stars .off { color: var(--line); }
+.pay { display: flex; justify-content: space-between; align-items: baseline; background: #eaf7f1; border-radius: 14px; padding: 12px 14px; font-weight: 800; }
+.pay b { font: 800 28px var(--display); color: var(--money); font-variant-numeric: tabular-nums; }
+.quote { background: var(--bg); border-radius: 14px; padding: 12px 14px; font-weight: 700; font-style: italic; }
+.row { display: flex; gap: 8px; }
+.row .btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div id="app">
+  <header class="head">
+    <div class="job"><small id="jobNo">House 1 of 3</small><h1 id="houseName">Starter Studio</h1></div>
+    <div class="wallet" id="wallet">$0</div>
+    <div class="ring" title="How happy the client would be right now">
+      <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#d6dbe4" stroke-width="5"/><circle id="ringArc" cx="23" cy="23" r="19" fill="none" stroke="#5b4fd6" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 120"/></svg>
+      <b id="scoreNum">0</b>
+    </div>
+  </header>
+
+  <div class="brief">
+    <div class="avatar" id="avatar">M</div>
+    <div class="brief-text" id="briefText"></div>
+    <button class="btn" id="checkBtn">List</button>
+    <button class="btn primary" id="revealBtn">Show client</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="plan" aria-label="Floor plan. Drag furniture to move it."></canvas>
+    <div class="seltools" id="seltools" hidden>
+      <span class="nm" id="selName"></span>
+      <button class="tool" id="rotBtn" aria-label="Rotate">⟳ Rotate</button>
+      <span id="selFins" style="display:flex;gap:4px"></span>
+      <button class="tool del" id="delBtn" aria-label="Sell back">Sell</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <section class="drawer">
+    <div class="finrow">Finish <div class="opts" id="finOpts"></div></div>
+    <div class="cats" id="cats"></div>
+    <div class="items" id="items"></div>
+  </section>
+
+  <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  // ---------------- finishes (= interior styles) ----------------
+  const FIN = {
+    cozy:   { name: 'Cozy',   wood: '#b9824f', fabric: '#e2b98d', accent: '#c4554d', base: '#f5e6d0', metal: '#7d6450', soft: '#f3dfc6', chip: '#c4554d' },
+    modern: { name: 'Modern', wood: '#cfd4da', fabric: '#59616f', accent: '#2f7bea', base: '#ffffff', metal: '#353a42', soft: '#e5e8ec', chip: '#353a42' },
+    retro:  { name: 'Retro',  wood: '#8c5a33', fabric: '#f0913f', accent: '#22a699', base: '#f7d26a', metal: '#bfc3c7', soft: '#f6c48e', chip: '#f0913f' },
+    nature: { name: 'Nature', wood: '#cfae80', fabric: '#93b98a', accent: '#55894a', base: '#eee8da', metal: '#6f6248', soft: '#dbe8cf', chip: '#55894a' },
+  };
+  const FIN_KEYS = Object.keys(FIN);
+
+  // ---------------- furniture catalogue ----------------
+  // id, name, category, width, height (tiles), price, tag
+  const ITEMS = [
+    ['armchair', 'Armchair', 'Seating', 1, 1, 120, 'seat'], ['sofa2', 'Loveseat', 'Seating', 2, 1, 260, 'sofa'], ['sofa3', 'Big Sofa', 'Seating', 3, 1, 380, 'sofa'],
+    ['beanbag', 'Beanbag', 'Seating', 1, 1, 60, 'seat'], ['chair', 'Dining Chair', 'Seating', 1, 1, 40, 'chair'], ['stool', 'Stool', 'Seating', 1, 1, 30, 'chair'],
+    ['bed1', 'Single Bed', 'Beds', 1, 2, 200, 'bed'], ['bed2', 'Double Bed', 'Beds', 2, 2, 420, 'bed'], ['bunk', 'Bunk Bed', 'Beds', 1, 2, 320, 'bed'], ['crib', 'Crib', 'Beds', 1, 1, 150, 'bed'],
+    ['coffee', 'Coffee Table', 'Tables', 2, 1, 90, 'table'], ['round', 'Round Table', 'Tables', 2, 2, 220, 'dtable'], ['long', 'Long Table', 'Tables', 3, 2, 340, 'dtable'],
+    ['desk', 'Desk', 'Tables', 2, 1, 160, 'desk'], ['night', 'Nightstand', 'Tables', 1, 1, 50, 'night'],
+    ['shelf', 'Bookshelf', 'Storage', 2, 1, 140, 'storage'], ['wardrobe', 'Wardrobe', 'Storage', 2, 1, 260, 'storage'], ['dresser', 'Dresser', 'Storage', 2, 1, 180, 'storage'],
+    ['tv', 'TV Unit', 'Storage', 2, 1, 300, 'tv'], ['toybox', 'Toy Box', 'Storage', 1, 1, 70, 'toys'],
+    ['fridge', 'Fridge', 'Kitchen', 1, 1, 350, 'fridge'], ['stove', 'Stove', 'Kitchen', 1, 1, 280, 'stove'], ['ksink', 'Kitchen Sink', 'Kitchen', 1, 1, 160, 'ksink'],
+    ['counter', 'Counter', 'Kitchen', 1, 1, 80, 'counter'], ['island', 'Island', 'Kitchen', 2, 1, 300, 'counter'],
+    ['tub', 'Bathtub', 'Bath', 2, 1, 380, 'tub'], ['shower', 'Shower', 'Bath', 1, 1, 300, 'tub'], ['toilet', 'Toilet', 'Bath', 1, 1, 150, 'toilet'], ['basin', 'Basin', 'Bath', 1, 1, 120, 'basin'],
+    ['plant', 'Small Plant', 'Decor', 1, 1, 35, 'decor'], ['bigplant', 'Tall Plant', 'Decor', 1, 1, 80, 'decor'], ['lamp', 'Floor Lamp', 'Decor', 1, 1, 70, 'decor'],
+    ['rug', 'Rug', 'Decor', 2, 2, 90, 'rug'], ['rugbig', 'Large Rug', 'Decor', 3, 2, 150, 'rug'], ['piano', 'Piano', 'Decor', 2, 1, 600, 'decor'], ['aquarium', 'Aquarium', 'Decor', 2, 1, 250, 'decor'],
+  ].map(([id, name, cat, w, h, price, tag]) => ({ id, name, cat, w, h, price, tag }));
+  const IT = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+  const CATS = ['Seating', 'Beds', 'Tables', 'Storage', 'Kitchen', 'Bath', 'Decor'];
+  const isRug = def => def.tag === 'rug';
+  const isDecor = def => def.cat === 'Decor';
+
+  // ---------------- houses ----------------
+  // '#' wall, 'W' window, 'D' front door, '.' inside doorway; letters are rooms
+  const ZONES = { k: 'Kitchen', l: 'Living room', b: 'Bedroom', h: 'Bathroom', d: 'Dining room', c: "Kids' room" };
+  const HOUSES = [
+    {
+      name: 'Starter Studio', client: 'Maya', colour: '#c4554d', style: 'cozy', reward: 3000, decor: 3,
+      blurb: 'Maya is a night-shift nurse moving into her first place. She wants it warm and calm, with a proper bed and a spot to put her feet up.',
+      map: [
+        '####WW##WW##',
+        '#kkkkbbbbbb#',
+        '#kkkkbbbbbbW',
+        '#kkkkbbbbbbW',
+        '#llllllbbbb#',
+        'Wllllllbbbb#',
+        'Wllllllllll#',
+        '#llllllllll#',
+        '#llllllllll#',
+        '####DD######',
+      ],
+      needs: [
+        { label: 'A bed in the bedroom', tags: ['bed'], zone: 'b', n: 1 },
+        { label: 'Clothes storage in the bedroom', tags: ['storage'], zone: 'b', n: 1 },
+        { label: 'A sofa or armchair in the living room', tags: ['sofa', 'seat'], zone: 'l', n: 1 },
+        { label: 'A coffee or dining table', tags: ['table', 'dtable'], zone: null, n: 1 },
+        { label: 'A fridge in the kitchen', tags: ['fridge'], zone: 'k', n: 1 },
+        { label: 'A stove in the kitchen', tags: ['stove'], zone: 'k', n: 1 },
+      ],
+    },
+    {
+      name: 'City Apartment', client: 'Sam & Theo', colour: '#2f7bea', style: 'modern', reward: 6500, decor: 4,
+      blurb: 'Two architects who hate clutter. Clean lines, a real dining table for friends, and a bathroom that works.',
+      map: [
+        '####WWW###WW#',
+        '#kkkkk#bbbbb#',
+        '#kkkkk#bbbbbW',
+        '#kkkkk#bbbbbW',
+        '#kkkkk#bbbbb#',
+        '###.#####.###',
+        '#lllllllllll#',
+        'Wlllllll##.##',
+        'Wlllllll#hhh#',
+        '#lllllll#hhhW',
+        '#lllllll#hhh#',
+        '###DD########',
+      ],
+      needs: [
+        { label: 'A double bed in the bedroom', tags: ['bed'], zone: 'b', n: 1, only: ['bed2'] },
+        { label: 'Two nightstands in the bedroom', tags: ['night'], zone: 'b', n: 2 },
+        { label: 'A wardrobe or dresser in the bedroom', tags: ['storage'], zone: 'b', n: 1 },
+        { label: 'Fridge, stove and sink in the kitchen', tags: ['fridge', 'stove', 'ksink'], zone: 'k', n: 3, each: true },
+        { label: 'A dining table with 2+ chairs', tags: ['dtable'], zone: null, n: 1, chairs: 2 },
+        { label: 'A sofa and TV in the living room', tags: ['sofa', 'tv'], zone: 'l', n: 2, each: true },
+        { label: 'Toilet, basin and bath or shower', tags: ['toilet', 'basin', 'tub'], zone: 'h', n: 3, each: true },
+      ],
+    },
+    {
+      name: 'Garden House', client: 'The Okafors', colour: '#55894a', style: 'nature', reward: 12000, decor: 6,
+      blurb: 'A family of four who live outdoors as much as in. Bring the garden inside: natural wood, greenery, and a big table for Sunday lunch.',
+      map: [
+        '###WWW###WWW###',
+        '#kkkdddd#bbbbb#',
+        '#kkkdddd#bbbbbW',
+        'Wkkkdddd#bbbbbW',
+        '#kkkdddd#bbbbb#',
+        '#kkkdddd##.####',
+        '#lllllllllllll#',
+        'Dlllllllllllll#',
+        '#lllllllllllll#',
+        '####.#####.####',
+        '#cccccc#hhhhhh#',
+        'Wcccccc#hhhhhhW',
+        '#cccccc#hhhhhh#',
+        '##WW#####WW####',
+      ],
+      needs: [
+        { label: 'A double bed in the main bedroom', tags: ['bed'], zone: 'b', n: 1, only: ['bed2'] },
+        { label: 'Clothes storage in the main bedroom', tags: ['storage'], zone: 'b', n: 1 },
+        { label: 'Beds for two kids', tags: ['bed'], zone: 'c', n: 2, kids: true },
+        { label: 'A toy box and a desk in the kids\' room', tags: ['toys', 'desk'], zone: 'c', n: 2, each: true },
+        { label: 'Fridge, stove and sink in the kitchen', tags: ['fridge', 'stove', 'ksink'], zone: 'k', n: 3, each: true },
+        { label: 'A dining table with 4+ chairs', tags: ['dtable'], zone: 'd', n: 1, chairs: 4 },
+        { label: 'A sofa and TV in the living room', tags: ['sofa', 'tv'], zone: 'l', n: 2, each: true },
+        { label: 'Toilet, basin and bath or shower', tags: ['toilet', 'basin', 'tub'], zone: 'h', n: 3, each: true },
+      ],
+    },
+  ];
+
+  // ---------------- state ----------------
+  const fresh = () => ({ hi: 0, money: 2500, items: [], earned: 0, intro: true, done: false, uid: 1 });
+  let S = fresh();
+  try { const raw = localStorage.getItem('floorplan.save'); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+  const save = () => { try { localStorage.setItem('floorplan.save', JSON.stringify(S)); } catch (e) {} };
+
+  let house, COLS, ROWS, zoneInfo, doors;
+  function loadHouse() {
+    house = HOUSES[S.hi];
+    ROWS = house.map.length; COLS = house.map[0].length;
+    zoneInfo = {}; doors = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const ch = house.map[y][x];
+      if (ZONES[ch]) { const z = zoneInfo[ch] || (zoneInfo[ch] = { n: 0, sx: 0, sy: 0 }); z.n++; z.sx += x + 0.5; z.sy += y + 0.5; }
+      if (ch === 'D' || ch === '.') doors.push([x, y]);
+    }
+    for (const z of Object.values(zoneInfo)) { z.cx = z.sx / z.n; z.cy = z.sy / z.n; }
+  }
+  const cell = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? '#' : house.map[y][x]);
+  const isFloor = (x, y) => !!ZONES[cell(x, y)];
+  const dims = it => { const d = IT[it.id]; return it.rot % 2 ? [d.h, d.w] : [d.w, d.h]; };
+  const zoneOf = it => { const [w, h] = dims(it); return cell(Math.floor(it.x + w / 2 - 0.01), Math.floor(it.y + h / 2 - 0.01)); };
+
+  function fits(it, x, y, rot) {
+    const d = IT[it.id], [w, h] = rot % 2 ? [d.h, d.w] : [d.w, d.h], rug = isRug(d);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!isFloor(x + i, y + j)) return false;
+    for (const o of S.items) {
+      if (o.uid === it.uid || isRug(IT[o.id]) !== rug) continue;
+      const [ow, oh] = dims(o);
+      if (x < o.x + ow && x + w > o.x && y < o.y + oh && y + h > o.y) return false;
+    }
+    return true;
+  }
+
+  // ---------------- scoring ----------------
+  function needStatus(nd) {
+    const inZone = S.items.filter(it => (nd.zone ? zoneOf(it) === nd.zone : true));
+    const match = it => nd.tags.includes(IT[it.id].tag) && (!nd.only || nd.only.includes(it.id)) && (!nd.kids || it.id !== 'crib');
+    let have;
+    if (nd.each) have = nd.tags.filter(t => inZone.some(it => IT[it.id].tag === t)).length;
+    else have = inZone.filter(match).length;
+    let v = Math.min(1, have / nd.n);
+    if (nd.chairs && have > 0) {
+      const chairs = S.items.filter(it => IT[it.id].tag === 'chair' && (!nd.zone || zoneOf(it) === nd.zone)).length;
+      v = Math.min(1, (have ? 0.4 : 0) + 0.6 * Math.min(1, chairs / nd.chairs));
+    }
+    return v;
+  }
+  function score() {
+    const needs = house.needs.map(needStatus);
+    const needScore = needs.reduce((a, b) => a + b, 0) / needs.length;
+    const styled = S.items.length ? S.items.filter(it => it.fin === house.style).length / S.items.length : 0;
+    const decor = Math.min(1, S.items.filter(it => isDecor(IT[it.id])).length / house.decor);
+    // space: each room comfortably furnished (15–50% of floor), and doorways kept clear
+    const fill = {};
+    for (const it of S.items) {
+      if (isRug(IT[it.id])) continue;
+      const [w, h] = dims(it);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const z = cell(it.x + i, it.y + j); fill[z] = (fill[z] || 0) + 1; }
+    }
+    let sp = 0, zs = Object.keys(zoneInfo);
+    for (const z of zs) {
+      const f = (fill[z] || 0) / zoneInfo[z].n;
+      sp += f === 0 ? 0 : f < 0.15 ? f / 0.15 : f <= 0.5 ? 1 : Math.max(0, 1 - (f - 0.5) / 0.3);
+    }
+    sp /= zs.length;
+    const blocked = blockedDoors();
+    sp = Math.max(0, sp - blocked.length * 0.15);
+    const total = Math.round(needScore * 45 + styled * 25 + decor * 15 + sp * 15);
+    return { total, needs, needScore, styled, decor, space: sp, blocked };
+  }
+  function blockedDoors() {
+    const occ = new Set();
+    for (const it of S.items) { if (isRug(IT[it.id])) continue; const [w, h] = dims(it); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) occ.add((it.x + i) + ',' + (it.y + j)); }
+    return doors.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isFloor(x + dx, y + dy) && occ.has((x + dx) + ',' + (y + dy))));
+  }
+
+  // ---------------- drawing helpers ----------------
+  function shade(hex, a) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.max(0, Math.min(255, Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a)));
+    return `rgb(${f(r)},${f(g)},${f(b)})`;
+  }
+  function R(c, x, y, w, h, r, fill, stroke) {
+    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else c.rect(x, y, w, h);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); }
+  }
+  function O(c, x, y, rx, ry, fill, stroke) { c.beginPath(); c.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
+  const LN = 'rgba(30,25,20,.28)';
+
+  // top-down furniture art; origin at item centre, back edge at the top (negative y)
+  const DRAW = {
+    armchair(c, w, h, p) { seat(c, w, h, p, 1); },
+    sofa2(c, w, h, p) { seat(c, w, h, p, 2); },
+    sofa3(c, w, h, p) { seat(c, w, h, p, 3); },
+    beanbag(c, w, h, p) { O(c, 0, 0, w * .4, h * .38, p.fabric, LN); O(c, -w * .08, -h * .1, w * .18, h * .13, shade(p.fabric, .25)); },
+    chair(c, w, h, p) { const s = w * .56; R(c, -s / 2, -s / 2 + h * .06, s, s, 4, p.wood, LN); R(c, -s / 2, -s / 2 - h * .04, s, h * .1, 3, shade(p.wood, -.2)); R(c, -s / 2 + 3, -s / 2 + h * .1, s - 6, s - 10, 3, p.fabric); },
+    stool(c, w, h, p) { O(c, 0, 0, w * .26, h * .26, p.wood, LN); O(c, 0, 0, w * .18, h * .18, p.fabric); },
+    bed1(c, w, h, p) { bed(c, w, h, p, 1); },
+    bed2(c, w, h, p) { bed(c, w, h, p, 2); },
+    bunk(c, w, h, p) { bed(c, w, h, p, 1); c.strokeStyle = shade(p.wood, -.3); c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(w * .36, -h * .3 + k * h * .1); c.lineTo(w * .46, -h * .3 + k * h * .1); c.stroke(); } },
+    crib(c, w, h, p) { const m = w * .12; R(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, 3, p.wood, LN); R(c, -w / 2 + m + 4, -h / 2 + m + 4, w - 2 * m - 8, h - 2 * m - 8, 3, p.soft); c.strokeStyle = shade(p.wood, -.25); c.lineWidth = 1; for (let k = 1; k < 6; k++) { const x = -w / 2 + m + (w - 2 * m) * k / 6; c.beginPath(); c.moveTo(x, -h / 2 + m); c.lineTo(x, -h / 2 + m + 4); c.moveTo(x, h / 2 - m); c.lineTo(x, h / 2 - m - 4); c.stroke(); } O(c, 0, 0, w * .12, h * .1, p.accent); },
+    coffee(c, w, h, p) { R(c, -w * .42, -h * .3, w * .84, h * .6, 6, p.wood, LN); R(c, -w * .36, -h * .2, w * .72, h * .4, 4, shade(p.wood, .15)); R(c, -w * .2, -h * .12, w * .14, h * .22, 2, p.accent); O(c, w * .14, 0, h * .1, h * .1, p.base, LN); },
+    round(c, w, h, p) { O(c, 0, 0, w * .4, h * .4, p.wood, LN); O(c, 0, 0, w * .3, h * .3, shade(p.wood, .12)); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .6; O(c, Math.cos(a) * w * .22, Math.sin(a) * h * .22, w * .07, h * .07, '#fff', LN); } O(c, 0, 0, w * .06, h * .06, p.accent); },
+    long(c, w, h, p) { R(c, -w * .44, -h * .34, w * .88, h * .68, 6, p.wood, LN); R(c, -w * .38, -h * .1, w * .76, h * .2, 3, p.accent); for (const sx of [-.28, 0, .28]) for (const sy of [-.22, .22]) O(c, sx * w, sy * h, h * .07, h * .07, '#fff', LN); },
+    desk(c, w, h, p) { R(c, -w * .46, -h * .38, w * .92, h * .76, 4, p.wood, LN); R(c, -w * .14, -h * .3, w * .28, h * .1, 2, '#2a2e36'); R(c, -w * .1, -h * .04, w * .2, h * .22, 2, '#4a505c'); O(c, w * .3, h * .05, h * .08, h * .08, p.accent); },
+    night(c, w, h, p) { R(c, -w * .32, -h * .32, w * .64, h * .64, 4, p.wood, LN); O(c, 0, -h * .04, w * .15, h * .15, '#fff3c4', LN); O(c, 0, -h * .04, w * .07, h * .07, '#ffd66b'); },
+    shelf(c, w, h, p) { R(c, -w * .48, -h * .42, w * .96, h * .5, 3, p.wood, LN); const cols = ['#c4554d', '#2f7bea', '#f5b301', '#55894a', '#7a5cc4', '#e07a3f']; const n = 12; for (let k = 0; k < n; k++) { c.fillStyle = cols[k % cols.length]; c.fillRect(-w * .45 + k * (w * .9 / n), -h * .38, w * .9 / n - 1, h * .38); } },
+    wardrobe(c, w, h, p) { R(c, -w * .48, -h * .44, w * .96, h * .7, 3, p.wood, LN); c.strokeStyle = shade(p.wood, -.3); c.beginPath(); c.moveTo(0, -h * .44); c.lineTo(0, h * .26); c.stroke(); R(c, -w * .08, h * .12, w * .04, h * .1, 1, p.metal); R(c, w * .04, h * .12, w * .04, h * .1, 1, p.metal); },
+    dresser(c, w, h, p) { R(c, -w * .46, -h * .42, w * .92, h * .6, 3, p.wood, LN); R(c, -w * .38, -h * .34, w * .2, h * .2, 3, p.base, LN); O(c, w * .2, -h * .14, w * .08, h * .14, '#cfe6f5', LN); },
+    tv(c, w, h, p) { R(c, -w * .46, -h * .3, w * .92, h * .5, 3, p.wood, LN); R(c, -w * .38, -h * .42, w * .76, h * .14, 2, '#1d2028'); R(c, -w * .1, h * .02, w * .2, h * .1, 2, p.metal); },
+    toybox(c, w, h, p) { R(c, -w * .38, -h * .3, w * .76, h * .6, 4, p.accent, LN); O(c, -w * .14, -h * .06, w * .09, h * .09, '#f5b301'); O(c, w * .12, h * .04, w * .1, h * .1, '#2f7bea'); R(c, -w * .1, h * .06, w * .14, h * .14, 2, '#dc4f3d'); },
+    fridge(c, w, h, p) { R(c, -w * .38, -h * .44, w * .76, h * .8, 4, p.base, LN); c.strokeStyle = LN; c.beginPath(); c.moveTo(-w * .38, h * .1); c.lineTo(w * .38, h * .1); c.stroke(); R(c, -w * .28, h * .18, w * .3, h * .06, 2, p.metal); },
+    stove(c, w, h, p) { R(c, -w * .42, -h * .42, w * .84, h * .84, 3, p.metal, LN); for (const [sx, sy] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) { O(c, sx * w, sy * h, w * .12, h * .12, '#1d2028'); O(c, sx * w, sy * h, w * .06, h * .06, null, '#d55'); } },
+    ksink(c, w, h, p) { R(c, -w * .46, -h * .42, w * .92, h * .84, 3, p.base, LN); R(c, -w * .28, -h * .2, w * .56, h * .42, 6, '#c9d8e2', LN); O(c, 0, -h * .3, w * .05, h * .05, p.metal); },
+    counter(c, w, h, p) { R(c, -w * .46, -h * .42, w * .92, h * .84, 3, p.base, LN); R(c, -w * .46, -h * .42, w * .92, h * .1, 2, p.wood); O(c, w * .1, h * .08, w * .12, h * .12, p.accent); },
+    island(c, w, h, p) { R(c, -w * .46, -h * .38, w * .92, h * .76, 4, p.base, LN); R(c, -w * .46, h * .22, w * .92, h * .16, 3, p.wood); O(c, -w * .18, -h * .05, h * .16, h * .16, '#fff', LN); for (const [a, b, col] of [[-.22, -.1, '#f5b301'], [-.14, 0, '#dc4f3d'], [-.2, .02, '#55894a']]) O(c, a * w, b * h, h * .06, h * .06, col); },
+    tub(c, w, h, p) { R(c, -w * .46, -h * .4, w * .92, h * .8, h * .3, '#ffffff', LN); R(c, -w * .38, -h * .26, w * .76, h * .52, h * .22, '#bfe3f4'); O(c, -w * .38, 0, w * .02, h * .06, p.metal); },
+    shower(c, w, h, p) { R(c, -w * .44, -h * .44, w * .88, h * .88, 3, '#e8f1f6', LN); c.strokeStyle = 'rgba(80,140,180,.35)'; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(-w * .44 + k * w * .22, -h * .44); c.lineTo(-w * .44 + k * w * .22, h * .44); c.stroke(); } O(c, 0, 0, w * .06, h * .06, p.metal); },
+    toilet(c, w, h, p) { R(c, -w * .26, -h * .44, w * .52, h * .2, 3, '#ffffff', LN); O(c, 0, h * .06, w * .22, h * .28, '#ffffff', LN); O(c, 0, h * .08, w * .13, h * .18, '#d9ecf5'); },
+    basin(c, w, h, p) { R(c, -w * .4, -h * .42, w * .8, h * .5, 4, p.wood, LN); O(c, 0, -h * .18, w * .24, h * .16, '#ffffff', LN); O(c, 0, -h * .36, w * .04, h * .04, p.metal); },
+    plant(c, w, h, p) { O(c, 0, 0, w * .2, h * .2, p.accent, LN); leaves(c, 0, 0, w * .26, 6, '#4e9a4f'); },
+    bigplant(c, w, h, p) { O(c, 0, 0, w * .26, h * .26, p.wood, LN); leaves(c, 0, 0, w * .42, 8, '#3f8a45'); leaves(c, 0, 0, w * .24, 5, '#6cbf62'); },
+    lamp(c, w, h, p) { const g = c.createRadialGradient(0, 0, 2, 0, 0, w * .5); g.addColorStop(0, 'rgba(255,220,120,.55)'); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h); O(c, 0, 0, w * .24, h * .24, p.soft, LN); O(c, 0, 0, w * .08, h * .08, p.metal); },
+    rug(c, w, h, p) { rug(c, w, h, p); },
+    rugbig(c, w, h, p) { rug(c, w, h, p); },
+    piano(c, w, h, p) { R(c, -w * .46, -h * .42, w * .92, h * .6, 3, '#1f1f24', LN); R(c, -w * .42, h * .06, w * .84, h * .12, 1, '#ffffff'); c.fillStyle = '#1f1f24'; for (let k = 0; k < 14; k++) if (k % 7 !== 2 && k % 7 !== 6) c.fillRect(-w * .42 + (k + .7) * (w * .84 / 14), h * .06, w * .03, h * .07); R(c, -w * .1, h * .24, w * .2, h * .14, 3, p.fabric, LN); },
+    aquarium(c, w, h, p) { R(c, -w * .46, -h * .36, w * .92, h * .72, 3, p.wood, LN); R(c, -w * .42, -h * .3, w * .84, h * .6, 2, '#6cc3e6'); for (const [x, y, col] of [[-.2, -.05, '#ff8c42'], [.12, .1, '#f5b301'], [.25, -.12, '#ff6b9a']]) { O(c, x * w, y * h, w * .035, h * .07, col); } c.fillStyle = '#3f8a45'; c.fillRect(-w * .36, h * .02, w * .03, h * .24); c.fillRect(w * .3, -h * .02, w * .03, h * .28); },
+  };
+  function seat(c, w, h, p, n) {
+    const m = Math.min(w, h) * .08;
+    R(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, 7, p.fabric, LN);
+    R(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h * .26, 6, shade(p.fabric, -.18));
+    const arm = Math.min(w, h) * .16;
+    R(c, -w / 2 + m, -h / 2 + m, arm, h - 2 * m, 5, shade(p.fabric, -.1));
+    R(c, w / 2 - m - arm, -h / 2 + m, arm, h - 2 * m, 5, shade(p.fabric, -.1));
+    const iw = (w - 2 * m - 2 * arm) / n;
+    for (let k = 0; k < n; k++) R(c, -w / 2 + m + arm + k * iw + 2, -h / 2 + m + h * .28, iw - 4, h * .5 - m, 5, shade(p.fabric, .12), LN);
+    if (n > 1) O(c, -w / 2 + m + arm + iw * .5, -h * .2, iw * .18, h * .08, p.accent);
+  }
+  function bed(c, w, h, p, pillows) {
+    const m = Math.min(w, h) * .06;
+    R(c, -w / 2 + m, -h / 2 + m, w - 2 * m, h - 2 * m, 5, p.wood, LN);
+    R(c, -w / 2 + m + 3, -h / 2 + m + 6, w - 2 * m - 6, h - 2 * m - 9, 5, '#fbfaf7');
+    const pw = (w - 2 * m - 12) / pillows;
+    for (let k = 0; k < pillows; k++) R(c, -w / 2 + m + 6 + k * pw + 2, -h / 2 + m + 10, pw - 4, h * .14, 6, '#ffffff', LN);
+    R(c, -w / 2 + m + 3, -h * .12, w - 2 * m - 6, h * .6 - m, 5, p.fabric);
+    R(c, -w / 2 + m + 3, -h * .12, w - 2 * m - 6, h * .08, 4, shade(p.fabric, .3));
+  }
+  function rug(c, w, h, p) {
+    R(c, -w * .46, -h * .44, w * .92, h * .88, 8, p.soft, LN);
+    R(c, -w * .38, -h * .34, w * .76, h * .68, 6, null, p.accent);
+    c.globalAlpha = .5; R(c, -w * .3, -h * .24, w * .6, h * .48, 5, null, p.accent); c.globalAlpha = 1;
+  }
+  function leaves(c, x, y, r, n, col) {
+    c.fillStyle = col;
+    for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n; c.beginPath(); c.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .5, r * .2, a, 0, Math.PI * 2); c.fill(); }
+  }
+  function drawItem(c, it, x, y, ts, ghost) {
+    const d = IT[it.id], p = FIN[it.fin];
+    const [w, h] = dims(it);
+    c.save();
+    c.translate(x + w * ts / 2, y + h * ts / 2);
+    c.rotate(it.rot * Math.PI / 2);
+    if (ghost) c.globalAlpha = .55;
+    if (!isRug(d)) { c.save(); c.translate(2, 3); c.globalAlpha *= .18; R(c, -d.w * ts * .44, -d.h * ts * .42, d.w * ts * .88, d.h * ts * .84, 6, '#000'); c.restore(); }
+    DRAW[it.id](c, d.w * ts, d.h * ts, p);
+    c.restore();
+  }
+
+  // catalogue previews
+  const previewCache = {};
+  function preview(id, fin) {
+    const key = id + fin; if (previewCache[key]) return previewCache[key];
+    const c = document.createElement('canvas'); c.width = 120; c.height = 120; const x = c.getContext('2d');
+    const d = IT[id], ts = Math.min(104 / d.w, 104 / d.h, 60);
+    x.translate(60 - d.w * ts / 2, 60 - d.h * ts / 2);
+    drawItem(x, { id, fin, rot: 0 }, 0, 0, ts);
+    return (previewCache[key] = c.toDataURL());
+  }
+
+  // ---------------- plan rendering ----------------
+  const cvs = $('plan'); const ctx = cvs.getContext('2d');
+  let W = 300, H = 300, ts = 30, ox = 0, oy = 0;
+  function resize() {
+    const r = cvs.getBoundingClientRect(); W = r.width; H = r.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ts = Math.floor(Math.min((W - 16) / COLS, (H - 16) / ROWS));
+    ox = Math.round((W - ts * COLS) / 2); oy = Math.round((H - ts * ROWS) / 2);
+    draw();
+  }
+  const FLOOR = {
+    k: ['#eef1f4', '#e3e8ee', 'tile'], h: ['#e4f1f7', '#d3e7f1', 'tile'], l: ['#d9b48a', '#cfa77b', 'plank'],
+    d: ['#dcbb93', '#d1ae84', 'plank'], b: ['#e9dfef', '#e2d6ea', 'carpet'], c: ['#f6e4b8', '#f0d9a2', 'carpet'],
+  };
+  let sel = null, drag = null;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // paper backdrop
+    ctx.fillStyle = '#dfe4ec'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(91,79,214,.07)'; ctx.lineWidth = 1;
+    for (let x = ox % ts; x < W; x += ts) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+    for (let y = oy % ts; y < H; y += ts) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+
+    // floors
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const ch = cell(x, y), px = ox + x * ts, py = oy + y * ts;
+      if (FLOOR[ch]) {
+        const [a, b, kind] = FLOOR[ch];
+        ctx.fillStyle = a; ctx.fillRect(px, py, ts, ts);
+        ctx.strokeStyle = b; ctx.lineWidth = 1;
+        if (kind === 'tile') { ctx.strokeRect(px + .5, py + .5, ts / 2, ts / 2); ctx.strokeRect(px + ts / 2 + .5, py + ts / 2 + .5, ts / 2 - 1, ts / 2 - 1); }
+        else if (kind === 'plank') { for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.moveTo(px, py + k * ts / 3 + .5); ctx.lineTo(px + ts, py + k * ts / 3 + .5); ctx.stroke(); } ctx.beginPath(); const o = ((x * 7 + y * 3) % 3) * ts / 3; ctx.moveTo(px + o + .5, py); ctx.lineTo(px + o + .5, py + ts / 3); ctx.stroke(); }
+        else { ctx.fillStyle = b; ctx.fillRect(px + ((x + y) % 2) * ts / 2, py + ts / 4, 1.5, 1.5); }
+      } else if (ch === 'D' || ch === '.') {
+        ctx.fillStyle = '#c7a37c'; ctx.fillRect(px, py, ts, ts);
+      }
+    }
+    // zone labels
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.max(9, Math.round(ts * .36))}px Figtree, sans-serif`;
+    for (const [z, info] of Object.entries(zoneInfo)) { ctx.fillStyle = 'rgba(40,35,60,.22)'; ctx.fillText(ZONES[z].toUpperCase(), ox + info.cx * ts, oy + info.cy * ts); }
+
+    // walls, windows, door swings
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const ch = cell(x, y), px = ox + x * ts, py = oy + y * ts;
+      if (ch === '#' || ch === 'W') {
+        ctx.fillStyle = '#2f2b38'; ctx.fillRect(px, py, ts + .5, ts + .5);
+        if (ch === 'W') {
+          const horiz = cell(x - 1, y) === '#' || cell(x - 1, y) === 'W' || cell(x + 1, y) === '#' || cell(x + 1, y) === 'W';
+          ctx.fillStyle = '#9fd8f5';
+          if (horiz && !(isFloor(x - 1, y) || isFloor(x + 1, y))) ctx.fillRect(px + 1, py + ts * .35, ts - 2, ts * .3); else ctx.fillRect(px + ts * .35, py + 1, ts * .3, ts - 2);
+        }
+      } else if (ch === 'D' || ch === '.') {
+        const vertWall = cell(x, y - 1) === '#' || cell(x, y + 1) === '#';
+        ctx.strokeStyle = 'rgba(47,43,56,.55)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (vertWall) { ctx.moveTo(px + ts * .5, py); ctx.lineTo(px + ts * .5, py + ts); }
+        else { ctx.moveTo(px, py + ts * .5); ctx.lineTo(px + ts, py + ts * .5); }
+        ctx.stroke();
+        ctx.setLineDash([3, 3]); ctx.beginPath();
+        if (vertWall) ctx.arc(px + ts * .5, py, ts, 0, Math.PI / 2); else ctx.arc(px, py + ts * .5, ts, -Math.PI / 2, 0);
+        ctx.stroke(); ctx.setLineDash([]);
+        if (ch === 'D') { ctx.fillStyle = '#5b4fd6'; ctx.font = `800 ${Math.max(8, ts * .3)}px Figtree, sans-serif`; ctx.fillText('IN', px + ts / 2, py + ts / 2); }
+      }
+    }
+    // blocked doorways
+    for (const [x, y] of blockedDoors()) { ctx.strokeStyle = '#dc4f3d'; ctx.lineWidth = 3; ctx.strokeRect(ox + x * ts + 2, oy + y * ts + 2, ts - 4, ts - 4); }
+
+    // furniture: rugs first
+    const order = [...S.items].sort((a, b) => (isRug(IT[b.id]) ? 1 : 0) - (isRug(IT[a.id]) ? 1 : 0));
+    for (const it of order) {
+      if (drag && drag.uid === it.uid) continue;
+      drawItem(ctx, it, ox + it.x * ts, oy + it.y * ts, ts);
+    }
+    if (drag) {
+      const it = S.items.find(i => i.uid === drag.uid);
+      if (it) {
+        const [w, h] = dims(it);
+        ctx.fillStyle = drag.valid ? 'rgba(91,79,214,.18)' : 'rgba(220,79,61,.28)';
+        ctx.fillRect(ox + it.x * ts, oy + it.y * ts, w * ts, h * ts);
+        drawItem(ctx, it, ox + it.x * ts, oy + it.y * ts, ts, !drag.valid);
+      }
+    }
+    // selection outline
+    const s = S.items.find(i => i.uid === sel);
+    if (s) {
+      const [w, h] = dims(s);
+      ctx.strokeStyle = '#5b4fd6'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.strokeRect(ox + s.x * ts + 1, oy + s.y * ts + 1, w * ts - 2, h * ts - 2); ctx.setLineDash([]);
+    }
+  }
+
+  // ---------------- interaction ----------------
+  function toTile(e) { const r = cvs.getBoundingClientRect(); return [(e.clientX - r.left - ox) / ts, (e.clientY - r.top - oy) / ts]; }
+  function itemAt(fx, fy) {
+    const hits = S.items.filter(it => { const [w, h] = dims(it); return fx >= it.x && fx < it.x + w && fy >= it.y && fy < it.y + h; });
+    return hits.find(it => !isRug(IT[it.id])) || hits[0];
+  }
+  cvs.addEventListener('pointerdown', e => {
+    const [fx, fy] = toTile(e);
+    const it = itemAt(fx, fy);
+    if (!it) { sel = null; syncSel(); draw(); return; }
+    sel = it.uid;
+    drag = { uid: it.uid, offX: fx - it.x, offY: fy - it.y, ox: it.x, oy: it.y, valid: true };
+    cvs.setPointerCapture(e.pointerId);
+    syncSel(); draw();
+  });
+  cvs.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const it = S.items.find(i => i.uid === drag.uid); if (!it) return;
+    const [fx, fy] = toTile(e);
+    const nx = Math.round(fx - drag.offX), ny = Math.round(fy - drag.offY);
+    if (nx !== it.x || ny !== it.y) { it.x = nx; it.y = ny; drag.valid = fits(it, nx, ny, it.rot); draw(); }
+  });
+  function endDrag() {
+    if (!drag) return;
+    const it = S.items.find(i => i.uid === drag.uid);
+    if (it && !drag.valid) { it.x = drag.ox; it.y = drag.oy; toast("That spot is blocked — it went back"); }
+    drag = null; save(); refresh();
+  }
+  cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
+
+  function syncSel() {
+    const it = S.items.find(i => i.uid === sel);
+    $('seltools').hidden = !it;
+    if (!it) return;
+    $('selName').textContent = IT[it.id].name;
+    $('selFins').innerHTML = FIN_KEYS.map(k => `<button class="sw ${it.fin === k ? 'on' : ''}" data-fin="${k}" style="background:${FIN[k].chip}" aria-label="${FIN[k].name} finish"></button>`).join('');
+    $('delBtn').textContent = `Sell $${IT[it.id].price}`;
+  }
+  $('selFins').addEventListener('click', e => {
+    const b = e.target.closest('[data-fin]'); const it = S.items.find(i => i.uid === sel); if (!b || !it) return;
+    it.fin = b.dataset.fin; syncSel(); save(); refresh();
+  });
+  $('rotBtn').addEventListener('click', () => {
+    const it = S.items.find(i => i.uid === sel); if (!it) return;
+    const nr = (it.rot + 1) % 4;
+    const tries = [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1], [-2, 0], [0, -2]];
+    for (const [dx, dy] of tries) if (fits(it, it.x + dx, it.y + dy, nr)) { it.x += dx; it.y += dy; it.rot = nr; save(); refresh(); return; }
+    toast('Not enough space to turn it here');
+  });
+  $('delBtn').addEventListener('click', () => {
+    const i = S.items.findIndex(x => x.uid === sel); if (i < 0) return;
+    S.money += IT[S.items[i].id].price; S.items.splice(i, 1); sel = null; syncSel(); save(); refresh();
+  });
+
+  // ---------------- catalogue ----------------
+  let cat = 'Beds', curFin = 'cozy';
+  function renderDrawer() {
+    $('finOpts').innerHTML = FIN_KEYS.map(k => `<button class="fin ${curFin === k ? 'on' : ''}" data-f="${k}"><i style="background:${FIN[k].chip}"></i>${FIN[k].name}</button>`).join('');
+    $('cats').innerHTML = CATS.map(c => `<button class="cat ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+    const needed = new Set(house.needs.filter(n => needStatus(n) < 1).flatMap(n => n.tags));
+    $('items').innerHTML = ITEMS.filter(i => i.cat === cat).map(i =>
+      `<button class="item ${S.money < i.price ? 'poor' : ''} ${needed.has(i.tag) ? 'need' : ''}" data-i="${i.id}" aria-label="Buy ${i.name} for $${i.price}">
+        <img src="${preview(i.id, curFin)}" alt=""><b>${i.name}</b><span>$${i.price}</span></button>`).join('');
+  }
+  $('finOpts').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { curFin = b.dataset.f; renderDrawer(); } });
+  $('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; renderDrawer(); $('items').scrollLeft = 0; } });
+  $('items').addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    const d = IT[b.dataset.i];
+    if (S.money < d.price) { toast(`You need $${d.price - S.money} more for that`); return; }
+    const it = { uid: S.uid++, id: d.id, fin: curFin, rot: 0, x: 0, y: 0 };
+    const spot = findSpot(it);
+    if (!spot) { toast('No free space big enough — move or sell something'); return; }
+    Object.assign(it, spot);
+    S.items.push(it); S.money -= d.price; sel = it.uid;
+    syncSel(); save(); refresh();
+    toast(`Placed ${d.name} — drag it where you like`);
+  });
+  function findSpot(it) {
+    const d = IT[it.id];
+    const pref = house.needs.filter(n => n.zone && n.tags.includes(d.tag)).map(n => n.zone);
+    const nearDoor = new Set();
+    for (const [dx0, dy0] of doors) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) nearDoor.add((dx0 + dx) + ',' + (dy0 + dy));
+    let best = null, bestScore = Infinity;
+    for (const rot of [0, 1]) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      if (!fits(it, x, y, rot)) continue;
+      const [w, h] = rot % 2 ? [d.h, d.w] : [d.w, d.h];
+      const z = cell(Math.floor(x + w / 2 - .01), Math.floor(y + h / 2 - .01));
+      const target = pref.length ? zoneInfo[pref[0]] : { cx: COLS / 2, cy: ROWS / 2 };
+      const inPref = !pref.length || pref.includes(z);
+      let blocks = false;
+      if (!isRug(d)) for (let j = 0; j < h && !blocks; j++) for (let i = 0; i < w; i++) if (nearDoor.has((x + i) + ',' + (y + j))) { blocks = true; break; }
+      const sc = (inPref ? 0 : 1000) + (blocks ? 500 : 0) + Math.hypot(x + w / 2 - target.cx, y + h / 2 - target.cy) + rot * 0.5;
+      if (sc < bestScore) { bestScore = sc; best = { x, y, rot }; }
+    }
+    return best;
+  }
+
+  // ---------------- HUD & sheets ----------------
+  function refresh() {
+    const sc = score();
+    $('wallet').textContent = '$' + S.money.toLocaleString();
+    $('scoreNum').textContent = sc.total;
+    $('ringArc').setAttribute('stroke-dasharray', `${(sc.total / 100) * 119.4} 120`);
+    const met = sc.needs.filter(v => v >= 1).length;
+    $('briefText').innerHTML = `${house.client} likes <span class="chip" style="background:${FIN[house.style].chip}">${FIN[house.style].name}</span><br><span>Checklist ${met}/${house.needs.length} done</span>`;
+    renderDrawer(); draw();
+  }
+  function setHouseHeader() {
+    $('jobNo').textContent = `House ${S.hi + 1} of ${HOUSES.length}`;
+    $('houseName').textContent = house.name;
+    $('avatar').textContent = house.client[0]; $('avatar').style.background = house.colour;
+  }
+  function openSheet(html) { $('sheet').innerHTML = html; $('sheetWrap').hidden = false; $('sheet').scrollTop = 0; }
+  function closeSheet() { $('sheetWrap').hidden = true; }
+
+  function checklistHTML() {
+    const sc = score();
+    const rows = house.needs.map((n, i) => `<div class="check ${sc.needs[i] >= 1 ? 'ok' : ''}"><i>${sc.needs[i] >= 1 ? '✓' : Math.round(sc.needs[i] * 100) ? Math.round(sc.needs[i] * 100) + '%' : ''}</i>${n.label}</div>`).join('');
+    const decorN = S.items.filter(it => isDecor(IT[it.id])).length;
+    return `<div class="checks">${rows}
+      <div class="check ${decorN >= house.decor ? 'ok' : ''}"><i>${decorN >= house.decor ? '✓' : decorN}</i>At least ${house.decor} decor pieces (plants, lamps, rugs…)</div>
+      <div class="check ${sc.styled >= .8 ? 'ok' : ''}"><i>${sc.styled >= .8 ? '✓' : Math.round(sc.styled * 100) + '%'}</i>Mostly ${FIN[house.style].name} finish</div>
+      <div class="check ${sc.blocked.length === 0 && S.items.length ? 'ok' : ''}"><i>${sc.blocked.length ? '!' : '✓'}</i>Keep doorways clear</div></div>`;
+  }
+  $('checkBtn').addEventListener('click', () => {
+    openSheet(`<div class="eyebrow">${house.client}'s wish list</div><h2>${house.name}</h2>${checklistHTML()}
+      <p>Rooms feel best when they're furnished but not crammed. Match the finish to ${house.client}'s style for a bigger tip.</p>
+      <button class="btn big primary" id="closeS">Back to designing</button>`);
+    $('closeS').onclick = closeSheet;
+  });
+
+  function intro() {
+    openSheet(`<div class="eyebrow">New job · House ${S.hi + 1} of ${HOUSES.length}</div>
+      <h2>${house.name}</h2>
+      <div class="row" style="align-items:center;gap:12px"><div class="avatar" style="background:${house.colour};width:46px;height:46px;font-size:20px">${house.client[0]}</div>
+      <p style="flex:1"><b style="color:var(--ink)">${house.client}</b> · likes <span class="chip" style="background:${FIN[house.style].chip}">${FIN[house.style].name}</span></p></div>
+      <p>${house.blurb}</p>
+      ${checklistHTML()}
+      <div class="pay"><span>Paid up to</span><b>$${house.reward.toLocaleString()}</b></div>
+      <p>You have <b style="color:var(--money)">$${S.money.toLocaleString()}</b> to spend. Tap furniture to buy it, then drag it into place. Tap a piece to rotate it, change its finish or sell it back.</p>
+      <button class="btn big primary" id="go">Start designing</button>`);
+    $('go').onclick = () => { S.intro = false; save(); closeSheet(); };
+  }
+
+  const QUOTES = [
+    [90, 'I could cry. This is exactly the home I pictured.'],
+    [75, 'I love it! A couple of small things, but wow.'],
+    [55, "It's nice. Livable. I'll add a few touches myself."],
+    [35, "Hmm. It's... a start, I suppose."],
+    [0, 'Did you actually read my list?'],
+  ];
+  function payout(t) { return Math.round(house.reward * (0.25 + 0.75 * t / 100) / 10) * 10; }
+  $('revealBtn').addEventListener('click', () => {
+    sel = null; syncSel(); draw();
+    const sc = score(), pay = payout(sc.total);
+    const stars = sc.total >= 90 ? 5 : sc.total >= 75 ? 4 : sc.total >= 55 ? 3 : sc.total >= 35 ? 2 : 1;
+    const q = QUOTES.find(([m]) => sc.total >= m)[1];
+    const bar = (label, v) => `<div class="bar"><span>${label}</span><div class="track"><span style="width:${Math.round(v * 100)}%"></span></div><em>${Math.round(v * 100)}%</em></div>`;
+    const last = S.hi === HOUSES.length - 1;
+    openSheet(`<div class="eyebrow">${house.client} walks in…</div>
+      <h2>Score ${sc.total} / 100</h2>
+      <div class="stars">${'★'.repeat(stars)}<span class="off">${'★'.repeat(5 - stars)}</span></div>
+      <div class="quote">“${q}”</div>
+      <div class="bars">${bar('Wish list', sc.needScore)}${bar('Style match', sc.styled)}${bar('Decor', sc.decor)}${bar('Space & flow', sc.space)}</div>
+      <div class="pay"><span>You'd be paid</span><b>$${pay.toLocaleString()}</b></div>
+      <div class="row"><button class="btn" id="keep">Keep decorating</button><button class="btn primary" id="hand">${last ? 'Hand over keys' : 'Take the money'}</button></div>`);
+    $('keep').onclick = closeSheet;
+    $('hand').onclick = () => {
+      S.money += pay; S.earned += pay;
+      if (last) { S.done = true; save(); finale(); return; }
+      S.hi++; S.items = []; S.intro = true; save();
+      loadHouse(); setHouseHeader(); resize(); refresh();
+      openSheet(`<div class="eyebrow">Paid $${pay.toLocaleString()}</div><h2>Word is getting around</h2>
+        <p>${HOUSES[S.hi - 1].client} told their friends about you. Your next client has a bigger place, and a bigger budget.</p>
+        <button class="btn big primary" id="next">Meet the next client</button>`);
+      $('next').onclick = intro;
+    };
+  });
+  function finale() {
+    openSheet(`<div class="eyebrow">Prototype complete</div><h2>You furnished all ${HOUSES.length} homes</h2>
+      <div class="pay"><span>Total earned</span><b>$${S.earned.toLocaleString()}</b></div>
+      <p>That's the end of this prototype. Start over to try for a higher score with different furniture and finishes.</p>
+      <button class="btn big primary" id="again">Start over</button>`);
+    $('again').onclick = () => { S = fresh(); save(); loadHouse(); setHouseHeader(); resize(); refresh(); intro(); };
+  }
+
+  let tt = 0;
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1700); }
+
+  // ---------------- boot ----------------
+  loadHouse(); setHouseHeader();
+  curFin = house.style === 'cozy' ? 'cozy' : 'modern';
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cvs);
+  resize(); refresh();
+  if (S.done) finale(); else if (S.intro) intro();
+})();
+</script>
