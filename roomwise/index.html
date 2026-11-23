@@ -50,6 +50,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .room-edit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .snap-toggle { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
 .snap-toggle[aria-pressed="false"] { border-color: var(--line); background: var(--surface); color: var(--muted); }
+.fit-btn { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
@@ -135,6 +136,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="status" id="status"></div>
     <button class="room-edit" id="roomEdit">Edit room</button>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
+    <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <div class="toast" id="toast"></div>
   </div>
@@ -337,15 +339,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   // ---------------- canvas ----------------
   const cvs = $('plan'); const ctx = cvs.getContext('2d');
-  let W = 300, H = 300, sc = 1, ox = 0, oy = 0, sel = null, drag = null, T = {};
+  let W = 300, H = 300, sc = 1, ox = 0, oy = 0, fitSc = 1, zoomed = false, sel = null, drag = null, T = {};
   function readTheme() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'accent', 'danger', 'floor', 'grid', 'wall', 'surface', 'c-seat', 'c-bed', 'c-table', 'c-store', 'c-appl', 'c-fix', 'c-decor', 'c-rug']) T[k] = cs.getPropertyValue('--' + k).trim(); }
   function resize() {
     const r = cvs.getBoundingClientRect(); W = r.width; H = r.height;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fit(); draw();
+    if (zoomed) { const r = room(); if (r) fitSc = Math.min((W - 68) / r.w, (H - 88) / r.l); } else fit();
+    draw();
   }
-  function fit() { const r = room(); if (!r) return; const pad = 34; sc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; }
+  function fit() { const r = room(); if (!r) return; const pad = 34; sc = fitSc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; zoomed = false; $('fitBtn').hidden = true; }
   const toScreen = (x, y) => [ox + x * sc, oy + y * sc];
   const toWorld = (px, py) => [(px - ox) / sc, (py - oy) / sc];
 
@@ -393,7 +396,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const r = room();
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = !!r; $('roomEdit').hidden = !r; $('snapBtn').hidden = !r;
-    if (!r) { $('status').innerHTML = ''; return; }
+    if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
     ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
@@ -481,31 +484,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     return null;
   }
+  // ---- view: pinch zoom, two-finger pan, one-finger pan on empty floor, wheel zoom ----
+  const ptrs = new Map(); let pinch = null;
+  const MIN_Z = 0.6, MAX_Z = 8;
+  function setView(nsc, px, py, wx, wy) {
+    sc = Math.min(fitSc * MAX_Z, Math.max(fitSc * MIN_Z, nsc));
+    ox = px - wx * sc; oy = py - wy * sc;
+    zoomed = true; $('fitBtn').hidden = false;
+  }
+  function startPinch() {
+    if (drag && drag.mode !== 'pan') {
+      // the first finger had grabbed a piece: put it back, this is a zoom gesture
+      const it = room().items.find(i => i.uid === drag.uid);
+      if (it) { it.x = drag.x0; it.y = drag.y0; it.a = drag.a0; }
+      if ('prevSel' in drag) { sel = drag.prevSel; renderPane(); }
+    }
+    drag = null;
+    const [a, b] = [...ptrs.values()];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, sc0: sc, wx: (mx - ox) / sc, wy: (my - oy) / sc };
+    draw();
+  }
   cvs.addEventListener('pointerdown', e => {
     const [px, py] = pointerWorld(e), r = room();
     if (!r) return;
+    ptrs.set(e.pointerId, [px, py]);
+    try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+    if (ptrs.size === 2) { startPinch(); return; }
+    if (ptrs.size > 2 || pinch) return;
     const s = r.items.find(i => i.uid === sel);
     if (s) {
       const hit = corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18);
       if (hit) {
         const [cx, cy] = toScreen(s.x, s.y);
-        drag = { mode: 'rotate', uid: s.uid, start: Math.atan2(py - cy, px - cx), a0: s.a };
-        cvs.setPointerCapture(e.pointerId); draw(); return;
+        drag = { mode: 'rotate', uid: s.uid, start: Math.atan2(py - cy, px - cx), a0: s.a, x0: s.x, y0: s.y };
+        draw(); return;
       }
     }
     const it = hitItem(px, py);
-    if (!it) { if (sel) { sel = null; renderPane(); draw(); } return; }
+    if (!it) {
+      if (sel) { sel = null; renderPane(); }
+      drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy };
+      draw(); return;
+    }
     const [wx, wy] = toWorld(px, py);
-    sel = it.uid; drag = { mode: 'move', uid: it.uid, dx: wx - it.x, dy: wy - it.y, moved: false };
-    cvs.setPointerCapture(e.pointerId);
+    const prevSel = sel; sel = it.uid; drag = { mode: 'move', prevSel, uid: it.uid, dx: wx - it.x, dy: wy - it.y, moved: false, x0: it.x, y0: it.y, a0: it.a };
     if (tab !== 'item') setTab('item'); else renderPane();
     draw();
   });
   cvs.addEventListener('pointermove', e => {
     if (!room()) return;
-    if (!drag) { const [px, py] = pointerWorld(e); const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
-    const it = room().items.find(i => i.uid === drag.uid); if (!it) return;
     const [px, py] = pointerWorld(e);
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [px, py]);
+    if (pinch) {
+      if (ptrs.size < 2) return;
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      setView(pinch.sc0 * d / pinch.d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.wx, pinch.wy);
+      draw(); return;
+    }
+    if (!drag) { const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
+    if (drag.mode === 'pan') {
+      if (Math.hypot(px - drag.sx, py - drag.sy) < 4 && !drag.panned) return;
+      drag.panned = true; ox = drag.ox0 + px - drag.sx; oy = drag.oy0 + py - drag.sy;
+      zoomed = true; $('fitBtn').hidden = false; draw(); return;
+    }
+    const it = room().items.find(i => i.uid === drag.uid); if (!it) return;
     if (drag.mode === 'rotate') {
       const [cx, cy] = toScreen(it.x, it.y);
       let a = drag.a0 + (Math.atan2(py - cy, px - cx) - drag.start) * 180 / Math.PI;
@@ -521,8 +565,23 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     draw();
   });
-  function endDrag() { if (!drag) return; drag = null; save(); draw(); renderPane(); }
+  function endDrag(e) {
+    if (e) ptrs.delete(e.pointerId);
+    if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
+    if (!drag) return;
+    const mode = drag.mode; drag = null;
+    if (mode === 'pan') { draw(); return; }
+    save(); draw(); renderPane();
+  }
   cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
+  cvs.addEventListener('wheel', e => {
+    if (!room()) return;
+    e.preventDefault();
+    const [px, py] = pointerWorld(e);
+    setView(sc * Math.exp(-e.deltaY * 0.0015), px, py, (px - ox) / sc, (py - oy) / sc);
+    draw();
+  }, { passive: false });
+  $('fitBtn').addEventListener('click', () => { fit(); draw(); });
 
   // ---------------- rooms bar ----------------
   function renderRooms() {
