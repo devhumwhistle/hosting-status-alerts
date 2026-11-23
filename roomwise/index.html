@@ -45,10 +45,22 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 104px; top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
-.room-edit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.plan-tools { display: flex; gap: 6px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px)); }
+.ptool { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ptool:first-child { flex: 1; text-align: left; }
+.ptool.accent { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.designs { display: flex; flex-direction: column; gap: 8px; }
+.dz { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.dz.on { border-color: var(--accent); background: var(--accent-soft); }
+.dz input { border: 1px solid transparent; background: transparent; font-weight: 700; font-size: 15px; padding: 3px 4px; border-radius: 8px; width: 100%; box-sizing: border-box; }
+.dz input:focus { border-color: var(--line); background: var(--surface); }
+.dz small { color: var(--muted); padding: 0 4px; font-variant-numeric: tabular-nums; }
+.dz .row { align-items: center; }
+.dz .row > * { flex: 0 0 auto; }
+.open-now { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; flex: 1 !important; padding-left: 4px; }
 .snap-toggle { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
 .snap-toggle[aria-pressed="false"] { border-color: var(--line); background: var(--surface); color: var(--muted); }
 .fit-btn { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
@@ -141,10 +153,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </header>
   <nav class="rooms" id="rooms" aria-label="Rooms"></nav>
 
+  <div class="plan-tools" id="planTools">
+    <button class="ptool" id="designBtn" aria-label="Designs for this room">Design 1</button>
+    <button class="ptool accent" id="arrangeBtn">Arrange for me</button>
+    <button class="ptool" id="roomEdit">Edit room</button>
+  </div>
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
-    <button class="room-edit" id="roomEdit">Edit room</button>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
@@ -252,7 +268,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   let S;
   try { S = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.rooms)) S = example();
-  const save = () => { try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {} };
+  const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function ensureDesigns(rm) {
+    if (!Array.isArray(rm.designs) || !rm.designs.length) { const id = newId('d'); rm.designs = [{ id, name: 'Design 1', items: rm.items }]; rm.design = id; }
+    const d = rm.designs.find(x => x.id === rm.design) || rm.designs[0];
+    rm.design = d.id; rm.items = d.items;
+  }
+  const activeDesign = rm => rm.designs && rm.designs.find(x => x.id === rm.design);
+  const save = () => {
+    for (const rm of S.rooms) { const d = activeDesign(rm); if (d) d.items = rm.items; } // the open design always holds the latest changes
+    try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {}
+  };
   function settleWallItems() { for (const rm of S.rooms) for (const it of rm.items) if (it.id === 'door' || it.id === 'window') { if (it.id === 'window' && it.d > 10) it.d = 10; attachToWall(it, rm, it.wall); } }
   const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
 
@@ -387,6 +414,180 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return [[bx - c * it.w / 2, by - sn * it.w / 2], [bx + c * it.w / 2, by + sn * it.w / 2]];
   }
 
+  // ---------------- automatic layout ----------------
+  // Rules: keep doorways and door swings clear, keep tall furniture away from windows, back big pieces onto walls,
+  // group seating around a coffee table facing the TV, centre beds away from the door with bedside tables either side,
+  // put the dining table in the most open space with chairs around it, desks under windows, rugs under the main group.
+  const FIXED_IDS = new Set(['door', 'window', 'radiator', 'bath', 'shower', 'toilet', 'basin', 'counter']);
+  const TALL = new Set(['wardrobe', 'bookcase', 'shoerack', 'fridge']);
+  const OPP = { T: 'B', B: 'T', L: 'R', R: 'L' };
+  const fwdV = a => [-Math.sin(rad(a)), Math.cos(rad(a))];
+  const rightV = a => [Math.cos(rad(a)), Math.sin(rad(a))];
+  function autoArrange(r, items) {
+    const fixed = items.filter(it => FIXED_IDS.has(it.id));
+    const mov = items.filter(it => !FIXED_IDS.has(it.id));
+    const obst = [], tallObst = [], placed = [], done = new Set();
+    const zone = (it, off, w, d) => { const [fx, fy] = fwdV(it.a); return { x: it.x + fx * off, y: it.y + fy * off, w, d, a: it.a }; };
+    for (const f of fixed) {
+      if (f.id === 'window') { tallObst.push(zone(f, f.d / 2 + 35, f.w, 70)); continue; }
+      if (f.id === 'door') { obst.push(f.swing === 'out' ? zone(f, -f.d / 2 + 30, f.w, 60) : zone(f, 20, f.w + 10, f.d + 40)); continue; }
+      obst.push(f);
+      if (f.id === 'counter' || f.id === 'bath' || f.id === 'basin' || f.id === 'toilet') obst.push(zone(f, f.d / 2 + 35, f.w, 70)); // room to stand
+    }
+    const hit = (rc, it, ignoreTables) => outside(rc, r) || obst.some(o => overlap(rc, o)) || (TALL.has(it.id) && tallObst.some(o => overlap(rc, o)))
+      || placed.some(p => !(ignoreTables && TABLES.has(p.id)) && overlap(rc, p));
+    const put = (it, rc) => { it.x = Math.round(rc.x); it.y = Math.round(rc.y); it.a = ((Math.round(rc.a) % 360) + 360) % 360; it.wallK = rc.k; it.wallT = rc.t; placed.push(it); done.add(it); return true; };
+    const tryPut = (it, rc, ignoreTables) => (rc && !hit(rc, it, ignoreTables) ? put(it, rc) : false);
+    const wallLen = k => (k === 'T' || k === 'B' ? r.w : r.l);
+    const wallRect = (it, k, t) => ({ ...(k === 'T' ? { x: t, y: it.d / 2, a: 0 } : k === 'B' ? { x: t, y: r.l - it.d / 2, a: 180 } : k === 'L' ? { x: it.d / 2, y: t, a: 270 } : { x: r.w - it.d / 2, y: t, a: 90 }), w: it.w, d: it.d, k, t });
+    function bestOnWalls(it, score, walls = ['T', 'R', 'B', 'L']) {
+      let best = null, bs = Infinity;
+      for (const k of walls) {
+        const L = wallLen(k); if (it.w > L) continue;
+        for (let t = it.w / 2; t <= L - it.w / 2 + .01; t += 5) {
+          const rc = wallRect(it, k, t); if (hit(rc, it)) continue;
+          const sc = score(k, t, L, rc); if (sc < bs) { bs = sc; best = rc; }
+        }
+      }
+      return best;
+    }
+    function bestFree(it, score, clear = 0) {
+      let best = null, bs = Infinity;
+      for (const a of [0, 90]) for (let x = 0; x <= r.w; x += 10) for (let y = 0; y <= r.l; y += 10) {
+        const rc = { x, y, a, w: it.w, d: it.d };
+        if (hit({ ...rc, w: it.w + clear * 2, d: it.d + clear * 2 }, it)) continue;
+        const sc = score(rc); if (sc < bs) { bs = sc; best = rc; }
+      }
+      return best;
+    }
+    const doorPts = fixed.filter(f => f.id === 'door');
+    const doorWalls = new Set(doorPts.map(d => d.wall));
+    const doorDist = (x, y) => (doorPts.length ? Math.min(...doorPts.map(d => Math.hypot(x - d.x, y - d.y))) : 300);
+    const windows = fixed.filter(f => f.id === 'window');
+    const along = (f, k) => (k === 'T' || k === 'B' ? f.x : f.y);
+    const winOn = (k, t, w) => windows.some(f => f.wall === k && Math.abs(along(f, k) - t) < (f.w + w) / 2);
+    const corner = (t, L, w) => Math.min(t - w / 2, L - t - w / 2);
+    const front = (it, gap) => { const [fx, fy] = fwdV(it.a); return [it.x + fx * (it.d / 2 + gap), it.y + fy * (it.d / 2 + gap)]; };
+    const fallback = it => tryPut(it, bestOnWalls(it, (k, t, L) => corner(t, L, it.w) + (doorWalls.has(k) ? 40 : 0))) || tryPut(it, bestFree(it, rc => Math.hypot(rc.x - r.w / 2, rc.y - r.l / 2)));
+    const ROLE = { dbed: 'bed', kbed: 'bed', sbed: 'bed', cot: 'bed', sofa3: 'sofa', sofa2: 'sofa', armchair: 'seat', tvunit: 'tv', coffee: 'coffee', rug: 'rug', bedside: 'bedside', wardrobe: 'storage', bookcase: 'storage', shoerack: 'storage', drawers: 'drawers', desk: 'desk', deskchair: 'deskchair', dtable4: 'dtable', dtable6: 'dtable', roundtable: 'dtable', dchair: 'dchair', stool: 'stool', fridge: 'appl', washer: 'appl', island: 'island', sidetable: 'side', lamp: 'corner', plant: 'corner', boxes: 'corner' };
+    const by = k => mov.filter(it => (ROLE[it.id] || 'storage') === k).sort((a, b) => b.w * b.d - a.w * a.d);
+
+    // beds: headboard on a wall away from the door, room to walk round a double
+    let bed = null;
+    for (const it of by('bed')) {
+      const single = it.w < 120;
+      const rc = bestOnWalls(it, (k, t, L, c) => {
+        let sc = single ? corner(t, L, it.w) : Math.abs(t - L / 2);
+        if (doorWalls.has(k)) sc += 150;
+        if (winOn(k, t, it.w)) sc += 60;
+        if (!single && corner(t, L, it.w) < 50) sc += 200;
+        if ((k === 'T' || k === 'B' ? r.l : r.w) - it.d < 70) sc += 300;
+        return sc - doorDist(c.x, c.y) * 0.1;
+      });
+      if (tryPut(it, rc) && !bed) bed = it;
+    }
+    // bedside tables either side of the bed
+    if (bed) { let i = 0; for (const it of by('bedside')) while (i < 2) { const sd = i++ ? 1 : -1, t = bed.wallT + sd * (bed.w / 2 + it.w / 2 + 2); if (tryPut(it, wallRect(it, bed.wallK, t))) break; } }
+    // sofa: on a wall away from the door with room in front for a table, and a TV spot on the wall it faces
+    const sofas = by('sofa'); let sofa = null;
+    const tvs = by('tv'), tvFits = {};
+    for (const k of ['T', 'R', 'B', 'L']) tvFits[k] = !tvs.length || !!bestOnWalls(tvs[0], () => 0, [OPP[k]]);
+    if (sofas.length) {
+      const it = sofas[0];
+      const rc = bestOnWalls(it, (k, t, L, c) => Math.abs(t - L / 2) + (tvFits[k] ? 0 : 400) + (doorWalls.has(k) ? 200 : 0) + (((k === 'T' || k === 'B' ? r.l : r.w) - it.d) < 200 ? 150 : 0) - doorDist(c.x, c.y) * 0.15);
+      if (tryPut(it, rc)) sofa = it;
+    }
+    for (const it of by('tv')) if (sofa) tryPut(it, bestOnWalls(it, (k, t) => Math.abs(t - sofa.wallT), [OPP[sofa.wallK]]));
+    for (const it of by('storage')) tryPut(it, bestOnWalls(it, (k, t, L) => corner(t, L, it.w) + (doorWalls.has(k) ? 30 : 0) + (bed && k === bed.wallK ? 40 : 0) + (sofa && k === sofa.wallK ? 60 : 0)));
+    let desk = null;
+    for (const it of by('desk')) {
+      const rc = bestOnWalls(it, (k, t, L) => { const wn = windows.find(f => f.wall === k); return (wn ? Math.abs(along(wn, k) - t) : 200 + corner(t, L, it.w)) + (bed && k === bed.wallK ? 80 : 0); });
+      if (tryPut(it, rc) && !desk) desk = it;
+    }
+    let table = null;
+    for (const it of by('dtable')) {
+      let rc = null;
+      for (const c of [60, 40, 0]) { rc = bestFree(it, q => Math.hypot(q.x - r.w / 2, q.y - r.l / 2) + ((q.a === 0) === (r.w >= r.l) ? 0 : 15), c); if (rc) break; }
+      if (tryPut(it, rc) && !table) table = it;
+    }
+    const counters = fixed.filter(f => f.id === 'counter');
+    let island = null;
+    for (const it of by('island')) {
+      let rc = null;
+      if (counters.length) {
+        const cx = counters.reduce((a, c) => a + c.x, 0) / counters.length, cy = counters.reduce((a, c) => a + c.y, 0) / counters.length, a = counters[0].a;
+        const [fx, fy] = fwdV(a), off = counters[0].d / 2 + 100 + it.d / 2;
+        rc = { x: cx + fx * off, y: cy + fy * off, a, w: it.w, d: it.d };
+      }
+      if (tryPut(it, rc) || tryPut(it, bestFree(it, q => Math.hypot(q.x - r.w / 2, q.y - r.l / 2), 50))) island = island || it;
+    }
+    for (const it of by('appl')) tryPut(it, bestOnWalls(it, (k, t, L, c) => (counters.length ? Math.min(...counters.map(q => Math.hypot(q.x - c.x, q.y - c.y))) : corner(t, L, it.w))));
+    for (const it of by('drawers')) tryPut(it, bestOnWalls(it, (k, t, L) => (bed && k === OPP[bed.wallK] ? Math.abs(t - bed.wallT) * .3 : 150 + corner(t, L, it.w))));
+    // coffee table in front of the sofa
+    let coffee = null;
+    for (const it of by('coffee')) {
+      if (!sofa || coffee) break;
+      for (const gap of [40, 30, 55, 20]) { const [x, y] = front(sofa, gap + it.d / 2); if (tryPut(it, { x, y, a: sofa.a, w: it.w, d: it.d })) { coffee = it; break; } }
+    }
+    // armchairs and extra sofas either side of the coffee table, facing in
+    for (const it of [...sofas.slice(1), ...by('seat')]) {
+      if (!sofa) break;
+      const [hx, hy] = coffee ? [coffee.x, coffee.y] : front(sofa, 70);
+      const hw = coffee ? coffee.w / 2 : 50, [rx, ry] = rightV(sofa.a);
+      let ok = false;
+      for (const sd of [1, -1]) { for (const gap of [35, 50, 20]) { const off = hw + gap + it.d / 2; if (tryPut(it, { x: hx + rx * sd * off, y: hy + ry * sd * off, a: sofa.a + (sd > 0 ? 90 : 270), w: it.w, d: it.d })) { ok = true; break; } } if (ok) break; }
+    }
+    // desk chair tucked in at the desk
+    if (desk) for (const it of by('deskchair')) { const [x, y] = front(desk, it.d / 2 - 15); tryPut(it, { x, y, a: desk.a + 180, w: it.w, d: it.d }, true); }
+    // dining chairs around the table, tucked in a little
+    const dch = by('dchair');
+    if (table && dch.length) {
+      const slots = [], cd = dch[0].d;
+      if (table.id === 'roundtable') {
+        for (let i = 0; i < dch.length; i++) { const th = i * 2 * Math.PI / dch.length - Math.PI / 2, R = table.w / 2 + cd / 2 - 12; slots.push({ x: table.x + Math.cos(th) * R, y: table.y + Math.sin(th) * R, a: th * 180 / Math.PI + 90 }); }
+      } else {
+        const [fx, fy] = fwdV(table.a), [rx, ry] = rightV(table.a), per = Math.max(1, Math.floor(table.w / 60)), off = table.d / 2 + cd / 2 - 12;
+        for (let i = 0; i < per; i++) { const al = (i - (per - 1) / 2) * (table.w / per); for (const sd of [1, -1]) slots.push({ x: table.x + fx * sd * off + rx * al, y: table.y + fy * sd * off + ry * al, a: table.a + (sd > 0 ? 180 : 0) }); }
+        const eo = table.w / 2 + cd / 2 - 12;
+        slots.push({ x: table.x + rx * eo, y: table.y + ry * eo, a: table.a + 90 }, { x: table.x - rx * eo, y: table.y - ry * eo, a: table.a + 270 });
+      }
+      let si = 0;
+      for (const it of dch) while (si < slots.length) if (tryPut(it, { ...slots[si++], w: it.w, d: it.d }, true)) break;
+    }
+    // bar stools along the island
+    if (island) { const [fx, fy] = fwdV(island.a), [rx, ry] = rightV(island.a), st = by('stool'), per = Math.max(1, Math.floor(island.w / 45)); st.forEach((it, i) => { if (i >= per) return; const al = (i - (Math.min(st.length, per) - 1) / 2) * 45, off = island.d / 2 + it.d / 2 - 10; tryPut(it, { x: island.x + fx * off + rx * al, y: island.y + fy * off + ry * al, a: island.a + 180, w: it.w, d: it.d }, true); }); }
+    // side tables at the sofa ends
+    for (const it of by('side')) if (sofa) for (const sd of [1, -1]) if (tryPut(it, wallRect(it, sofa.wallK, sofa.wallT + sd * (sofa.w / 2 + it.w / 2 + 3)))) break;
+    // lamps by the sofa, plants by a window, boxes in a corner
+    for (const it of by('corner')) {
+      const m = 4, cands = [[it.w / 2 + m, it.d / 2 + m], [r.w - it.w / 2 - m, it.d / 2 + m], [it.w / 2 + m, r.l - it.d / 2 - m], [r.w - it.w / 2 - m, r.l - it.d / 2 - m]].map(([x, y]) => ({ x, y, a: 0, w: it.w, d: it.d }));
+      const anchor = sofa || bed;
+      if (anchor) for (const sd of [1, -1]) cands.push(wallRect(it, anchor.wallK, anchor.wallT + sd * (anchor.w / 2 + it.w / 2 + 3)));
+      const target = it.id === 'plant' && windows.length ? [windows[0].x, windows[0].y] : it.id === 'lamp' && anchor ? [anchor.x, anchor.y] : it.id === 'boxes' ? [0, 0] : [r.w / 2, r.l / 2];
+      const pick = cands.filter(c => !hit(c, it)).sort((a, b) => Math.hypot(a.x - target[0], a.y - target[1]) - Math.hypot(b.x - target[0], b.y - target[1]))[0];
+      tryPut(it, pick);
+    }
+    // rugs under the main group
+    for (const it of by('rug')) {
+      const anchor = coffee || table || bed;
+      let rc = null;
+      if (anchor) {
+        let [ax, ay] = [anchor.x, anchor.y];
+        if (anchor === bed) { const [fx, fy] = fwdV(bed.a); ax += fx * bed.d * .25; ay += fy * bed.d * .25; }
+        if (anchor === coffee && sofa) { const [sx, sy] = front(sofa, 0); ax = (ax * 2 + sx) / 3; ay = (ay * 2 + sy) / 3; }
+        rc = { x: ax, y: ay, a: anchor.a, w: it.w, d: it.d };
+        if (outside(rc, r)) rc = { ...rc, a: anchor.a + 90 };
+        if (outside(rc, r)) rc = null;
+      }
+      if (!rc) rc = { x: r.w / 2, y: r.l / 2, a: r.w >= r.l ? 0 : 90, w: it.w, d: it.d };
+      if (!outside(rc, r)) { it.x = Math.round(rc.x); it.y = Math.round(rc.y); it.a = ((Math.round(rc.a) % 360) + 360) % 360; done.add(it); }
+    }
+    let failed = 0;
+    for (const it of mov) if (!done.has(it) && !fallback(it)) failed++;
+    for (const it of items) { delete it.wallK; delete it.wallT; }
+    return { placed: done.size, failed };
+  }
+
   // ---------------- canvas ----------------
   const cvs = $('plan'); const ctx = cvs.getContext('2d');
   let wallPx = 6, W = 300, H = 300, sc = 1, ox = 0, oy = 0, fitSc = 1, zoomed = false, sel = null, drag = null, T = {};
@@ -453,7 +654,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     readTheme();
     const r = room();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('roomEdit').hidden = !r; $('snapBtn').hidden = !r;
+    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r;
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -690,6 +891,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   // ---------------- rooms bar ----------------
   function renderRooms() {
+    if (room()) syncDesignBtn();
     $('rooms').innerHTML = S.rooms.map(r => `<button class="room-tab ${r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
   }
   $('rooms').addEventListener('click', e => {
@@ -718,7 +920,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const l = Math.round(Math.min(2000, Math.max(100, parseFloat($('rl').value) * 100)) || 320);
       const name = $('rn').value.trim() || 'Room';
       const budget = Math.max(0, Math.round(parseFloat($('rb').value) || 0)) || null;
-      if (isNew) { const id = 'r' + Date.now(); S.rooms.push({ id, name, w, l, budget, items: [] }); S.cur = id; }
+      if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [] }; ensureDesigns(nr); S.rooms.push(nr); S.cur = id; }
       else Object.assign(r, { name, w, l, budget });
       save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
     };
@@ -757,7 +959,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     let armed = false;
     $('reset').onclick = () => {
       if (!armed) { armed = true; $('reset').textContent = 'Tap again: clears every room'; return; }
-      S = { currency: S.currency, budget: S.budget, rooms: [{ id: 'r' + Date.now(), name: 'Living room', w: 400, l: 350, items: [] }], cur: null, uid: 1 };
+      S = { currency: S.currency, budget: S.budget, rooms: [{ id: 'r' + Date.now(), name: 'Living room', w: 400, l: 350, items: [] }], cur: null, uid: 1 }; ensureDesigns(S.rooms[0]);
       S.cur = S.rooms[0].id; sel = null; save(); closeSheet(); refreshAll();
     };
   });
@@ -920,10 +1122,62 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
   function refreshAll() { renderRooms(); fit(); draw(); renderPane(); }
+  function syncDesignBtn() {
+    const rm = room(); if (!rm) return; ensureDesigns(rm);
+    const i = rm.designs.findIndex(d => d.id === rm.design);
+    $('designBtn').textContent = `${activeDesign(rm).name}${rm.designs.length > 1 ? ` · ${i + 1} of ${rm.designs.length}` : ''} ▾`;
+  }
+  function designsSheet() {
+    const rm = room(); if (!rm) return; ensureDesigns(rm); save();
+    const cost = items => items.reduce((a, it) => a + costOf(it), 0);
+    openSheet(`<h2>Designs for ${esc(rm.name)}</h2>
+      <p>Try different layouts of the same room. The open design saves automatically as you work.</p>
+      <div class="designs">${rm.designs.map(d => `<div class="dz ${d.id === rm.design ? 'on' : ''}">
+        <input data-rename="${d.id}" value="${esc(d.name)}" maxlength="40" aria-label="Design name">
+        <small>${d.items.filter(i => !isFixture(i)).length} pieces · ${money(cost(d.items))}</small>
+        <div class="row">${d.id === rm.design ? '<span class="open-now">Open now</span>' : `<button class="btn sm primary" data-openD="${d.id}">Open</button><span style="flex:1"></span>`}
+        <button class="btn sm danger" data-delD="${d.id}" ${rm.designs.length < 2 ? 'disabled' : ''}>Delete</button></div></div>`).join('')}</div>
+      <button class="btn primary" id="saveNewD">Save as a new design</button>
+      <button class="btn" id="doneD">Done</button>`);
+    const sheetEl = $('sheet');
+    sheetEl.querySelectorAll('[data-rename]').forEach(inp => (inp.onchange = () => { const d = rm.designs.find(x => x.id === inp.dataset.rename); d.name = inp.value.trim() || d.name; save(); syncDesignBtn(); }));
+    sheetEl.querySelectorAll('[data-openD]').forEach(b => (b.onclick = () => { save(); rm.design = b.dataset.opend || b.getAttribute('data-openD'); ensureDesigns(rm); sel = null; save(); afterDesignChange(); designsSheet(); toast(`Opened ${activeDesign(rm).name}`); }));
+    const armed = {};
+    sheetEl.querySelectorAll('[data-delD]').forEach(b => (b.onclick = () => {
+      const id = b.getAttribute('data-delD');
+      if (!armed[id]) { armed[id] = true; b.textContent = 'Tap again'; return; }
+      rm.designs = rm.designs.filter(x => x.id !== id);
+      if (rm.design === id) rm.design = rm.designs[0].id;
+      ensureDesigns(rm); sel = null; save(); afterDesignChange(); designsSheet();
+    }));
+    $('saveNewD').onclick = () => {
+      save();
+      let n = 2; while (rm.designs.some(d => d.name === `Design ${n}`)) n++;
+      const d = { id: newId('d'), name: `Design ${n}`, items: clone(rm.items) };
+      rm.designs.push(d); rm.design = d.id; ensureDesigns(rm); sel = null; save(); afterDesignChange(); designsSheet();
+      toast(`Saved a copy as ${d.name}. You're now changing the copy`);
+    };
+    $('doneD').onclick = closeSheet;
+  }
+  function afterDesignChange() { syncDesignBtn(); renderRooms(); draw(); renderPane(); }
+  $('designBtn').addEventListener('click', designsSheet);
+  $('arrangeBtn').addEventListener('click', () => {
+    const rm = room(); if (!rm) return; ensureDesigns(rm);
+    if (!rm.items.some(it => !FIXED_IDS.has(it.id))) { toast('Add some furniture first, then I can arrange it'); return; }
+    save();
+    const items = clone(rm.items);
+    const res = autoArrange(rm, items);
+    const base = 'Suggested layout'; let name = base, n = 2;
+    while (rm.designs.some(d => d.name === name)) name = `${base} ${n++}`;
+    const d = { id: newId('d'), name, items };
+    rm.designs.push(d); rm.design = d.id; ensureDesigns(rm); sel = null; save(); afterDesignChange();
+    toast(`Arranged ${res.placed} pieces as “${name}”${res.failed ? `. ${res.failed} didn't fit` : ''}. Your old layout is kept in Designs`);
+  });
   window.addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cvs);
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  S.rooms.forEach(ensureDesigns);
   settleWallItems();
   renderRooms(); resize(); renderPane();
   if (S.example) { S.example = false; save(); setTimeout(() => toast('Example plan: edit it, or start fresh from the budget button'), 300); }
