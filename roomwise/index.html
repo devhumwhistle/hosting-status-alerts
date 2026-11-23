@@ -48,6 +48,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .room-tab { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .room-tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .rdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-left: 6px; vertical-align: 2px; }
+.room-tab.house { border-color: var(--accent); color: var(--accent); }
+.room-tab.house.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .room-tab.add { border-style: dashed; color: var(--accent); }
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
@@ -87,9 +89,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .grab span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
 .tuck { display: none; align-items: center; gap: 8px; padding: 2px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); touch-action: none; }
 .tuck span { flex: 1; color: var(--muted); font-size: 13px; font-weight: 600; }
-#app.tucked .drawer { height: auto; }
-#app.tucked .drawer .tabs, #app.tucked .drawer .pane { display: none; }
-#app.tucked .tuck { display: flex; }
+#app.tucked .drawer { height: calc(66px + env(safe-area-inset-bottom, 0px)); }
+.drawer .tabs, .drawer .pane { transition: opacity .2s ease; }
+#app.tucked .drawer .tabs, #app.tucked .drawer .pane { opacity: 0; pointer-events: none; }
+#app.tucked .tuck { display: flex; animation: fadeUp .3s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bar, .rooms, .plan-tools { transition: transform .28s ease, opacity .28s ease; }
+.status, .snap-toggle, .fit-btn { transition: opacity .25s ease; }
+#app.leaving .bar, #app.leaving .rooms, #app.leaving .plan-tools { transform: translateY(-140%); opacity: 0; }
+#app.leaving .drawer { transform: translateY(100%); opacity: 0; }
+#app.leaving .status, #app.leaving .snap-toggle, #app.leaving .fit-btn { opacity: 0; }
+.show-ui:not([hidden]) { animation: fadeUp .3s ease both; }
+@media (prefers-reduced-motion: reduce) { .bar, .rooms, .plan-tools, .status, .snap-toggle, .fit-btn, .drawer .tabs, .drawer .pane { transition: none; } #app.tucked .tuck, .show-ui:not([hidden]) { animation: none; } }
 #app.bare .bar, #app.bare .rooms, #app.bare .plan-tools, #app.bare .drawer, #app.bare .status, #app.bare .snap-toggle, #app.bare .fit-btn { display: none !important; }
 .show-ui { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; opacity: .85; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 3; }
 #app.bare .plan-wrap { margin-top: env(safe-area-inset-top, 0px); }
@@ -144,7 +155,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
 .toast.show { opacity: 1; }
 
-.drawer { flex: 0 0 auto; height: min(44%, 420px); transition: height .25s ease; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+.drawer { flex: 0 0 auto; height: min(44%, 420px); transition: height .3s cubic-bezier(.2,.8,.2,1), transform .28s ease, opacity .28s ease; overflow: hidden; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
 .tabs { display: flex; gap: 4px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
 .tab { flex: 1; border: 0; background: none; padding: 9px 4px 10px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; position: relative; }
 .tab.on { color: var(--ink); border-bottom-color: var(--accent); }
@@ -361,7 +372,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const activeDesign = rm => rm.designs && rm.designs.find(x => x.id === rm.design);
   // history: every save is a step; quick bursts (typing a name) become one step; switching rooms isn't a step
   let undoStack = [], redoStack = [], lastSnap = null, lastPush = 0;
-  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined });
+  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined, view: undefined });
   const save = () => {
     for (const rm of S.rooms) { const d = activeDesign(rm); if (d) d.items = rm.items; } // the open design always holds the latest changes
     const now = snap();
@@ -375,8 +386,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   };
   function syncHist() { const u = document.getElementById('undoBtn'), rd = document.getElementById('redoBtn'); if (u) { u.disabled = !undoStack.length; rd.disabled = !redoStack.length; } }
   function restore(json) {
-    const cur = S.cur;
-    S = JSON.parse(json);
+    const cur = S.cur, view = S.view;
+    S = JSON.parse(json); S.view = view;
     S.cur = S.rooms.some(x => x.id === cur) ? cur : (S.rooms[0] || {}).id || null;
     S.rooms.forEach(ensureDesigns);
     lastSnap = json; lastPush = 0; sel = null; drag = null;
@@ -519,6 +530,83 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return [[bx - c * it.w / 2, by - sn * it.w / 2], [bx + c * it.w / 2, by + sn * it.w / 2]];
   }
 
+  // ---------------- whole house ----------------
+  // each room has a place on the house plan (hx, hy in cm); rooms without one are packed in rows
+  let houseSel = null;
+  function packHouse() {
+    const todo = S.rooms.filter(r => typeof r.hx !== 'number');
+    if (!todo.length) return;
+    const placed = S.rooms.filter(r => typeof r.hx === 'number');
+    const total = todo.reduce((a, r) => a + r.w * r.l, 0);
+    const rowW = Math.max(Math.sqrt(total) * 1.4, ...todo.map(r => r.w));
+    let x = 0, y = placed.length ? Math.max(...placed.map(r => r.hy + r.l)) + 10 : 0, rowH = 0;
+    for (const r of todo) { if (x > 0 && x + r.w > rowW) { x = 0; y += rowH + 10; rowH = 0; } r.hx = x; r.hy = y; x += r.w + 10; rowH = Math.max(rowH, r.l); }
+  }
+  function houseBox() {
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const r of S.rooms) { b.x0 = Math.min(b.x0, r.hx); b.y0 = Math.min(b.y0, r.hy); b.x1 = Math.max(b.x1, r.hx + r.w); b.y1 = Math.max(b.y1, r.hy + r.l); }
+    return b;
+  }
+  function fitHouse() {
+    packHouse();
+    const b = houseBox(), pad = 30, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    sc = fitSc = Math.min((W - pad * 2) / bw, (H - pad * 2 - 30) / bh);
+    ox = (W - bw * sc) / 2 - b.x0 * sc; oy = (H - bh * sc) / 2 + 14 - b.y0 * sc;
+    zoomed = false; $('fitBtn').hidden = true;
+  }
+  const roomsOverlap = (a, b) => a.hx < b.hx + b.w + 5 && a.hx + a.w + 5 > b.hx && a.hy < b.hy + b.l + 5 && a.hy + a.l + 5 > b.hy && !(a.hx + a.w + 10 <= b.hx + 1 || b.hx + b.w + 10 <= a.hx + 1 || a.hy + a.l + 10 <= b.hy + 1 || b.hy + b.l + 10 <= a.hy + 1);
+  function snapRoom(rm, nx, ny) {
+    const th = Math.max(25, 14 / sc); let bx = null, by = null, bdx = th, bdy = th;
+    for (const o of S.rooms) {
+      if (o === rm) continue;
+      for (const cx of [o.hx + o.w + 10, o.hx - rm.w - 10, o.hx, o.hx + o.w - rm.w]) if (Math.abs(cx - nx) < bdx) { bdx = Math.abs(cx - nx); bx = cx; }
+      for (const cy of [o.hy + o.l + 10, o.hy - rm.l - 10, o.hy, o.hy + o.l - rm.l]) if (Math.abs(cy - ny) < bdy) { bdy = Math.abs(cy - ny); by = cy; }
+    }
+    rm.hx = bx ?? nx; rm.hy = by ?? ny;
+  }
+  function drawHouse() {
+    packHouse();
+    ctx.clearRect(0, 0, W, H);
+    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true;
+    wallPx = Math.max(3, 10 * sc);
+    const bad = new Set();
+    for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
+    for (const r of S.rooms) {
+      const [fx, fy] = toScreen(r.hx, r.hy), fw = r.w * sc, fh = r.l * sc;
+      ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+      for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(fx + x * sc + .5, fy); ctx.lineTo(fx + x * sc + .5, fy + fh); ctx.stroke(); }
+      for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
+    }
+    for (const r of S.rooms) { const [fx, fy] = toScreen(r.hx, r.hy); ctx.strokeStyle = T.wall; ctx.lineWidth = wallPx; ctx.strokeRect(fx - wallPx / 2, fy - wallPx / 2, r.w * sc + wallPx, r.l * sc + wallPx); }
+    for (const r of S.rooms) {
+      for (const it of [...r.items].sort((a, b) => rank(a) - rank(b))) {
+        const [sx, sy] = toScreen(r.hx + it.x, r.hy + it.y);
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(rad(it.a)); if (it.later) ctx.globalAlpha = .35;
+        drawShape(it, it.w * sc, it.d * sc); ctx.restore();
+      }
+    }
+    for (const r of S.rooms) {
+      const [fx, fy] = toScreen(r.hx, r.hy), fw = r.w * sc, fh = r.l * sc;
+      if (bad.has(r.id)) { ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(fx + 2, fy + 2, fw - 4, fh - 4); ctx.setLineDash([]); }
+      if (houseSel === r.id) { ctx.strokeStyle = T.accent; ctx.lineWidth = 3; ctx.strokeRect(fx + 1.5, fy + 1.5, fw - 3, fh - 3); }
+      // name tag
+      const sp = roomSpent(r), over = r.budget > 0 && sp > r.budget;
+      const l1 = r.name, l2 = `${(r.w / 100).toFixed(1)} × ${(r.l / 100).toFixed(1)} m · ${money(sp)}`;
+      ctx.font = '700 12px Inter, sans-serif'; const w1 = ctx.measureText(l1).width; ctx.font = '500 11px Inter, sans-serif'; const w2 = ctx.measureText(l2).width;
+      const tw = Math.min(fw - 8, Math.max(w1, w2) + 16), cx = fx + fw / 2, cy = fy + fh / 2;
+      if (tw > 30 && fh > 40) {
+        ctx.globalAlpha = .92; rr(cx - tw / 2, cy - 19, tw, 38, 9); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = houseSel === r.id ? T.accent : T.line; ctx.lineWidth = 1; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = T.ink; ctx.font = '700 12px Inter, sans-serif'; ctx.fillText(l1, cx, cy - 8, tw - 8);
+        ctx.fillStyle = over ? T.danger : T.muted; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText(l2, cx, cy + 8, tw - 8);
+      }
+    }
+    const area = S.rooms.reduce((a, r) => a + r.w * r.l, 0) / 10000, sp = spent();
+    $('status').innerHTML = `<span>${S.rooms.length} rooms · ${area.toFixed(1)} m²</span><button class="schip ${sp > S.budget ? 'bad' : ''}" id="houseMoney">${money(sp)} of ${money(S.budget)} ›</button>` + (bad.size ? '<span class="bad">Rooms overlap</span>' : '');
+  }
+
   // ---------------- canvas ----------------
   const cvs = $('plan'); const ctx = cvs.getContext('2d');
   let wallPx = 6, W = 300, H = 300, sc = 1, ox = 0, oy = 0, fitSc = 1, zoomed = false, sel = null, drag = null, T = {};
@@ -530,7 +618,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (zoomed) { const r = room(); if (r) fitSc = Math.min((W - 68) / r.w, (H - 88) / r.l); } else fit();
     draw();
   }
-  function fit() { const r = room(); if (!r) return; const pad = 34; sc = fitSc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; zoomed = false; $('fitBtn').hidden = true; }
+  function fit() { if (S.view === 'house' && S.rooms.length) return fitHouse(); const r = room(); if (!r) return; const pad = 34; sc = fitSc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; zoomed = false; $('fitBtn').hidden = true; }
   const toScreen = (x, y) => [ox + x * sc, oy + y * sc];
   const toWorld = (px, py) => [(px - ox) / sc, (py - oy) / sc];
 
@@ -583,6 +671,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   function draw() {
     readTheme();
+    if (S.view === 'house' && S.rooms.length) return drawHouse();
     const r = room();
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r;
@@ -717,6 +806,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
     if (ptrs.size === 2) { startPinch(); return; }
     if (ptrs.size > 2 || pinch) return;
+    if (S.view === 'house') {
+      const [wx, wy] = toWorld(px, py);
+      const hr = [...S.rooms].reverse().find(q => wx >= q.hx && wx <= q.hx + q.w && wy >= q.hy && wy <= q.hy + q.l);
+      if (hr) drag = { mode: 'hroom', rid: hr.id, dx: wx - hr.hx, dy: wy - hr.hy, sx: px, sy: py, moved: false, wasSel: houseSel === hr.id };
+      else { houseSel = null; if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy }; }
+      draw(); return;
+    }
     const s = r.items.find(i => i.uid === sel);
     if (s && isWallItem(s)) {
       const ends = wallEnds(s).map(([x, y]) => toScreen(x, y));
@@ -774,6 +870,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       setView(pinch.sc0 * d / pinch.d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.wx, pinch.wy);
       draw(); return;
     }
+    if (S.view === 'house' && (!drag || drag.mode === 'hroom')) {
+      if (!drag) return;
+      // only a room that's already selected can be dragged, so nothing moves by accident
+      if (!drag.wasSel || (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 8)) return;
+      drag.moved = true;
+      const rm = S.rooms.find(q => q.id === drag.rid), [wx, wy] = toWorld(px, py);
+      snapRoom(rm, Math.round((wx - drag.dx) / 5) * 5, Math.round((wy - drag.dy) / 5) * 5);
+      draw(); return;
+    }
     if (!drag) { const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
     if (drag.mode === 'pan') {
       if (Math.hypot(px - drag.sx, py - drag.sy) < 4 && !drag.panned) return;
@@ -817,8 +922,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (e) ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
     if (!drag) return;
-    const mode = drag.mode; drag = null;
+    const d0 = drag, mode = drag.mode; drag = null;
     if (mode === 'pan') { draw(); return; }
+    if (mode === 'hroom') {
+      if (d0.moved) { save(); draw(); return; }
+      if (d0.wasSel) { S.view = 'room'; S.cur = d0.rid; sel = null; houseSel = null; save(); renderRooms(); fit(); draw(); renderPane(); return; }
+      houseSel = d0.rid; draw();
+      toast(`${S.rooms.find(q => q.id === d0.rid).name}: tap again to open it, or drag to move it`);
+      return;
+    }
     save(); draw(); renderPane();
   }
   cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
@@ -834,12 +946,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // ---------------- rooms bar ----------------
   function renderRooms() {
     if (room()) syncDesignBtn();
-    $('rooms').innerHTML = S.rooms.map(r => `<button class="room-tab ${r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
+    const house = S.view === 'house';
+    $('rooms').innerHTML = (S.rooms.length > 1 ? `<button class="room-tab house ${house ? 'on' : ''}" data-house="1">⌂ Whole house</button>` : '') + S.rooms.map(r => `<button class="room-tab ${!house && r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
   }
   $('rooms').addEventListener('click', e => {
     if (e.target.id === 'addRoom') { roomSheet(null); return; }
+    if (e.target.closest('[data-house]')) { S.view = 'house'; sel = null; houseSel = null; packHouse(); save(); renderRooms(); fit(); draw(); renderPane(); return; }
     const b = e.target.closest('[data-r]'); if (!b) return;
-    S.cur = b.dataset.r; sel = null; save(); renderRooms(); fit(); draw(); renderPane();
+    S.view = 'room'; S.cur = b.dataset.r; sel = null; save(); renderRooms(); fit(); draw(); renderPane();
   });
   $('roomEdit').addEventListener('click', () => { if (room()) roomSheet(room()); });
   $('firstRoom').addEventListener('click', () => roomSheet(null));
@@ -862,7 +976,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const l = Math.round(Math.min(2000, Math.max(100, parseFloat($('rl').value) * 100)) || 320);
       const name = $('rn').value.trim() || 'Room';
       const budget = Math.max(0, Math.round(parseFloat($('rb').value) || 0)) || null;
-      if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [] }; ensureDesigns(nr); S.rooms.push(nr); S.cur = id; }
+      if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [] }; ensureDesigns(nr); S.rooms.push(nr); S.cur = id; S.view = 'room'; }
       else Object.assign(r, { name, w, l, budget });
       save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
     };
@@ -1134,6 +1248,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function addItem(base) {
     const r = room();
     if (!r) { toast('Add a room first'); roomSheet(null); return; }
+    if (S.view === 'house') { S.view = 'room'; renderRooms(); fit(); }
     const it = { uid: S.uid++, x: Math.round(r.w / 2 / 5) * 5, y: Math.round(r.l / 2 / 5) * 5, a: 0, tier: 'standard', later: false, ...base };
     // nudge so new items don't land exactly on top of each other
     let tries = 0; while (tries < 12 && r.items.some(o => o.x === it.x && o.y === it.y)) { it.x += 15; it.y += 15; tries++; }
@@ -1211,17 +1326,33 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if ($('rsFix')) $('rsFix').onclick = () => { fixRoom(rm); roomSpendSheet(rm, keepOrder); };
     $('rsDone').onclick = closeSheet;
   }
-  $('status').addEventListener('click', e => { if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
+  $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---- tools drawer: normal → tucked → bare (just the room). Swipe down to hide, up to show ----
   let uiMode = 'normal';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let uiTimer = 0;
   function setUI(m) {
-    uiMode = m;
-    const app = $('app');
+    const app = $('app'), from = uiMode;
+    if (m === from) return;
+    uiMode = m; clearTimeout(uiTimer);
+    if (m === 'bare') {
+      // slide the top bar up and the drawer down, then take them out of the layout
+      app.classList.add('leaving');
+      uiTimer = setTimeout(() => { app.classList.remove('leaving', 'tucked'); app.classList.add('bare'); $('showUI').hidden = false; }, calm.matches ? 0 : 290);
+      toast('Room only. Tap “Show tools” to bring everything back');
+      return;
+    }
+    $('showUI').hidden = true;
+    if (from === 'bare') {
+      // put everything back just out of view, then let it slide in
+      app.classList.add('leaving'); app.classList.remove('bare');
+      app.classList.toggle('tucked', m === 'tucked');
+      void app.offsetHeight;
+      requestAnimationFrame(() => app.classList.remove('leaving'));
+      return;
+    }
     app.classList.toggle('tucked', m === 'tucked');
-    app.classList.toggle('bare', m === 'bare');
-    $('showUI').hidden = m !== 'bare';
-    if (m === 'bare') toast('Room only. Tap “Show tools” to bring everything back');
   }
   const down = () => setUI(uiMode === 'normal' ? 'tucked' : 'bare');
   const up = () => setUI('normal');
