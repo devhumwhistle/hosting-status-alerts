@@ -1,0 +1,654 @@
+<title>Roomwise</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one column — app bar with budget pill, room tabs, scale floor plan, tabbed tool drawer (Add / Item / Budget / List). */
+:root {
+  --bg: #eef1f5; --surface: #ffffff; --surface-2: #f5f7fa; --ink: #17202c; --muted: #5d6878; --line: #d5dbe3;
+  --accent: #0f766e; --accent-soft: #e0f2ef; --danger: #c2412d; --danger-soft: #fbe9e5; --ok: #15803d; --ok-soft: #e4f4e8; --warn: #b45309;
+  --floor: #fbfbfa; --grid: rgba(23,32,44,.07); --wall: #2b3440;
+  --c-seat: #c9d8f3; --c-bed: #e3d4f2; --c-table: #e8d3b6; --c-store: #d9cfc4; --c-appl: #dfe6ea; --c-fix: #e6ebef; --c-decor: #cfe8d2; --c-rug: rgba(15,118,110,.12);
+  --display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1d2530; --ink: #e6ebf1; --muted: #95a1b2; --line: #2b3543;
+  --accent: #2dd4bf; --accent-soft: #123a37; --danger: #f87171; --danger-soft: #3a1c1c; --ok: #4ade80; --ok-soft: #14321f; --warn: #fbbf24;
+  --floor: #1f2833; --grid: rgba(230,235,241,.06); --wall: #05080c;
+  --c-seat: #3a4d6e; --c-bed: #4d3f63; --c-table: #5f4c35; --c-store: #4e463e; --c-appl: #3d4a52; --c-fix: #34404b; --c-decor: #2f5136; --c-rug: rgba(45,212,191,.12);
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f141b; --surface: #171e28; --surface-2: #1d2530; --ink: #e6ebf1; --muted: #95a1b2; --line: #2b3543;
+  --accent: #2dd4bf; --accent-soft: #123a37; --danger: #f87171; --danger-soft: #3a1c1c; --ok: #4ade80; --ok-soft: #14321f; --warn: #fbbf24;
+  --floor: #1f2833; --grid: rgba(230,235,241,.06); --wall: #05080c;
+  --c-seat: #3a4d6e; --c-bed: #4d3f63; --c-table: #5f4c35; --c-store: #4e463e; --c-appl: #3d4a52; --c-fix: #34404b; --c-decor: #2f5136; --c-rug: rgba(45,212,191,.12);
+  color-scheme: dark; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--ui); display: flex; justify-content: center; -webkit-tap-highlight-color: transparent; }
+#app { position: relative; width: 100%; max-width: 640px; height: 100%; display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }
+.brand { font: 700 20px var(--display); letter-spacing: -.01em; flex: 1; }
+.brand span { color: var(--accent); }
+.budget-pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.budget-pill.over { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.budget-pill.under { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+
+.rooms { display: flex; gap: 6px; overflow-x: auto; padding: 4px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: none; }
+.room-tab { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.room-tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.room-tab.add { border-style: dashed; color: var(--accent); }
+
+.plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
+#plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 104px; top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.status span.bad { color: var(--danger); border-color: var(--danger); }
+.room-edit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
+.toast.show { opacity: 1; }
+
+.drawer { flex: 0 0 auto; height: min(44%, 420px); background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
+.tabs { display: flex; gap: 4px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
+.tab { flex: 1; border: 0; background: none; padding: 9px 4px 10px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; position: relative; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .dot { position: absolute; top: 6px; margin-left: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+.pane { flex: 1; overflow-y: auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 10px; }
+
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 5px 11px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.cat-item { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cat-item b { font-weight: 600; }
+.cat-item small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cat-item.custom { border-style: dashed; color: var(--accent); }
+
+.empty { color: var(--muted); text-align: center; padding: 18px 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.field input, .field select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px 10px; width: 100%; box-sizing: border-box; min-width: 0; }
+.row { display: flex; gap: 8px; align-items: flex-end; }
+.row > * { flex: 1; min-width: 0; }
+.seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.opt { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 7px 8px; cursor: pointer; text-align: left; display: flex; flex-direction: column; }
+.opt b { font-size: 13px; font-weight: 600; }
+.opt small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt.on small { color: var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.danger { color: var(--danger); }
+.btn.sm { padding: 6px 10px; font-size: 13px; }
+.angle { display: flex; align-items: center; gap: 8px; }
+.angle input[type=range] { flex: 1; accent-color: var(--accent); }
+.angle output { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 42px; text-align: right; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+.switch small { display: block; color: var(--muted); }
+
+.sum { display: flex; flex-direction: column; gap: 6px; }
+.sum .big { font: 700 26px var(--display); font-variant-numeric: tabular-nums; }
+.sum .big.over { color: var(--danger); }
+.meter { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--accent); }
+.meter.over span { background: var(--danger); }
+.callout { border-radius: 12px; padding: 10px 12px; font-weight: 500; }
+.callout.over { background: var(--danger-soft); color: var(--danger); }
+.callout.ok { background: var(--ok-soft); color: var(--ok); }
+.tip { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); }
+.tip b { font-weight: 600; }
+.tip p { margin: 0; color: var(--muted); font-size: 13px; grid-column: 1; }
+.tip .save { font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; text-align: right; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
+.tag.keep { background: var(--ok-soft); color: var(--ok); }
+.tag.trade { background: var(--surface); color: var(--warn); border: 1px solid var(--line); }
+.list-room h4 { margin: 4px 0 6px; font: 700 15px var(--display); display: flex; justify-content: space-between; }
+.li { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.li small { color: var(--muted); display: block; }
+.li .p { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.li.later { opacity: .55; }
+
+.sheet-wrap { position: absolute; inset: 0; background: rgba(5,10,20,.45); display: flex; align-items: flex-end; z-index: 8; }
+.sheet { width: 100%; max-height: 90%; overflow-y: auto; background: var(--surface); border-radius: 18px 18px 0 0; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet h2 { margin: 0; font: 700 21px var(--display); }
+.sheet p { margin: 0; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand">Room<span>wise</span></div>
+    <button class="budget-pill" id="budgetPill">Budget</button>
+  </header>
+  <nav class="rooms" id="rooms" aria-label="Rooms"></nav>
+
+  <div class="plan-wrap" id="planWrap">
+    <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
+    <div class="status" id="status"></div>
+    <button class="room-edit" id="roomEdit">Room size</button>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <section class="drawer">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-t="add">Add</button>
+      <button class="tab" data-t="item">Item</button>
+      <button class="tab" data-t="budget">Budget<span class="dot" id="overDot" hidden></span></button>
+      <button class="tab" data-t="list">List</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </section>
+
+  <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------------- catalogue (sizes in cm; typical UK prices: budget / standard / premium) ----------------
+  // id, name, group, width, depth, [budget, standard, premium], essential, shape, colour key
+  const CAT = [
+    ['sofa3', '3-seat sofa', 'Living', 210, 90, [250, 650, 1500], 1, 'sofa', 'seat'],
+    ['sofa2', '2-seat sofa', 'Living', 160, 88, [200, 480, 1100], 1, 'sofa', 'seat'],
+    ['armchair', 'Armchair', 'Living', 85, 85, [90, 250, 600], 0, 'sofa', 'seat'],
+    ['coffee', 'Coffee table', 'Living', 110, 60, [40, 150, 400], 0, 'table', 'table'],
+    ['tvunit', 'TV unit', 'Living', 160, 40, [60, 200, 500], 1, 'tv', 'store'],
+    ['bookcase', 'Bookcase', 'Living', 80, 30, [35, 120, 350], 0, 'store', 'store'],
+    ['sidetable', 'Side table', 'Living', 45, 45, [20, 70, 180], 0, 'table', 'table'],
+    ['rug', 'Rug 200×140', 'Living', 200, 140, [40, 120, 350], 0, 'rug', 'rug'],
+    ['lamp', 'Floor lamp', 'Living', 40, 40, [20, 70, 200], 0, 'lamp', 'decor'],
+    ['dbed', 'Double bed', 'Bedroom', 140, 200, [150, 400, 1000], 1, 'bed', 'bed'],
+    ['kbed', 'King bed', 'Bedroom', 160, 200, [200, 550, 1400], 1, 'bed', 'bed'],
+    ['sbed', 'Single bed', 'Bedroom', 90, 190, [90, 220, 550], 1, 'bed', 'bed'],
+    ['cot', 'Cot', 'Bedroom', 70, 130, [80, 200, 450], 1, 'cot', 'bed'],
+    ['wardrobe', 'Wardrobe', 'Bedroom', 100, 60, [90, 300, 800], 1, 'store', 'store'],
+    ['drawers', 'Chest of drawers', 'Bedroom', 80, 45, [60, 180, 450], 0, 'store', 'store'],
+    ['bedside', 'Bedside table', 'Bedroom', 45, 40, [20, 70, 180], 0, 'table', 'table'],
+    ['desk', 'Desk', 'Bedroom', 120, 60, [50, 160, 450], 0, 'desk', 'table'],
+    ['deskchair', 'Desk chair', 'Bedroom', 60, 60, [40, 120, 350], 0, 'chair', 'seat'],
+    ['dtable4', 'Dining table (4)', 'Kitchen & dining', 140, 80, [80, 300, 800], 1, 'table', 'table'],
+    ['dtable6', 'Dining table (6)', 'Kitchen & dining', 180, 90, [120, 400, 1100], 1, 'table', 'table'],
+    ['roundtable', 'Round table', 'Kitchen & dining', 100, 100, [70, 250, 650], 1, 'round', 'table'],
+    ['dchair', 'Dining chair', 'Kitchen & dining', 45, 50, [20, 60, 160], 1, 'chair', 'seat'],
+    ['stool', 'Bar stool', 'Kitchen & dining', 40, 40, [25, 70, 180], 0, 'round', 'seat'],
+    ['fridge', 'Fridge freezer', 'Kitchen & dining', 60, 65, [280, 500, 1100], 1, 'fridge', 'appl'],
+    ['washer', 'Washing machine', 'Kitchen & dining', 60, 60, [250, 400, 800], 1, 'washer', 'appl'],
+    ['island', 'Kitchen island', 'Kitchen & dining', 120, 70, [200, 600, 1500], 0, 'counter', 'appl'],
+    ['plant', 'Large plant', 'Other', 45, 45, [15, 45, 120], 0, 'plant', 'decor'],
+    ['shoerack', 'Shoe rack', 'Other', 80, 30, [15, 45, 120], 0, 'store', 'store'],
+    ['boxes', 'Moving boxes', 'Other', 50, 50, [10, 25, 50], 0, 'box', 'store'],
+    // fixtures: already in the home, no cost
+    ['door', 'Door (swing)', 'Fixtures', 80, 80, null, 0, 'door', 'fix'],
+    ['window', 'Window', 'Fixtures', 120, 12, null, 0, 'window', 'fix'],
+    ['radiator', 'Radiator', 'Fixtures', 100, 12, null, 0, 'rad', 'fix'],
+    ['counter', 'Kitchen counter', 'Fixtures', 60, 60, null, 0, 'counter', 'appl'],
+    ['bath', 'Bath', 'Fixtures', 170, 70, null, 0, 'bath', 'fix'],
+    ['shower', 'Shower tray', 'Fixtures', 80, 80, null, 0, 'shower', 'fix'],
+    ['toilet', 'Toilet', 'Fixtures', 40, 65, null, 0, 'toilet', 'fix'],
+    ['basin', 'Basin', 'Fixtures', 55, 45, null, 0, 'basin', 'fix'],
+  ].map(([id, name, group, w, d, prices, essential, shape, col]) => ({ id, name, group, w, d, prices, essential: !!essential, shape, col }));
+  const C = Object.fromEntries(CAT.map(c => [c.id, c]));
+  const GROUPS = ['Living', 'Bedroom', 'Kitchen & dining', 'Other', 'Fixtures'];
+  const SOFT = new Set(['rug', 'window', 'rad']); // can sit under or against other things without counting as a clash
+
+  const TIERS = {
+    own: { name: 'Bringing it', note: 'Already own' },
+    used: { name: 'Second-hand', note: '≈45% of new' },
+    budget: { name: 'Budget', note: 'New, basic' },
+    standard: { name: 'Standard', note: 'New, mid-range' },
+    premium: { name: 'Premium', note: 'New, high-end' },
+  };
+
+  // ---------------- state ----------------
+  function example() {
+    let uid = 1;
+    const it = (id, x, y, a = 0, tier = 'standard') => ({ uid: uid++, id, name: C[id].name, w: C[id].w, d: C[id].d, x, y, a, tier, later: false });
+    const rooms = [
+      { id: 'r1', name: 'Living room', w: 450, l: 380, items: [
+        it('door', 45, 340, 270), it('window', 225, 6, 0), it('radiator', 6, 150, 90),
+        it('rug', 225, 200), it('sofa3', 225, 300, 180, 'premium'), it('coffee', 225, 200), it('tvunit', 225, 25, 0), it('armchair', 75, 170, 90), it('lamp', 400, 330), it('bookcase', 425, 160, 270),
+      ] },
+      { id: 'r2', name: 'Bedroom', w: 360, l: 330, items: [
+        it('door', 320, 290, 180), it('window', 180, 6),
+        it('kbed', 180, 110, 0, 'premium'), it('bedside', 72, 30), it('bedside', 288, 30), it('wardrobe', 55, 295, 180), it('drawers', 330, 160, 270, 'used'),
+      ] },
+      { id: 'r3', name: 'Kitchen', w: 300, l: 280, items: [
+        it('door', 40, 240, 270), it('counter', 30, 30), it('counter', 90, 30), it('counter', 150, 30), it('fridge', 270, 32, 0), it('washer', 210, 30, 0, 'own'),
+        it('dtable4', 170, 190), it('dchair', 125, 140, 0), it('dchair', 215, 140, 0), it('dchair', 125, 240, 180), it('dchair', 215, 240, 180),
+      ] },
+    ];
+    return { currency: '£', budget: 4500, rooms, cur: 'r1', uid, example: true };
+  }
+  let S;
+  try { S = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) { S = null; }
+  if (!S || !Array.isArray(S.rooms) || !S.rooms.length) S = example();
+  const save = () => { try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {} };
+  const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
+
+  // ---------------- money ----------------
+  const money = n => S.currency + Math.round(n).toLocaleString('en-GB');
+  function priceOf(it, tier = it.tier) {
+    const c = C[it.id];
+    if (!c || !c.prices) return it.custom ? customPrice(it, tier) : 0;
+    if (tier === 'own') return 0;
+    if (tier === 'used') return Math.round(c.prices[1] * 0.45 / 5) * 5;
+    return c.prices[{ budget: 0, standard: 1, premium: 2 }[tier]];
+  }
+  function customPrice(it, tier) { if (tier === 'own') return 0; if (tier === 'used') return Math.round(it.custom * 0.45 / 5) * 5; return it.custom; }
+  const costOf = it => (it.later ? 0 : priceOf(it));
+  const allItems = () => S.rooms.flatMap(r => r.items.map(it => ({ it, r })));
+  const spent = () => allItems().reduce((a, { it }) => a + costOf(it), 0);
+  const isFixture = it => C[it.id] && !C[it.id].prices && !it.custom;
+  const tiersFor = it => (isFixture(it) ? [] : it.custom ? ['own', 'used', 'standard'] : ['own', 'used', 'budget', 'standard', 'premium']);
+
+  // ---------------- saving ideas ----------------
+  function ideas() {
+    const out = [];
+    for (const { it, r } of allItems()) {
+      if (it.later || isFixture(it) || it.tier === 'own') continue;
+      const now = priceOf(it), c = C[it.id];
+      const cand = [];
+      const add = (tier, keep, why, weight) => { const s = now - priceOf(it, tier); if (s > 0) cand.push({ kind: 'tier', tier, save: s, keep, why, weight }); };
+      if (it.tier === 'premium') { add('used', true, 'Look for the same quality second-hand', 1); add('standard', false, 'A mid-range one does the job for most people', 0.8); }
+      if (it.tier === 'standard') { add('used', true, 'Same kind of piece, bought second-hand', 1); if (!it.custom) add('budget', false, 'A cheaper new model', 0.55); }
+      if (it.tier === 'budget') add('used', true, 'Second-hand often beats budget-new on quality', 1);
+      if (!it.custom && c && !c.essential) cand.push({ kind: 'later', save: now, keep: true, why: 'Nice to have — buy it after you move in', weight: 0.85 });
+      if (!cand.length) continue;
+      cand.sort((a, b) => b.save * b.weight - a.save * a.weight);
+      out.push({ ...cand[0], it, r });
+    }
+    return out.sort((a, b) => b.save * b.weight - a.save * a.weight);
+  }
+  function applyIdea(x) {
+    if (x.kind === 'later') x.it.later = true; else x.it.tier = x.tier;
+  }
+  const ideaLabel = x => (x.kind === 'later' ? `Buy ${x.it.name.toLowerCase()} later` : `${x.it.name}: ${TIERS[x.it.tier].name} → ${TIERS[x.tier].name}`);
+
+  // ---------------- geometry ----------------
+  const rad = a => a * Math.PI / 180;
+  function corners(it) {
+    const c = Math.cos(rad(it.a)), s = Math.sin(rad(it.a)), hw = it.w / 2, hd = it.d / 2;
+    return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([x, y]) => [it.x + x * c - y * s, it.y + x * s + y * c]);
+  }
+  function overlap(A, B) {
+    const pa = corners(A), pb = corners(B);
+    for (const poly of [pa, pb]) for (let i = 0; i < 4; i++) {
+      const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4], ax = -(y2 - y1), ay = x2 - x1;
+      let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (const [x, y] of pa) { const p = x * ax + y * ay; minA = Math.min(minA, p); maxA = Math.max(maxA, p); }
+      for (const [x, y] of pb) { const p = x * ax + y * ay; minB = Math.min(minB, p); maxB = Math.max(maxB, p); }
+      if (maxA <= minB + 0.5 || maxB <= minA + 0.5) return false;
+    }
+    return true;
+  }
+  const outside = (it, r) => corners(it).some(([x, y]) => x < -1 || y < -1 || x > r.w + 1 || y > r.l + 1);
+  function problems(r) {
+    const bad = new Set(); let clashes = 0, out = 0;
+    const solid = r.items.filter(it => !SOFT.has(C[it.id] ? C[it.id].shape : '') && !it.later);
+    for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) if (overlap(solid[i], solid[j])) { bad.add(solid[i].uid); bad.add(solid[j].uid); clashes++; }
+    for (const it of r.items) if (outside(it, r)) { bad.add(it.uid); out++; }
+    const used = r.items.filter(it => !SOFT.has(C[it.id] ? C[it.id].shape : '') && !it.later && C[it.id]?.shape !== 'door').reduce((a, it) => a + it.w * it.d, 0);
+    return { bad, clashes, out, free: Math.max(0, 1 - used / (r.w * r.l)) };
+  }
+
+  // ---------------- canvas ----------------
+  const cvs = $('plan'); const ctx = cvs.getContext('2d');
+  let W = 300, H = 300, sc = 1, ox = 0, oy = 0, sel = null, drag = null, T = {};
+  function readTheme() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'accent', 'danger', 'floor', 'grid', 'wall', 'surface', 'c-seat', 'c-bed', 'c-table', 'c-store', 'c-appl', 'c-fix', 'c-decor', 'c-rug']) T[k] = cs.getPropertyValue('--' + k).trim(); }
+  function resize() {
+    const r = cvs.getBoundingClientRect(); W = r.width; H = r.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fit(); draw();
+  }
+  function fit() { const r = room(); const pad = 34; sc = Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; }
+  const toScreen = (x, y) => [ox + x * sc, oy + y * sc];
+  const toWorld = (px, py) => [(px - ox) / sc, (py - oy) / sc];
+
+  function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
+
+  function drawShape(it, w, h) {
+    const c = C[it.id], shape = c ? c.shape : 'box', col = T['c-' + (c ? c.col : 'store')] || T['c-store'];
+    const line = T.ink, x = -w / 2, y = -h / 2;
+    ctx.lineWidth = 1; ctx.strokeStyle = line;
+    const base = (r = 4) => { rr(x, y, w, h, r); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = .45; ctx.stroke(); ctx.globalAlpha = 1; };
+    const inner = (mx, my, r, fill) => { rr(x + mx, y + my, w - mx * 2, h - my * 2, r); ctx.fillStyle = fill; ctx.fill(); };
+    ctx.save();
+    switch (shape) {
+      case 'sofa': base(6); ctx.globalAlpha = .18; ctx.fillStyle = line; ctx.fillRect(x, y, w, h * .25); ctx.fillRect(x, y, w * .1, h); ctx.fillRect(x + w * .9, y, w * .1, h); ctx.globalAlpha = .35;
+        { const n = w > 150 ? 3 : w > 110 ? 2 : 1; for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.moveTo(x + w * .1 + (w * .8) * k / n, y + h * .3); ctx.lineTo(x + w * .1 + (w * .8) * k / n, y + h * .95); ctx.stroke(); } } break;
+      case 'bed': base(4); ctx.fillStyle = T.surface; rr(x + w * .08, y + h * .05, w * .84, h * .17, 4); ctx.fill(); ctx.globalAlpha = .4; ctx.stroke(); ctx.globalAlpha = .2; ctx.fillStyle = line; ctx.fillRect(x, y + h * .3, w, h * .7); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(x, y + h * .4); ctx.lineTo(x + w, y + h * .4); ctx.stroke(); break;
+      case 'cot': base(3); ctx.globalAlpha = .4; for (let k = 1; k < 8; k++) { ctx.beginPath(); ctx.moveTo(x + w * k / 8, y); ctx.lineTo(x + w * k / 8, y + 4); ctx.moveTo(x + w * k / 8, y + h); ctx.lineTo(x + w * k / 8, y + h - 4); ctx.stroke(); } break;
+      case 'table': base(4); ctx.globalAlpha = .25; inner(Math.min(w, h) * .12, Math.min(w, h) * .12, 3, T.surface); break;
+      case 'round': ctx.beginPath(); ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = .45; ctx.stroke(); break;
+      case 'chair': base(4); ctx.globalAlpha = .25; ctx.fillStyle = line; ctx.fillRect(x, y, w, h * .18); break;
+      case 'desk': base(3); ctx.globalAlpha = .5; ctx.fillStyle = line; ctx.fillRect(-w * .2, y + h * .12, w * .4, Math.max(2, h * .06)); break;
+      case 'store': base(2); ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(x, y + h * .82); ctx.lineTo(x + w, y + h * .82); ctx.stroke(); if (w > 70) { ctx.beginPath(); ctx.moveTo(0, y + h * .82); ctx.lineTo(0, y + h); ctx.stroke(); } break;
+      case 'tv': base(2); ctx.globalAlpha = .7; ctx.fillStyle = line; ctx.fillRect(x + w * .12, y + h * .1, w * .76, Math.max(2, h * .14)); break;
+      case 'fridge': base(3); ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(x, y + h * .85); ctx.lineTo(x + w, y + h * .85); ctx.stroke(); break;
+      case 'washer': base(3); ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(0, h * .05, Math.min(w, h) * .3, 0, Math.PI * 2); ctx.stroke(); break;
+      case 'counter': base(1); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(x, y + h * .9); ctx.lineTo(x + w, y + h * .9); ctx.stroke(); break;
+      case 'rug': rr(x, y, w, h, 6); ctx.fillStyle = T['c-rug']; ctx.fill(); ctx.setLineDash([5, 4]); ctx.strokeStyle = T.accent; ctx.globalAlpha = .7; ctx.stroke(); ctx.setLineDash([]); break;
+      case 'lamp': ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) / 2, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = .45; ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) * .15, 0, Math.PI * 2); ctx.stroke(); break;
+      case 'plant': ctx.fillStyle = col; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.ellipse(Math.cos(a) * w * .22, Math.sin(a) * h * .22, w * .22, h * .1, a, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) * .18, 0, Math.PI * 2); ctx.stroke(); break;
+      case 'box': base(1); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.moveTo(0, y); ctx.lineTo(0, y + h); ctx.stroke(); break;
+      case 'door': ctx.globalAlpha = .9; ctx.strokeStyle = T.wall; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = .55; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .08; ctx.fillStyle = line; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.closePath(); ctx.fill(); break;
+      case 'window': rr(x, y, w, h, 1); ctx.fillStyle = '#9fd3f0'; ctx.fill(); ctx.globalAlpha = .6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.stroke(); break;
+      case 'rad': base(1); ctx.globalAlpha = .4; for (let k = 1; k < 10; k++) { ctx.beginPath(); ctx.moveTo(x + w * k / 10, y); ctx.lineTo(x + w * k / 10, y + h); ctx.stroke(); } break;
+      case 'bath': rr(x, y, w, h, 10); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; rr(x + 6, y + 6, w - 12, h - 12, 14); ctx.fillStyle = '#bfe1f2'; ctx.fill(); break;
+      case 'shower': base(2); ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke(); break;
+      case 'toilet': ctx.fillStyle = T.surface; ctx.globalAlpha = 1; rr(x + w * .1, y, w * .8, h * .3, 3); ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(0, y + h * .62, w * .42, h * .36, 0, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); break;
+      case 'basin': base(3); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(0, h * .05, w * .32, h * .3, 0, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); break;
+      default: base(4);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    readTheme();
+    const r = room();
+    ctx.clearRect(0, 0, W, H);
+    // floor + grid (50 cm)
+    const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
+    ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
+    ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+    for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(fx + x * sc + .5, fy); ctx.lineTo(fx + x * sc + .5, fy + fh); ctx.stroke(); }
+    for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
+    // walls
+    ctx.strokeStyle = T.wall; ctx.lineWidth = Math.max(4, 10 * sc); ctx.strokeRect(fx - ctx.lineWidth / 2, fy - ctx.lineWidth / 2, fw + ctx.lineWidth, fh + ctx.lineWidth);
+    // dimensions
+    ctx.fillStyle = T.muted; ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`${(r.w / 100).toFixed(2)} m`, fx + fw / 2, fy - 10);
+    ctx.save(); ctx.translate(fx - 12, fy + fh / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(`${(r.l / 100).toFixed(2)} m`, 0, 0); ctx.restore();
+
+    const pr = problems(r);
+    const order = [...r.items].sort((a, b) => rank(a) - rank(b));
+    for (const it of order) {
+      const [sx, sy] = toScreen(it.x, it.y);
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(rad(it.a));
+      if (it.later) ctx.globalAlpha = .35;
+      drawShape(it, it.w * sc, it.d * sc);
+      if (pr.bad.has(it.uid)) { ctx.globalAlpha = 1; ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(-it.w * sc / 2, -it.d * sc / 2, it.w * sc, it.d * sc); ctx.setLineDash([]); }
+      ctx.restore();
+      // upright label
+      const shape = C[it.id]?.shape;
+      if (shape !== 'window' && shape !== 'rad' && shape !== 'door' && Math.min(it.w, it.d) * sc > 26 && it.w * sc > 46) {
+        ctx.fillStyle = T.ink; ctx.globalAlpha = it.later ? .4 : .85; ctx.font = '600 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const maxw = Math.max(it.w, it.d) * sc - 6; let label = it.name;
+        while (ctx.measureText(label).width > maxw && label.length > 3) label = label.slice(0, -2) + '…';
+        ctx.fillText(label, sx, sy); ctx.globalAlpha = 1;
+      }
+    }
+
+    // selection: outline, size, rotate handles on every corner
+    const s = r.items.find(i => i.uid === sel);
+    if (s) {
+      const pts = corners(s).map(([x, y]) => toScreen(x, y));
+      ctx.strokeStyle = T.accent; ctx.lineWidth = 2;
+      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+      for (const [x, y] of pts) {
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.strokeStyle = T.accent; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, 4.5, -2.4, 1.2); ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      const [cx, cy] = toScreen(s.x, s.y);
+      const lab = drag && drag.mode === 'rotate' ? `${Math.round(s.a)}°` : `${s.w} × ${s.d} cm`;
+      ctx.font = '700 12px Inter, sans-serif'; const tw = ctx.measureText(lab).width + 14;
+      const top = Math.min(...pts.map(p => p[1])) - 26;
+      const ly = top < 4 ? Math.max(...pts.map(p => p[1])) + 8 : top;
+      rr(cx - tw / 2, ly, tw, 20, 10); ctx.fillStyle = T.ink; ctx.fill();
+      ctx.fillStyle = T.surface; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, cx, ly + 10);
+    }
+    renderStatus(pr);
+  }
+  const rank = it => { const sh = C[it.id]?.shape; return sh === 'rug' ? 0 : sh === 'door' ? 1 : 2; };
+
+  function renderStatus(pr) {
+    let h = `<span>Floor free ${Math.round(pr.free * 100)}%</span>`;
+    if (pr.clashes) h += `<span class="bad">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''}</span>`;
+    if (pr.out) h += `<span class="bad">${pr.out} outside the room</span>`;
+    $('status').innerHTML = h;
+  }
+
+  // ---------------- pointer: move + corner-rotate ----------------
+  function pointerWorld(e) { const r = cvs.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function hitItem(px, py) {
+    const [wx, wy] = toWorld(px, py), r = room();
+    const order = [...r.items].sort((a, b) => rank(b) - rank(a));
+    for (const it of order) {
+      const c = Math.cos(-rad(it.a)), s = Math.sin(-rad(it.a)), dx = wx - it.x, dy = wy - it.y;
+      const lx = dx * c - dy * s, ly = dx * s + dy * c;
+      const pad = 6 / sc;
+      if (Math.abs(lx) <= it.w / 2 + pad && Math.abs(ly) <= it.d / 2 + pad) return it;
+    }
+    return null;
+  }
+  cvs.addEventListener('pointerdown', e => {
+    const [px, py] = pointerWorld(e), r = room();
+    const s = r.items.find(i => i.uid === sel);
+    if (s) {
+      const hit = corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18);
+      if (hit) {
+        const [cx, cy] = toScreen(s.x, s.y);
+        drag = { mode: 'rotate', uid: s.uid, start: Math.atan2(py - cy, px - cx), a0: s.a };
+        cvs.setPointerCapture(e.pointerId); draw(); return;
+      }
+    }
+    const it = hitItem(px, py);
+    if (!it) { if (sel) { sel = null; renderPane(); draw(); } return; }
+    const [wx, wy] = toWorld(px, py);
+    sel = it.uid; drag = { mode: 'move', uid: it.uid, dx: wx - it.x, dy: wy - it.y, moved: false };
+    cvs.setPointerCapture(e.pointerId);
+    if (tab !== 'item') setTab('item'); else renderPane();
+    draw();
+  });
+  cvs.addEventListener('pointermove', e => {
+    if (!drag) { const [px, py] = pointerWorld(e); const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
+    const it = room().items.find(i => i.uid === drag.uid); if (!it) return;
+    const [px, py] = pointerWorld(e);
+    if (drag.mode === 'rotate') {
+      const [cx, cy] = toScreen(it.x, it.y);
+      let a = drag.a0 + (Math.atan2(py - cy, px - cx) - drag.start) * 180 / Math.PI;
+      a = ((a % 360) + 360) % 360;
+      const snap = Math.round(a / 45) * 45;
+      a = Math.abs(a - snap) < 4 ? snap % 360 : Math.round(a);
+      it.a = a;
+    } else {
+      const [wx, wy] = toWorld(px, py);
+      it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
+      drag.moved = true;
+    }
+    draw();
+  });
+  function endDrag() { if (!drag) return; drag = null; save(); draw(); renderPane(); }
+  cvs.addEventListener('pointerup', endDrag); cvs.addEventListener('pointercancel', endDrag);
+
+  // ---------------- rooms bar ----------------
+  function renderRooms() {
+    $('rooms').innerHTML = S.rooms.map(r => `<button class="room-tab ${r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
+  }
+  $('rooms').addEventListener('click', e => {
+    if (e.target.id === 'addRoom') { roomSheet(null); return; }
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    S.cur = b.dataset.r; sel = null; save(); renderRooms(); fit(); draw(); renderPane();
+  });
+  $('roomEdit').addEventListener('click', () => roomSheet(room()));
+  function roomSheet(r) {
+    const isNew = !r;
+    openSheet(`<h2>${isNew ? 'Add a room' : 'Edit room'}</h2>
+      <div class="field"><label for="rn">Name</label><input id="rn" value="${esc(r ? r.name : 'Bedroom 2')}" maxlength="30"></div>
+      <div class="row"><div class="field"><label for="rw">Width (m)</label><input id="rw" type="number" step="0.05" min="1" max="20" inputmode="decimal" value="${r ? (r.w / 100).toFixed(2) : '3.50'}"></div>
+      <div class="field"><label for="rl">Length (m)</label><input id="rl" type="number" step="0.05" min="1" max="20" inputmode="decimal" value="${r ? (r.l / 100).toFixed(2) : '3.20'}"></div></div>
+      <p>Measure wall to wall. Furniture keeps its place if you resize.</p>
+      <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">${isNew ? 'Add room' : 'Save'}</button></div>
+      ${isNew ? '' : `<div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del" ${S.rooms.length < 2 ? 'disabled' : ''}>Delete room</button></div>`}`);
+    $('cancel').onclick = closeSheet;
+    $('ok').onclick = () => {
+      const w = Math.round(Math.min(2000, Math.max(100, parseFloat($('rw').value) * 100)) || 350);
+      const l = Math.round(Math.min(2000, Math.max(100, parseFloat($('rl').value) * 100)) || 320);
+      const name = $('rn').value.trim() || 'Room';
+      if (isNew) { const id = 'r' + Date.now(); S.rooms.push({ id, name, w, l, items: [] }); S.cur = id; }
+      else Object.assign(r, { name, w, l });
+      save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
+    };
+    if (!isNew) {
+      let armed = { clear: false, del: false };
+      $('clear').onclick = () => { if (!armed.clear) { armed.clear = true; $('clear').textContent = 'Tap again to empty'; return; } r.items = []; sel = null; save(); closeSheet(); draw(); renderPane(); };
+      $('del').onclick = () => { if (S.rooms.length < 2) return; if (!armed.del) { armed.del = true; $('del').textContent = 'Tap again to delete'; return; } S.rooms = S.rooms.filter(x => x !== r); S.cur = S.rooms[0].id; sel = null; save(); closeSheet(); renderRooms(); fit(); draw(); renderPane(); };
+    }
+  }
+
+  // ---------------- budget pill ----------------
+  function renderBudget() {
+    const sp = spent(), over = sp > S.budget;
+    const p = $('budgetPill');
+    p.className = 'budget-pill ' + (over ? 'over' : 'under');
+    p.textContent = over ? `${money(sp - S.budget)} over` : `${money(S.budget - sp)} left`;
+    $('overDot').hidden = !over;
+  }
+  $('budgetPill').addEventListener('click', () => {
+    openSheet(`<h2>Your budget</h2>
+      <p>What you can spend on new things for the move. Going over is fine. Roomwise will show where to save.</p>
+      <div class="row"><div class="field" style="flex:0 0 90px"><label for="cur">Currency</label><select id="cur">${['£', '$', '€'].map(c => `<option ${c === S.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label for="bud">Budget</label><input id="bud" type="number" min="0" step="50" inputmode="numeric" value="${S.budget}"></div></div>
+      <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">Save</button></div>
+      <button class="btn danger" id="reset">Start a fresh plan</button>`);
+    $('cancel').onclick = closeSheet;
+    $('ok').onclick = () => { S.currency = $('cur').value; S.budget = Math.max(0, Math.round(parseFloat($('bud').value) || 0)); save(); closeSheet(); refreshAll(); };
+    let armed = false;
+    $('reset').onclick = () => {
+      if (!armed) { armed = true; $('reset').textContent = 'Tap again: clears every room'; return; }
+      S = { currency: S.currency, budget: S.budget, rooms: [{ id: 'r' + Date.now(), name: 'Living room', w: 400, l: 350, items: [] }], cur: null, uid: 1 };
+      S.cur = S.rooms[0].id; sel = null; save(); closeSheet(); refreshAll();
+    };
+  });
+
+  // ---------------- drawer ----------------
+  let tab = 'add', group = 'Living';
+  function setTab(t) { tab = t; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderPane(); }
+  document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.t); });
+
+  function renderPane() {
+    renderBudget();
+    const P = $('pane');
+    if (tab === 'add') {
+      P.innerHTML = `<div class="chips">${GROUPS.map(g => `<button class="chip ${g === group ? 'on' : ''}" data-g="${g}">${g}</button>`).join('')}</div>
+        <div class="grid">${CAT.filter(c => c.group === group).map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small></button>`).join('')}
+        <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
+    } else if (tab === 'item') {
+      const it = room().items.find(i => i.uid === sel);
+      if (!it) { P.innerHTML = `<div class="empty">Tap a piece on the plan to edit it.<br>Drag to move. Grab any corner handle and spin to rotate.</div>`; return; }
+      const tiers = tiersFor(it);
+      P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
+        <div class="row"><div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="5" max="1000" inputmode="numeric" value="${it.w}"></div>
+        <div class="field"><label for="id">Depth (cm)</label><input id="id" type="number" min="5" max="1000" inputmode="numeric" value="${it.d}"></div></div>
+        <div class="field"><span class="lbl">Rotation</span><div class="angle"><button class="btn sm" id="rl" aria-label="Rotate 90 degrees left">↺ 90°</button><input type="range" id="ia" min="0" max="359" value="${Math.round(it.a)}" aria-label="Angle"><output id="iao">${Math.round(it.a)}°</output><button class="btn sm" id="rr" aria-label="Rotate 90 degrees right">↻ 90°</button></div></div>
+        ${tiers.length ? `<div class="field"><span class="lbl">How you'll get it</span><div class="seg">${tiers.map(t => `<button class="opt ${it.tier === t ? 'on' : ''}" data-tier="${t}"><b>${TIERS[t].name}</b><small>${money(priceOf(it, t))}</small></button>`).join('')}</div></div>
+        <label class="switch"><span><b>Buy it later</b><small>Keep it on the plan but leave it out of the budget</small></span><input type="checkbox" id="later" ${it.later ? 'checked' : ''}></label>` : `<p class="empty" style="padding:4px">Fixtures are already in the home, so they don't count towards your budget.</p>`}
+        <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>`;
+      const upd = () => { save(); draw(); renderBudget(); };
+      $('iname').oninput = e => { it.name = e.target.value || 'Item'; upd(); };
+      $('iw').onchange = e => { it.w = Math.max(5, Math.min(1000, Math.round(+e.target.value) || it.w)); e.target.value = it.w; upd(); };
+      $('id').onchange = e => { it.d = Math.max(5, Math.min(1000, Math.round(+e.target.value) || it.d)); e.target.value = it.d; upd(); };
+      $('ia').oninput = e => { it.a = +e.target.value; $('iao').textContent = it.a + '°'; upd(); };
+      $('rl').onclick = () => { it.a = (Math.round(it.a / 90) * 90 + 270) % 360; upd(); renderPane(); };
+      $('rr').onclick = () => { it.a = (Math.round(it.a / 90) * 90 + 90) % 360; upd(); renderPane(); };
+      P.querySelectorAll('[data-tier]').forEach(b => (b.onclick = () => { it.tier = b.dataset.tier; upd(); renderPane(); }));
+      if ($('later')) $('later').onchange = e => { it.later = e.target.checked; upd(); };
+      $('dup').onclick = () => { const c = { ...it, uid: S.uid++, x: it.x + 20, y: it.y + 20 }; room().items.push(c); sel = c.uid; upd(); renderPane(); toast('Duplicated'); };
+      $('rm').onclick = () => { const r = room(); r.items = r.items.filter(i => i !== it); sel = null; upd(); renderPane(); };
+    } else if (tab === 'budget') {
+      const sp = spent(), over = sp > S.budget, list = ideas();
+      const pct = S.budget ? Math.min(100, sp / S.budget * 100) : 100;
+      const possible = list.reduce((a, x) => a + x.save, 0);
+      let h = `<div class="sum"><span class="lbl">Spending on new things</span><div class="big ${over ? 'over' : ''}">${money(sp)} <span style="font-size:15px;color:var(--muted);font-family:var(--ui);font-weight:500">of ${money(S.budget)}</span></div>
+        <div class="meter ${over ? 'over' : ''}"><span style="width:${pct}%"></span></div></div>`;
+      h += over ? `<div class="callout over"><b>${money(sp - S.budget)} over budget.</b> You can still plan it all. Here's how to get back under, starting with changes that keep the home just as good.</div>`
+        : `<div class="callout ok"><b>${money(S.budget - sp)} under budget.</b> Nice. These ideas could free up even more.</div>`;
+      if (over && possible > 0) h += `<button class="btn primary" id="fix">Get me under budget</button>`;
+      if (!list.length) h += `<div class="empty">No savings left to suggest. Everything is already second-hand, budget, or something you're bringing.</div>`;
+      list.slice(0, 12).forEach((x, i) => {
+        h += `<div class="tip"><b>${esc(ideaLabel(x))}<span class="tag ${x.keep ? 'keep' : 'trade'}">${x.keep ? 'Keeps quality' : 'Small trade-off'}</span></b><span class="save">−${money(x.save)}</span>
+          <p>${esc(x.r.name)} · ${esc(x.why)}</p><button class="btn sm" data-idea="${i}">Apply</button></div>`;
+      });
+      h += `<p style="margin:2px 0 0;color:var(--muted);font-size:13px">Tip: mark anything you're taking from your old home as “Bringing it”. It's free.</p>`;
+      P.innerHTML = h;
+      P.querySelectorAll('[data-idea]').forEach(b => (b.onclick = () => { const x = list[+b.dataset.idea]; applyIdea(x); save(); toast(`Saved ${money(x.save)}`); draw(); renderPane(); }));
+      if ($('fix')) $('fix').onclick = () => {
+        let sp2 = spent(), n = 0, saved = 0;
+        // apply the gentlest ideas first, one per item, until under budget
+        for (const x of ideas().sort((a, b) => (b.keep - a.keep) || (b.save * b.weight - a.save * a.weight))) {
+          if (sp2 <= S.budget) break;
+          applyIdea(x); sp2 -= x.save; saved += x.save; n++;
+        }
+        save(); draw(); renderPane();
+        toast(sp2 <= S.budget ? `${n} change${n > 1 ? 's' : ''} saved ${money(saved)} — you're under budget` : `Saved ${money(saved)}, still ${money(sp2 - S.budget)} over`);
+      };
+    } else {
+      let h = '', total = 0;
+      for (const r of S.rooms) {
+        const its = r.items.filter(it => !isFixture(it));
+        if (!its.length) continue;
+        const sub = its.reduce((a, it) => a + costOf(it), 0); total += sub;
+        h += `<div class="list-room"><h4><span>${esc(r.name)}</span><span>${money(sub)}</span></h4>` + its.map(it =>
+          `<div class="li ${it.later ? 'later' : ''}"><div>${esc(it.name)}<small>${it.later ? 'Buy later' : TIERS[it.tier].name} · ${it.w}×${it.d} cm</small></div><div class="p">${it.later ? '—' : money(costOf(it))}</div></div>`).join('') + `</div>`;
+      }
+      P.innerHTML = h ? `${h}<div class="li" style="border:0"><b>Total to spend</b><b class="p">${money(total)}</b></div><button class="btn primary" id="copy">Copy shopping list</button>`
+        : `<div class="empty">Nothing on the list yet. Add furniture from the Add tab.</div>`;
+      if ($('copy')) $('copy').onclick = () => {
+        const txt = S.rooms.map(r => { const its = r.items.filter(it => !isFixture(it)); if (!its.length) return ''; return r.name.toUpperCase() + '\n' + its.map(it => `- ${it.name} (${it.w}x${it.d} cm): ${it.later ? 'buy later' : TIERS[it.tier].name + ', ' + money(costOf(it))}`).join('\n'); }).filter(Boolean).join('\n\n') + `\n\nTotal: ${money(total)} of ${money(S.budget)} budget`;
+        navigator.clipboard?.writeText(txt).then(() => toast('Shopping list copied'), () => toast('Copy was blocked. Select the list to copy it'));
+      };
+    }
+  }
+  $('pane').addEventListener('click', e => {
+    const g = e.target.closest('[data-g]'); if (g) { group = g.dataset.g; renderPane(); return; }
+    const a = e.target.closest('[data-add]'); if (!a) return;
+    if (a.dataset.add === '__custom') { customSheet(); return; }
+    addItem({ id: a.dataset.add, name: C[a.dataset.add].name, w: C[a.dataset.add].w, d: C[a.dataset.add].d });
+  });
+  function addItem(base) {
+    const r = room();
+    const it = { uid: S.uid++, x: Math.round(r.w / 2 / 5) * 5, y: Math.round(r.l / 2 / 5) * 5, a: 0, tier: 'standard', later: false, ...base };
+    // nudge so new items don't land exactly on top of each other
+    let tries = 0; while (tries < 12 && r.items.some(o => o.x === it.x && o.y === it.y)) { it.x += 15; it.y += 15; tries++; }
+    r.items.push(it); sel = it.uid; save(); draw(); setTab('item');
+    toast(`Added ${it.name}. Drag it into place`);
+  }
+  function customSheet() {
+    openSheet(`<h2>Custom item</h2><p>For anything not in the list, like your grandmother's dresser or a piano.</p>
+      <div class="field"><label for="cn">Name</label><input id="cn" placeholder="e.g. Piano" maxlength="40"></div>
+      <div class="row"><div class="field"><label for="cw">Width (cm)</label><input id="cw" type="number" inputmode="numeric" value="100"></div><div class="field"><label for="cd">Depth (cm)</label><input id="cd" type="number" inputmode="numeric" value="50"></div></div>
+      <div class="field"><label for="cp">Price if bought new (${S.currency})</label><input id="cp" type="number" inputmode="numeric" value="0"></div>
+      <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">Add to room</button></div>`);
+    $('cancel').onclick = closeSheet;
+    $('ok').onclick = () => {
+      const price = Math.max(0, Math.round(+$('cp').value || 0));
+      addItem({ id: 'custom', custom: price, name: $('cn').value.trim() || 'Custom item', w: Math.max(5, Math.round(+$('cw').value || 100)), d: Math.max(5, Math.round(+$('cd').value || 50)), tier: price ? 'standard' : 'own' });
+      closeSheet();
+    };
+  }
+  C.custom = { id: 'custom', name: 'Custom', shape: 'box', col: 'store', prices: null, essential: true };
+
+  // ---------------- sheets & toast ----------------
+  function openSheet(html) { $('sheet').innerHTML = html; $('sheetWrap').hidden = false; const f = $('sheet').querySelector('input'); if (f) setTimeout(() => f.focus(), 50); }
+  function closeSheet() { $('sheetWrap').hidden = true; }
+  $('sheetWrap').addEventListener('click', e => { if (e.target === $('sheetWrap')) closeSheet(); });
+  let tt = 0;
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+
+  function refreshAll() { renderRooms(); fit(); draw(); renderPane(); }
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cvs);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  renderRooms(); resize(); renderPane();
+  if (S.example) { S.example = false; save(); setTimeout(() => toast('Example plan: edit it, or start fresh from the budget button'), 300); }
+})();
+</script>
