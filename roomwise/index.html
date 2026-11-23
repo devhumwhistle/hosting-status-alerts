@@ -17,6 +17,9 @@
   --floor: #1f2833; --grid: rgba(230,235,241,.06); --wall: #05080c;
   --c-seat: #3a4d6e; --c-bed: #4d3f63; --c-table: #5f4c35; --c-store: #4e463e; --c-appl: #3d4a52; --c-fix: #34404b; --c-decor: #2f5136; --c-rug: rgba(45,212,191,.12);
   color-scheme: dark; } }
+:root { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; } }
+:root[data-theme="dark"] { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; }
 :root[data-theme="dark"] {
   --bg: #0f141b; --surface: #171e28; --surface-2: #1d2530; --ink: #e6ebf1; --muted: #95a1b2; --line: #2b3543;
   --accent: #2dd4bf; --accent-soft: #123a37; --danger: #f87171; --danger-soft: #3a1c1c; --ok: #4ade80; --ok-soft: #14321f; --warn: #fbbf24;
@@ -91,6 +94,51 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .show-ui { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; opacity: .85; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 3; }
 #app.bare .plan-wrap { margin-top: env(safe-area-inset-top, 0px); }
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+.money { position: absolute; inset: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; transform: translateX(0); transition: transform .25s ease; }
+.money.off { transform: translateX(100%); }
+.money-bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.money-bar b { flex: 1; font: 700 18px var(--display); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.money-body { flex: 1; overflow-y: auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 16px; }
+.m-hero { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.m-hero .k { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.m-hero .v { font: 700 34px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.m-hero .v small { font: 500 16px var(--ui); color: var(--muted); }
+.m-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.m-state i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: var(--surface); }
+.m-state.over { color: var(--danger); } .m-state.over i { background: var(--danger); }
+.m-state.ok { color: var(--ok); } .m-state.ok i { background: var(--ok); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.tile span { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+.tile b { display: block; font: 700 21px var(--display); font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-sec { display: flex; flex-direction: column; gap: 8px; }
+.m-sec h3 { margin: 0; font: 700 16px var(--display); }
+.m-sec p.hint { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+.rbar { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-align: left; cursor: pointer; width: 100%; }
+.rbar .nm { font-weight: 600; }
+.rbar .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rbar .track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 4px; background: var(--surface-2); }
+.rbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--s1); }
+.rbar.over .fill { background: var(--danger); }
+.rbar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); border-radius: 1px; }
+.rbar .sub { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-weight: 600; }
+.rbar.over .sub { color: var(--danger); }
+.stack { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.stack span { display: block; height: 100%; min-width: 3px; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; }
+.legend div { display: flex; align-items: center; gap: 7px; font-size: 13px; min-width: 0; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.legend b { font-weight: 600; }
+.legend em { font-style: normal; color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-size: 13px; }
+.hbar .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar .nm small { color: var(--muted); }
+.hbar .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hbar .track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-2); }
+.hbar .track span { display: block; height: 100%; border-radius: 4px; background: var(--s1); }
+.mtip { position: fixed; z-index: 20; background: var(--ink); color: var(--bg); padding: 6px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; pointer-events: none; max-width: 220px; }
+@media (prefers-reduced-motion: reduce) { .money { transition: none; } }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
@@ -207,6 +255,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="pane" id="pane"></div>
   </section>
 
+  <section class="money" id="money" aria-label="Money" hidden>
+    <div class="money-bar"><button class="btn sm" id="moneyBack">‹ Back</button><b id="moneyTitle">Money</b><button class="btn sm" id="moneyEdit">Edit budget</button></div>
+    <div class="money-body" id="moneyBody"></div>
+  </section>
+  <div class="mtip" id="mtip" hidden></div>
   <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
 </div>
 
@@ -829,6 +882,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   // ---------------- budget pill ----------------
   function renderBudget() {
+    if (!$('money').hidden) renderMoney();
     if (S.rooms.some(r => r.budget > 0)) renderRooms();
     const sp = spent(), over = sp > S.budget;
     const p = $('budgetPill');
@@ -836,7 +890,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     p.textContent = over ? `${money(sp - S.budget)} over` : `${money(S.budget - sp)} left`;
     $('overDot').hidden = !over;
   }
-  $('budgetPill').addEventListener('click', () => {
+  $('budgetPill').addEventListener('click', () => openMoney());
+  $('moneyEdit').addEventListener('click', budgetSheet);
+  function budgetSheet() {
     openSheet(`<h2>Your budget</h2>
       <p>What you can spend on new things for the move. Going over is fine. Roomwise will show where to save.</p>
       <div class="row"><div class="field" style="flex:0 0 90px"><label for="cur">Currency</label><select id="cur">${['£', '$', '€'].map(c => `<option ${c === S.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
@@ -851,7 +907,112 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       S = { currency: S.currency, budget: S.budget, rooms: [{ id: 'r' + Date.now(), name: 'Living room', w: 400, l: 350, items: [] }], cur: null, uid: 1 }; ensureDesigns(S.rooms[0]);
       S.cur = S.rooms[0].id; sel = null; save(); closeSheet(); refreshAll();
     };
-  });
+  }
+
+  // ---------------- Money screen ----------------
+  const GET = [ // how you're getting things, in fixed series order
+    { key: 'own', name: 'Bringing it', c: 'var(--s1)' }, { key: 'used', name: 'Second-hand', c: 'var(--s2)' },
+    { key: 'budget', name: 'Budget', c: 'var(--s3)' }, { key: 'standard', name: 'Standard', c: 'var(--s4)' },
+    { key: 'premium', name: 'Premium', c: 'var(--s5)' }, { key: 'later', name: 'Buy later', c: 'var(--s6)' },
+  ];
+  let moneyRoom = null;
+  function openMoney(rid) {
+    moneyRoom = rid || null;
+    const m = $('money'); m.hidden = false; m.classList.add('off');
+    renderMoney();
+    requestAnimationFrame(() => requestAnimationFrame(() => m.classList.remove('off')));
+  }
+  function closeMoney() { const m = $('money'); m.classList.add('off'); setTimeout(() => { m.hidden = true; }, 260); hideTip(); }
+  $('moneyBack').addEventListener('click', () => { if (moneyRoom) { moneyRoom = null; renderMoney(); $('moneyBody').scrollTop = 0; } else closeMoney(); });
+  const buyable = items => items.filter(it => !isFixture(it));
+  function statsFor(items) {
+    const its = buyable(items);
+    const by = {}; for (const g of GET) by[g.key] = { n: 0, money: 0 };
+    let brought = 0, later = 0, usedSave = 0, biggest = null;
+    for (const it of its) {
+      const k = it.later ? 'later' : it.tier, val = it.later ? priceOf(it) : costOf(it);
+      by[k] = by[k] || { n: 0, money: 0 }; by[k].n++; by[k].money += val;
+      if (it.later) later += priceOf(it);
+      if (!it.later && it.tier === 'own') brought += priceOf(it, 'standard');
+      if (!it.later && it.tier === 'used') usedSave += priceOf(it, 'standard') - priceOf(it, 'used');
+      if (!it.later && costOf(it) > 0 && (!biggest || costOf(it) > costOf(biggest))) biggest = it;
+    }
+    const toBuy = its.filter(it => !it.later && it.tier !== 'own').length;
+    return { its, by, brought, later, usedSave, biggest, toBuy, spent: its.reduce((a, it) => a + costOf(it), 0) };
+  }
+  function stackHTML(st) {
+    const total = GET.reduce((a, g) => a + st.by[g.key].n, 0);
+    if (!total) return `<p class="hint">Nothing added yet.</p>`;
+    return `<div class="stack" role="img" aria-label="${GET.map(g => `${g.name}: ${st.by[g.key].n}`).join(', ')}">${GET.filter(g => st.by[g.key].n).map(g =>
+      `<span style="flex:${st.by[g.key].n};background:${g.c}" data-tip="${g.name}: ${st.by[g.key].n} item${st.by[g.key].n > 1 ? 's' : ''}${g.key === 'own' ? '' : ', ' + money(st.by[g.key].money)}"></span>`).join('')}</div>
+      <div class="legend">${GET.map(g => `<div><i style="background:${g.c}"></i><b>${g.name}</b><em>${st.by[g.key].n}${g.key === 'own' ? '' : ' · ' + money(st.by[g.key].money)}</em></div>`).join('')}</div>`;
+  }
+  function itemBars(list, showRoom) {
+    const max = Math.max(1, ...list.map(x => costOf(x.it)));
+    return list.map(({ it, r }) => `<div class="hbar" data-tip="${esc(it.name)}: ${TIERS[it.tier].name}, ${money(costOf(it))}"><span class="nm">${esc(it.name)}${showRoom ? ` <small>· ${esc(r.name)}</small>` : ` <small>· ${TIERS[it.tier].name}</small>`}</span><span class="amt">${money(costOf(it))}</span><div class="track"><span style="width:${costOf(it) / max * 100}%"></span></div></div>`).join('');
+  }
+  function renderMoney() {
+    if ($('money').hidden) return;
+    hideTip();
+    const B = $('moneyBody');
+    if (moneyRoom) {
+      const rm = S.rooms.find(x => x.id === moneyRoom);
+      if (!rm) { moneyRoom = null; return renderMoney(); }
+      const st = statsFor(rm.items), has = rm.budget > 0, gap = has ? st.spent - rm.budget : 0;
+      $('moneyTitle').textContent = rm.name;
+      const items = st.its.filter(it => costOf(it) > 0).sort((a, b) => costOf(b) - costOf(a)).map(it => ({ it, r: rm }));
+      B.innerHTML = `<div class="m-hero"><span class="k">Spending in this room</span>
+          <div class="v">${money(st.spent)}${has ? ` <small>of ${money(rm.budget)}</small>` : ''}</div>
+          ${has ? `<div class="meter ${gap > 0 ? 'over' : ''}"><span style="width:${Math.min(100, st.spent / rm.budget * 100)}%"></span></div>
+          <span class="m-state ${gap > 0 ? 'over' : 'ok'}"><i>${gap > 0 ? '!' : '✓'}</i>${gap > 0 ? `${money(gap)} over the room budget` : `${money(-gap)} left in the room budget`}</span>` : `<span class="m-state">No room budget set</span>`}
+          <div class="row"><button class="btn primary" id="mChange">Change how you get things</button><button class="btn" id="mGo" style="flex:0 0 auto">Show on plan</button></div></div>
+        <div class="tiles">
+          <div class="tile"><span>Things to buy</span><b>${st.toBuy}</b><small>of ${st.its.length} in the room</small></div>
+          <div class="tile"><span>Share of all spending</span><b>${spent() ? Math.round(st.spent / spent() * 100) : 0}%</b><small>of ${money(spent())}</small></div>
+          <div class="tile"><span>Bringing saves</span><b>${money(st.brought)}</b><small>vs buying new</small></div>
+          <div class="tile"><span>Buying later</span><b>${money(st.later)}</b><small>not counted yet</small></div>
+        </div>
+        <div class="m-sec"><h3>How you're getting things</h3>${stackHTML(st)}</div>
+        <div class="m-sec"><h3>What costs what</h3>${items.length ? itemBars(items, false) : '<p class="hint">Nothing to pay for in this room.</p>'}</div>`;
+      $('mChange').onclick = () => roomSpendSheet(rm);
+      $('mGo').onclick = () => { S.cur = rm.id; sel = null; save(); closeMoney(); refreshAll(); };
+      return;
+    }
+    $('moneyTitle').textContent = 'Money';
+    const all = S.rooms.flatMap(r => r.items), st = statsFor(all), sp = st.spent, over = sp > S.budget;
+    const rooms = S.rooms.map(r => ({ r, sp: roomSpent(r) }));
+    const max = Math.max(1, ...rooms.map(x => Math.max(x.sp, x.r.budget || 0)));
+    const top = allItems().filter(({ it }) => costOf(it) > 0).sort((a, b) => costOf(b.it) - costOf(a.it)).slice(0, 5);
+    const roomBudgets = S.rooms.reduce((a, r) => a + (r.budget > 0 ? r.budget : 0), 0);
+    B.innerHTML = `<div class="m-hero"><span class="k">Spent on new things</span>
+        <div class="v">${money(sp)} <small>of ${money(S.budget)}</small></div>
+        <div class="meter ${over ? 'over' : ''}"><span style="width:${S.budget ? Math.min(100, sp / S.budget * 100) : 100}%"></span></div>
+        <span class="m-state ${over ? 'over' : 'ok'}"><i>${over ? '!' : '✓'}</i>${over ? `${money(sp - S.budget)} over budget` : `${money(S.budget - sp)} left to spend`}</span></div>
+      <div class="tiles">
+        <div class="tile"><span>Things to buy</span><b>${st.toBuy}</b><small>across ${S.rooms.length} room${S.rooms.length === 1 ? '' : 's'}</small></div>
+        <div class="tile"><span>Bringing saves</span><b>${money(st.brought)}</b><small>${st.by.own.n} thing${st.by.own.n === 1 ? '' : 's'} you own</small></div>
+        <div class="tile"><span>Second-hand saves</span><b>${money(st.usedSave)}</b><small>vs standard new</small></div>
+        <div class="tile"><span>Buying later</span><b>${money(st.later)}</b><small>not counted yet</small></div>
+        <div class="tile"><span>Biggest purchase</span><b>${st.biggest ? money(costOf(st.biggest)) : '—'}</b><small>${st.biggest ? esc(st.biggest.name) : 'Nothing yet'}</small></div>
+        <div class="tile"><span>Room budgets</span><b>${money(roomBudgets)}</b><small>${roomBudgets > S.budget ? 'more than your total' : `of ${money(S.budget)} total`}</small></div>
+      </div>
+      <div class="m-sec"><h3>Rooms</h3><p class="hint">Tap a room to see its money. The dark line is the room budget.</p>
+        ${rooms.map(({ r, sp: rs }) => { const has = r.budget > 0, ro = has && rs > r.budget;
+          return `<button class="rbar ${ro ? 'over' : ''}" data-mroom="${r.id}" data-tip="${esc(r.name)}: ${money(rs)}${has ? ` of ${money(r.budget)}` : ''}">
+            <span class="nm">${esc(r.name)}</span><span class="amt">${money(rs)} ›</span>
+            <span class="track"><span class="fill" style="width:${rs / max * 100}%"></span>${has ? `<span class="tick" style="left:calc(${r.budget / max * 100}% - 1px)"></span>` : ''}</span>
+            <span class="sub">${has ? (ro ? `! ${money(rs - r.budget)} over its ${money(r.budget)} budget` : `${money(r.budget - rs)} left of ${money(r.budget)}`) : 'No room budget'}</span></button>`; }).join('')}</div>
+      <div class="m-sec"><h3>How you're getting things</h3>${stackHTML(st)}</div>
+      <div class="m-sec"><h3>Most expensive things</h3>${top.length ? itemBars(top, true) : '<p class="hint">Nothing to pay for yet.</p>'}</div>`;
+    B.querySelectorAll('[data-mroom]').forEach(b => (b.onclick = () => { moneyRoom = b.dataset.mroom; renderMoney(); B.scrollTop = 0; }));
+  }
+  // hover / tap tooltips on the money charts
+  let tipTimer = 0;
+  function showTip(el, x, y) { const t = $('mtip'); t.textContent = el.dataset.tip; t.hidden = false; const w = t.offsetWidth; t.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2)) + 'px'; t.style.top = Math.max(8, y - 40) + 'px'; }
+  function hideTip() { $('mtip').hidden = true; }
+  $('money').addEventListener('pointermove', e => { const el = e.target.closest('[data-tip]'); if (el && e.pointerType === 'mouse') showTip(el, e.clientX, e.clientY); else if (e.pointerType === 'mouse') hideTip(); });
+  $('money').addEventListener('pointerdown', e => { const el = e.target.closest('.stack [data-tip], .hbar[data-tip]'); if (el && e.pointerType !== 'mouse') { showTip(el, e.clientX, e.clientY); clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 1800); } });
+  $('money').addEventListener('pointerleave', hideTip);
 
   // ---------------- drawer ----------------
   let tab = 'add', group = 'Living';
