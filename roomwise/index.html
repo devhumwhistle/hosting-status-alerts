@@ -48,6 +48,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .room-edit { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.snap-toggle { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 2; }
+.snap-toggle[aria-pressed="false"] { border-color: var(--line); background: var(--surface); color: var(--muted); }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
@@ -132,6 +134,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
     <button class="room-edit" id="roomEdit">Edit room</button>
+    <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <div class="toast" id="toast"></div>
   </div>
@@ -301,6 +304,37 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return { bad, clashes, out, free: Math.max(0, 1 - used / (r.w * r.l)) };
   }
 
+  // ---------------- wall snapping ----------------
+  // things that normally stand with their back to a wall turn to face out when snapped
+  const BACK_TO_WALL = new Set(['sofa', 'bed', 'cot', 'store', 'tv', 'desk', 'fridge', 'washer', 'counter', 'bath', 'toilet', 'basin', 'rad', 'window', 'door', 'shower']);
+  const WALL_ANGLE = { T: 0, R: 90, B: 180, L: 270 };
+  function halfExtents(it) {
+    const c = Math.abs(Math.cos(rad(it.a))), s = Math.abs(Math.sin(rad(it.a)));
+    return [it.w / 2 * c + it.d / 2 * s, it.w / 2 * s + it.d / 2 * c];
+  }
+  function snapToWalls(it, r) {
+    const th = Math.max(20, 16 / sc);
+    const gaps = () => { const [hx, hy] = halfExtents(it); return { L: it.x - hx, R: r.w - (it.x + hx), T: it.y - hy, B: r.l - (it.y + hy) }; };
+    let g = gaps();
+    // near a wall, or pushed through it: both snap flush
+    let near = Object.keys(g).filter(k => g[k] < th).sort((a, b) => g[a] - g[b]);
+    if (!near.length) return [];
+    // keep only one wall per axis (the closer one)
+    near = near.filter((k, i) => !near.slice(0, i).some(o => (o === 'L' || o === 'R') === (k === 'L' || k === 'R')));
+    const shape = C[it.id]?.shape;
+    if (BACK_TO_WALL.has(shape) && Math.round(it.a) % 90 === 0) {
+      const facing = near.find(k => WALL_ANGLE[k] === ((Math.round(it.a) % 360) + 360) % 360);
+      if (!facing) it.a = WALL_ANGLE[near[0]];
+      g = gaps();
+    }
+    const [hx, hy] = halfExtents(it);
+    for (const k of near) {
+      if (k === 'L') it.x = hx; if (k === 'R') it.x = r.w - hx;
+      if (k === 'T') it.y = hy; if (k === 'B') it.y = r.l - hy;
+    }
+    return near;
+  }
+
   // ---------------- canvas ----------------
   const cvs = $('plan'); const ctx = cvs.getContext('2d');
   let W = 300, H = 300, sc = 1, ox = 0, oy = 0, sel = null, drag = null, T = {};
@@ -358,7 +392,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     readTheme();
     const r = room();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('roomEdit').hidden = !r;
+    $('noRooms').hidden = !!r; $('roomEdit').hidden = !r; $('snapBtn').hidden = !r;
     if (!r) { $('status').innerHTML = ''; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -368,6 +402,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
     // walls
     ctx.strokeStyle = T.wall; ctx.lineWidth = Math.max(4, 10 * sc); ctx.strokeRect(fx - ctx.lineWidth / 2, fy - ctx.lineWidth / 2, fw + ctx.lineWidth, fh + ctx.lineWidth);
+    if (drag && drag.walls && drag.walls.length) {
+      ctx.strokeStyle = T.accent; ctx.lineWidth = Math.max(4, 10 * sc); ctx.lineCap = 'round';
+      const t = ctx.lineWidth / 2;
+      for (const k of drag.walls) {
+        ctx.beginPath();
+        if (k === 'T') { ctx.moveTo(fx - t, fy - t); ctx.lineTo(fx + fw + t, fy - t); }
+        if (k === 'B') { ctx.moveTo(fx - t, fy + fh + t); ctx.lineTo(fx + fw + t, fy + fh + t); }
+        if (k === 'L') { ctx.moveTo(fx - t, fy - t); ctx.lineTo(fx - t, fy + fh + t); }
+        if (k === 'R') { ctx.moveTo(fx + fw + t, fy - t); ctx.lineTo(fx + fw + t, fy + fh + t); }
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
     // dimensions
     ctx.fillStyle = T.muted; ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.fillText(`${(r.w / 100).toFixed(2)} m`, fx + fw / 2, fy - 10);
@@ -469,6 +516,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     } else {
       const [wx, wy] = toWorld(px, py);
       it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
+      drag.walls = S.snap === false ? [] : snapToWalls(it, room());
       drag.moved = true;
     }
     draw();
@@ -487,6 +535,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   });
   $('roomEdit').addEventListener('click', () => { if (room()) roomSheet(room()); });
   $('firstRoom').addEventListener('click', () => roomSheet(null));
+  function syncSnap() { const on = S.snap !== false; $('snapBtn').setAttribute('aria-pressed', on); $('snapBtn').textContent = on ? 'Wall snap on' : 'Wall snap off'; }
+  $('snapBtn').addEventListener('click', () => { S.snap = S.snap === false; save(); syncSnap(); toast(S.snap ? 'Furniture snaps to walls' : 'Wall snap off: place freely'); });
+  syncSnap();
   function roomSheet(r) {
     const isNew = !r;
     openSheet(`<h2>${isNew ? 'Add a room' : 'Edit room'}</h2>
