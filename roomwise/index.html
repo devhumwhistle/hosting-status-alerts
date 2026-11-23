@@ -52,6 +52,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
+.status .schip { pointer-events: auto; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.status .schip.bad { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.spend-item { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 7px; }
+.spend-item.later { opacity: .6; }
+.si-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.si-top b { font-weight: 600; }
+.si-top span { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.si-tag { font-size: 12px; font-weight: 600; color: var(--warn); }
+.tiers { display: flex; flex-wrap: wrap; gap: 5px; }
+.tchip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.tchip small { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+.tchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tchip.on small { color: var(--accent); }
 .plan-tools { display: flex; gap: 6px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px)); }
 .ptool { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ptool:first-child { flex: 1; text-align: left; }
@@ -779,7 +792,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function renderStatus(pr) {
     let h = `<span>Floor free ${Math.round(pr.free * 100)}%</span>`;
     const rm = room();
-    if (rm && rm.budget > 0) { const sp = roomSpent(rm); h += `<span class="${sp > rm.budget ? 'bad' : ''}">${money(sp)} of ${money(rm.budget)}</span>`; }
+    if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
     if (pr.clashes) h += `<span class="bad">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''}</span>`;
     if (pr.doorsBlocked) h += `<span class="bad">Door swing blocked</span>`;
     if (pr.out) h += `<span class="bad">${pr.out} outside the room</span>`;
@@ -1078,15 +1091,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       h += `<p style="margin:2px 0 0;color:var(--muted);font-size:13px">Tip: mark anything you're taking from your old home as “Bringing it”. It's free.</p>`;
       P.innerHTML = h;
       P.querySelectorAll('[data-setroom]').forEach(b => (b.onclick = () => roomSheet(S.rooms.find(x => x.id === b.dataset.setroom))));
-      P.querySelectorAll('[data-fixroom]').forEach(b => (b.onclick = () => {
-        const rm = S.rooms.find(x => x.id === b.dataset.fixroom); let n = 0, saved = 0;
-        for (const x of ideas().filter(x => x.r === rm).sort((a, b) => (b.keep - a.keep) || (b.save * b.weight - a.save * a.weight))) {
-          if (roomSpent(rm) <= rm.budget) break;
-          applyIdea(x); saved += x.save; n++;
-        }
-        save(); draw(); renderRooms(); renderPane();
-        toast(roomSpent(rm) <= rm.budget ? `${rm.name}: ${n} change${n > 1 ? 's' : ''} saved ${money(saved)}` : `${rm.name}: saved ${money(saved)}, still ${money(roomSpent(rm) - rm.budget)} over`);
-      }));
+      P.querySelectorAll('[data-fixroom]').forEach(b => (b.onclick = () => fixRoom(S.rooms.find(x => x.id === b.dataset.fixroom))));
       P.querySelectorAll('[data-idea]').forEach(b => (b.onclick = () => { const x = list[+b.dataset.idea]; applyIdea(x); save(); toast(`Saved ${money(x.save)}`); draw(); renderPane(); }));
       if ($('fix')) $('fix').onclick = () => {
         let sp2 = spent(), n = 0, saved = 0;
@@ -1174,6 +1179,54 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
   function refreshAll() { renderRooms(); fit(); draw(); renderPane(); }
+  function fixRoom(rm) {
+    let n = 0, saved = 0;
+    for (const x of ideas().filter(x => x.r === rm).sort((a, b) => (b.keep - a.keep) || (b.save * b.weight - a.save * a.weight))) {
+      if (roomSpent(rm) <= rm.budget) break;
+      applyIdea(x); saved += x.save; n++;
+    }
+    save(); draw(); renderRooms(); renderPane();
+    toast(roomSpent(rm) <= rm.budget ? `${rm.name}: ${n} change${n > 1 ? 's' : ''} saved ${money(saved)}` : `${rm.name}: saved ${money(saved)}, still ${money(roomSpent(rm) - rm.budget)} over`);
+  }
+
+  // ---- room spending sheet: what's costing what, what's over, change how you get each thing ----
+  function roomSpendSheet(rm, order) {
+    const keepScroll = !$('sheetWrap').hidden ? $('sheet').scrollTop : 0;
+    const sp = roomSpent(rm), has = rm.budget > 0, gap = has ? sp - rm.budget : 0;
+    // most expensive first when the sheet opens; the order then stays put while you change things
+    let its = rm.items.filter(it => !isFixture(it));
+    its = order ? its.sort((a, b) => (order.indexOf(a.uid) + 1 || 1e9) - (order.indexOf(b.uid) + 1 || 1e9)) : its.sort((a, b) => costOf(b) - costOf(a));
+    const keepOrder = its.map(i => i.uid);
+    let h = `<div class="eyebrow" style="color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">Room spending</div>
+      <h2>${esc(rm.name)}</h2>
+      <div class="sum"><div class="big ${gap > 0 ? 'over' : ''}">${money(sp)}${has ? ` <span style="font-size:15px;color:var(--muted);font-family:var(--ui);font-weight:500">of ${money(rm.budget)}</span>` : ''}</div>
+      ${has ? `<div class="meter ${gap > 0 ? 'over' : ''}"><span style="width:${Math.min(100, sp / rm.budget * 100)}%"></span></div>` : ''}</div>`;
+    if (has) h += gap > 0 ? `<div class="callout over"><b>${money(gap)} over this room's budget.</b> The most expensive things are at the top. Change how you'll get them below, or let me fix it.</div>`
+      : `<div class="callout ok"><b>${money(-gap)} left in this room's budget.</b></div>`;
+    h += `<div class="row"><div class="field"><label for="rsb">Room budget (${S.currency})</label><input id="rsb" type="number" min="0" step="50" inputmode="numeric" placeholder="No room budget" value="${has ? rm.budget : ''}"></div>${gap > 0 ? `<button class="btn primary" id="rsFix" style="flex:0 0 auto">Fix this room</button>` : ''}</div>`;
+    if (!its.length) h += `<div class="empty">Nothing to buy in this room yet.</div>`;
+    for (const it of its) {
+      const now = costOf(it), tiers = tiersFor(it);
+      const covers = gap > 0 && !it.later && now >= gap && it.tier !== 'own';
+      h += `<div class="spend-item ${it.later ? 'later' : ''}"><div class="si-top"><b>${esc(it.name)}</b><span>${it.later ? 'Later' : money(now)}</span></div>
+        ${covers ? `<span class="si-tag">Bringing this, or buying it later, would get you under budget</span>` : ''}
+        <div class="tiers">${tiers.map(t => `<button class="tchip ${!it.later && it.tier === t ? 'on' : ''}" data-u="${it.uid}" data-t="${t}">${TIERS[t].name}<small>${money(priceOf(it, t))}</small></button>`).join('')}
+        <button class="tchip ${it.later ? 'on' : ''}" data-u="${it.uid}" data-later="1">Buy later<small>${money(0)} now</small></button></div></div>`;
+    }
+    h += `<button class="btn" id="rsDone">Done</button>`;
+    openSheet(h);
+    $('sheet').scrollTop = keepScroll;
+    const refresh = () => { save(); draw(); renderRooms(); renderPane(); roomSpendSheet(rm, keepOrder); };
+    $('sheet').querySelectorAll('.tchip').forEach(b => (b.onclick = () => {
+      const it = rm.items.find(i => String(i.uid) === b.dataset.u); if (!it) return;
+      if (b.dataset.later) it.later = !it.later; else { it.tier = b.dataset.t; it.later = false; }
+      refresh();
+    }));
+    $('rsb').onchange = e => { rm.budget = Math.max(0, Math.round(parseFloat(e.target.value) || 0)) || null; refresh(); };
+    if ($('rsFix')) $('rsFix').onclick = () => { fixRoom(rm); roomSpendSheet(rm, keepOrder); };
+    $('rsDone').onclick = closeSheet;
+  }
+  $('status').addEventListener('click', e => { if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---- tools drawer: normal → tucked → bare (just the room). Swipe down to hide, up to show ----
   let uiMode = 'normal';
