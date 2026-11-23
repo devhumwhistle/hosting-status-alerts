@@ -194,7 +194,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     ['boxes', 'Moving boxes', 'Other', 50, 50, [10, 25, 50], 0, 'box', 'store'],
     // fixtures: already in the home, no cost
     ['door', 'Door (swing)', 'Fixtures', 80, 80, null, 0, 'door', 'fix'],
-    ['window', 'Window', 'Fixtures', 120, 12, null, 0, 'window', 'fix'],
+    ['window', 'Window', 'Fixtures', 120, 10, null, 0, 'window', 'fix'],
     ['radiator', 'Radiator', 'Fixtures', 100, 12, null, 0, 'rad', 'fix'],
     ['counter', 'Kitchen counter', 'Fixtures', 60, 60, null, 0, 'counter', 'appl'],
     ['bath', 'Bath', 'Fixtures', 170, 70, null, 0, 'bath', 'fix'],
@@ -205,6 +205,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const C = Object.fromEntries(CAT.map(c => [c.id, c]));
   const GROUPS = ['Living', 'Bedroom', 'Kitchen & dining', 'Other', 'Fixtures'];
   const SOFT = new Set(['rug', 'window', 'rad']); // can sit under or against other things without counting as a clash
+  const TUCKS = new Set(['dchair', 'deskchair', 'stool']);            // seats that slide under a table top
+  const TABLES = new Set(['desk', 'dtable4', 'dtable6', 'roundtable', 'island', 'coffee', 'sidetable']);
+  const tucked = (a, b) => (TUCKS.has(a.id) && TABLES.has(b.id)) || (TUCKS.has(b.id) && TABLES.has(a.id));
+  const isWallItem = it => it.id === 'door' || it.id === 'window';
+  const isSoft = it => SOFT.has(C[it.id] ? C[it.id].shape : '') || (it.id === 'door' && it.swing === 'out');
 
   const TIERS = {
     own: { name: 'Bringing it', note: 'Already own' },
@@ -220,15 +225,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const it = (id, x, y, a = 0, tier = 'standard') => ({ uid: uid++, id, name: C[id].name, w: C[id].w, d: C[id].d, x, y, a, tier, later: false });
     const rooms = [
       { id: 'r1', name: 'Living room', w: 450, l: 380, items: [
-        it('door', 45, 340, 270), it('window', 225, 6, 0), it('radiator', 6, 150, 90),
+        it('door', 60, 340, 180), it('window', 225, -5, 0), it('radiator', 6, 150, 90),
         it('rug', 225, 200), it('sofa3', 225, 300, 180, 'premium'), it('coffee', 225, 200), it('tvunit', 225, 25, 0), it('armchair', 75, 170, 90), it('lamp', 400, 330), it('bookcase', 425, 160, 270),
       ] },
       { id: 'r2', name: 'Bedroom', w: 360, l: 330, items: [
-        it('door', 320, 290, 180), it('window', 180, 6),
+        it('door', 320, 290, 180), it('window', 180, -5),
         it('kbed', 180, 110, 0, 'premium'), it('bedside', 72, 30), it('bedside', 288, 30), it('wardrobe', 55, 295, 180), it('drawers', 330, 160, 270, 'used'),
       ] },
       { id: 'r3', name: 'Kitchen', w: 300, l: 280, items: [
-        it('door', 40, 240, 270), it('counter', 30, 30), it('counter', 90, 30), it('counter', 150, 30), it('fridge', 270, 32, 0), it('washer', 210, 30, 0, 'own'),
+        it('door', 40, 240, 180), it('counter', 30, 30), it('counter', 90, 30), it('counter', 150, 30), it('fridge', 270, 32, 0), it('washer', 210, 30, 0, 'own'),
         it('dtable4', 170, 190), it('dchair', 125, 140, 0), it('dchair', 215, 140, 0), it('dchair', 125, 240, 180), it('dchair', 215, 240, 180),
       ] },
     ];
@@ -238,6 +243,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   try { S = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) { S = null; }
   if (!S || !Array.isArray(S.rooms)) S = example();
   const save = () => { try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {} };
+  function settleWallItems() { for (const rm of S.rooms) for (const it of rm.items) if (it.id === 'door' || it.id === 'window') { if (it.id === 'window' && it.d > 10) it.d = 10; attachToWall(it, rm, it.wall); } }
   const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
 
   // ---------------- money ----------------
@@ -298,12 +304,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   const outside = (it, r) => corners(it).some(([x, y]) => x < -1 || y < -1 || x > r.w + 1 || y > r.l + 1);
   function problems(r) {
-    const bad = new Set(); let clashes = 0, out = 0;
-    const solid = r.items.filter(it => !SOFT.has(C[it.id] ? C[it.id].shape : '') && !it.later);
-    for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) if (overlap(solid[i], solid[j])) { bad.add(solid[i].uid); bad.add(solid[j].uid); clashes++; }
-    for (const it of r.items) if (outside(it, r)) { bad.add(it.uid); out++; }
+    const bad = new Set(); let clashes = 0, out = 0, doorsBlocked = 0;
+    const solid = r.items.filter(it => !isSoft(it) && !it.later);
+    for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+      const a = solid[i], b = solid[j];
+      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || !overlap(a, b)) continue;
+      bad.add(a.uid); bad.add(b.uid);
+      if (a.id === 'door' || b.id === 'door') doorsBlocked++; else clashes++;
+    }
+    for (const it of r.items) if (!isWallItem(it) && outside(it, r)) { bad.add(it.uid); out++; }
     const used = r.items.filter(it => !SOFT.has(C[it.id] ? C[it.id].shape : '') && !it.later && C[it.id]?.shape !== 'door').reduce((a, it) => a + it.w * it.d, 0);
-    return { bad, clashes, out, free: Math.max(0, 1 - used / (r.w * r.l)) };
+    return { bad, clashes, out, doorsBlocked, free: Math.max(0, 1 - used / (r.w * r.l)) };
   }
 
   // ---------------- wall snapping ----------------
@@ -337,9 +348,30 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return near;
   }
 
+  // doors and windows always sit on the nearest wall and slide along it
+  function attachToWall(it, r, prefer) {
+    const d = { T: it.y, B: r.l - it.y, L: it.x, R: r.w - it.x };
+    const k = prefer || Object.keys(d).sort((a, b) => d[a] - d[b])[0];
+    it.a = WALL_ANGLE[k]; it.wall = k;
+    const along = k === 'T' || k === 'B' ? r.w : r.l;
+    it.w = Math.max(30, Math.min(it.w, along));
+    if (it.id === 'door') it.d = it.w;
+    const half = it.w / 2;
+    const off = it.id === 'window' ? -it.d / 2 : it.d / 2; // window: in the wall; door: swing area inside the room
+    if (k === 'T' || k === 'B') { it.x = Math.min(r.w - half, Math.max(half, Math.round(it.x / 5) * 5)); it.y = k === 'T' ? off : r.l - off; }
+    else { it.y = Math.min(r.l - half, Math.max(half, Math.round(it.y / 5) * 5)); it.x = k === 'L' ? off : r.w - off; }
+  }
+  // the two ends of a door/window along its wall (world coords)
+  function wallEnds(it) {
+    const c = Math.cos(rad(it.a)), sn = Math.sin(rad(it.a));
+    const back = it.id === 'window' ? 0 : -it.d / 2;          // door: hinge line is its back edge; window: its centre line
+    const bx = it.x - back * sn, by = it.y + back * c;
+    return [[bx - c * it.w / 2, by - sn * it.w / 2], [bx + c * it.w / 2, by + sn * it.w / 2]];
+  }
+
   // ---------------- canvas ----------------
   const cvs = $('plan'); const ctx = cvs.getContext('2d');
-  let W = 300, H = 300, sc = 1, ox = 0, oy = 0, fitSc = 1, zoomed = false, sel = null, drag = null, T = {};
+  let wallPx = 6, W = 300, H = 300, sc = 1, ox = 0, oy = 0, fitSc = 1, zoomed = false, sel = null, drag = null, T = {};
   function readTheme() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'accent', 'danger', 'floor', 'grid', 'wall', 'surface', 'c-seat', 'c-bed', 'c-table', 'c-store', 'c-appl', 'c-fix', 'c-decor', 'c-rug']) T[k] = cs.getPropertyValue('--' + k).trim(); }
   function resize() {
     const r = cvs.getBoundingClientRect(); W = r.width; H = r.height;
@@ -379,8 +411,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       case 'lamp': ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) / 2, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = .45; ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) * .15, 0, Math.PI * 2); ctx.stroke(); break;
       case 'plant': ctx.fillStyle = col; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.ellipse(Math.cos(a) * w * .22, Math.sin(a) * h * .22, w * .22, h * .1, a, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(0, 0, Math.min(w, h) * .18, 0, Math.PI * 2); ctx.stroke(); break;
       case 'box': base(1); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.moveTo(0, y); ctx.lineTo(0, y + h); ctx.stroke(); break;
-      case 'door': ctx.globalAlpha = .9; ctx.strokeStyle = T.wall; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + h); ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = .55; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .08; ctx.fillStyle = line; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.closePath(); ctx.fill(); break;
-      case 'window': rr(x, y, w, h, 1); ctx.fillStyle = '#9fd3f0'; ctx.fill(); ctx.globalAlpha = .6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.stroke(); break;
+      case 'door': {
+        ctx.fillStyle = T.floor; ctx.fillRect(x, y - wallPx - 1, w, wallPx + 2); // the opening in the wall
+        ctx.strokeStyle = T.wall; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - wallPx - 1); ctx.lineTo(x, y + 1); ctx.moveTo(x + w, y - wallPx - 1); ctx.lineTo(x + w, y + 1); ctx.stroke();
+        if (it.hinge === 'R') ctx.scale(-1, 1);
+        if (it.swing === 'out') { ctx.translate(0, y - wallPx); ctx.scale(1, -1); ctx.translate(0, -y); }
+        ctx.globalAlpha = .08; ctx.fillStyle = line; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = .55; ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, w, 0, Math.PI / 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = .95; ctx.strokeStyle = T.wall; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + w); ctx.stroke();
+        break; }
+      case 'window': ctx.fillStyle = '#9fd3f0'; ctx.fillRect(x, -wallPx / 2, w, wallPx); ctx.strokeStyle = T.wall; ctx.lineWidth = 1.5; ctx.strokeRect(x + .75, -wallPx / 2 + .75, w - 1.5, wallPx - 1.5); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.stroke(); for (let k = 1; k < Math.max(2, Math.round(w / 40)); k++) { const xx = x + w * k / Math.max(2, Math.round(w / 40)); ctx.beginPath(); ctx.moveTo(xx, -wallPx / 2); ctx.lineTo(xx, wallPx / 2); ctx.stroke(); } break;
       case 'rad': base(1); ctx.globalAlpha = .4; for (let k = 1; k < 10; k++) { ctx.beginPath(); ctx.moveTo(x + w * k / 10, y); ctx.lineTo(x + w * k / 10, y + h); ctx.stroke(); } break;
       case 'bath': rr(x, y, w, h, 10); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; rr(x + 6, y + 6, w - 12, h - 12, 14); ctx.fillStyle = '#bfe1f2'; ctx.fill(); break;
       case 'shower': base(2); ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke(); break;
@@ -404,7 +444,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(fx + x * sc + .5, fy); ctx.lineTo(fx + x * sc + .5, fy + fh); ctx.stroke(); }
     for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
     // walls
-    ctx.strokeStyle = T.wall; ctx.lineWidth = Math.max(4, 10 * sc); ctx.strokeRect(fx - ctx.lineWidth / 2, fy - ctx.lineWidth / 2, fw + ctx.lineWidth, fh + ctx.lineWidth);
+    wallPx = Math.max(4, 10 * sc);
+    ctx.strokeStyle = T.wall; ctx.lineWidth = wallPx; ctx.strokeRect(fx - ctx.lineWidth / 2, fy - ctx.lineWidth / 2, fw + ctx.lineWidth, fh + ctx.lineWidth);
     if (drag && drag.walls && drag.walls.length) {
       ctx.strokeStyle = T.accent; ctx.lineWidth = Math.max(4, 10 * sc); ctx.lineCap = 'round';
       const t = ctx.lineWidth / 2;
@@ -448,12 +489,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const pts = corners(s).map(([x, y]) => toScreen(x, y));
       ctx.strokeStyle = T.accent; ctx.lineWidth = 2;
       ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
-      for (const [x, y] of pts) {
+      if (isWallItem(s)) {
+        for (const [wx, wy] of wallEnds(s)) { const [x, y] = toScreen(wx, wy); ctx.fillStyle = T.surface; ctx.strokeStyle = T.accent; ctx.lineWidth = 2; rr(x - 8, y - 8, 16, 16, 4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.lineWidth = 1.5; ctx.stroke(); }
+      } else for (const [x, y] of pts) {
         ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.strokeStyle = T.accent; ctx.lineWidth = 2; ctx.stroke();
         ctx.beginPath(); ctx.arc(x, y, 4.5, -2.4, 1.2); ctx.lineWidth = 1.5; ctx.stroke();
       }
       const [cx, cy] = toScreen(s.x, s.y);
-      const lab = drag && drag.mode === 'rotate' ? `${Math.round(s.a)}°` : `${s.w} × ${s.d} cm`;
+      const lab = drag && drag.mode === 'rotate' ? `${Math.round(s.a)}°` : isWallItem(s) ? `${s.w} cm wide` : `${s.w} × ${s.d} cm`;
       ctx.font = '700 12px Inter, sans-serif'; const tw = ctx.measureText(lab).width + 14;
       const top = Math.min(...pts.map(p => p[1])) - 26;
       const ly = top < 4 ? Math.max(...pts.map(p => p[1])) + 8 : top;
@@ -462,11 +505,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     renderStatus(pr);
   }
-  const rank = it => { const sh = C[it.id]?.shape; return sh === 'rug' ? 0 : sh === 'door' ? 1 : 2; };
+  const rank = it => { const sh = C[it.id]?.shape; return sh === 'rug' ? 0 : sh === 'door' ? 1 : TUCKS.has(it.id) ? 2 : it.id === 'window' ? 4 : 3; };
 
   function renderStatus(pr) {
     let h = `<span>Floor free ${Math.round(pr.free * 100)}%</span>`;
     if (pr.clashes) h += `<span class="bad">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''}</span>`;
+    if (pr.doorsBlocked) h += `<span class="bad">Door swing blocked</span>`;
     if (pr.out) h += `<span class="bad">${pr.out} outside the room</span>`;
     $('status').innerHTML = h;
   }
@@ -496,7 +540,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (drag && drag.mode !== 'pan') {
       // the first finger had grabbed a piece: put it back, this is a zoom gesture
       const it = room().items.find(i => i.uid === drag.uid);
-      if (it) { it.x = drag.x0; it.y = drag.y0; it.a = drag.a0; }
+      if (it) { it.x = drag.x0; it.y = drag.y0; it.a = drag.a0; if (drag.w0) { it.w = drag.w0; it.d = drag.d0; } }
       if ('prevSel' in drag) { sel = drag.prevSel; renderPane(); }
     }
     drag = null;
@@ -513,7 +557,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (ptrs.size === 2) { startPinch(); return; }
     if (ptrs.size > 2 || pinch) return;
     const s = r.items.find(i => i.uid === sel);
-    if (s) {
+    if (s && isWallItem(s)) {
+      const ends = wallEnds(s).map(([x, y]) => toScreen(x, y));
+      const i = ends.findIndex(([x, y]) => Math.hypot(px - x, py - y) < 18);
+      if (i >= 0) {
+        const fixed = wallEnds(s)[1 - i];
+        drag = { mode: 'resize', uid: s.uid, fixed, side: i === 0 ? -1 : 1, x0: s.x, y0: s.y, a0: s.a, w0: s.w, d0: s.d };
+        draw(); return;
+      }
+    } else if (s) {
       const hit = corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18);
       if (hit) {
         const [cx, cy] = toScreen(s.x, s.y);
@@ -550,7 +602,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       zoomed = true; $('fitBtn').hidden = false; draw(); return;
     }
     const it = room().items.find(i => i.uid === drag.uid); if (!it) return;
-    if (drag.mode === 'rotate') {
+    if (drag.mode === 'resize') {
+      const [wx, wy] = toWorld(px, py), u = [Math.cos(rad(it.a)), Math.sin(rad(it.a))];
+      const len = Math.max(40, Math.min(400, Math.round(((wx - drag.fixed[0]) * u[0] + (wy - drag.fixed[1]) * u[1]) * drag.side / 5) * 5));
+      it.w = len; if (it.id === 'door') it.d = len;
+      const along = len / 2 * drag.side;
+      const cx = drag.fixed[0] + u[0] * along, cy = drag.fixed[1] + u[1] * along;
+      it.x = cx; it.y = cy; attachToWall(it, room(), it.wall);
+    } else if (drag.mode === 'rotate') {
       const [cx, cy] = toScreen(it.x, it.y);
       let a = drag.a0 + (Math.atan2(py - cy, px - cx) - drag.start) * 180 / Math.PI;
       a = ((a % 360) + 360) % 360;
@@ -560,7 +619,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     } else {
       const [wx, wy] = toWorld(px, py);
       it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
-      drag.walls = S.snap === false ? [] : snapToWalls(it, room());
+      if (isWallItem(it)) { attachToWall(it, room()); drag.walls = [it.wall]; } else drag.walls = S.snap === false ? [] : snapToWalls(it, room());
       drag.moved = true;
     }
     draw();
@@ -669,6 +728,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     } else if (tab === 'item') {
       const it = room()?.items.find(i => i.uid === sel);
       if (!it) { P.innerHTML = `<div class="empty">Tap a piece on the plan to edit it.<br>Drag to move. Grab any corner handle and spin to rotate.</div>`; return; }
+      if (isWallItem(it)) { wallPanel(P, it); return; }
       const tiers = tiersFor(it);
       P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
         <div class="row"><div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="5" max="1000" inputmode="numeric" value="${it.w}"></div>
@@ -739,12 +799,32 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (a.dataset.add === '__custom') { customSheet(); return; }
     addItem({ id: a.dataset.add, name: C[a.dataset.add].name, w: C[a.dataset.add].w, d: C[a.dataset.add].d });
   });
+  function wallPanel(P, it) {
+    const door = it.id === 'door', presets = door ? [70, 80, 90, 150] : [60, 90, 120, 180];
+    const wallName = { T: 'Top', R: 'Right', B: 'Bottom', L: 'Left' }[it.wall] || '';
+    P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
+      <div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="30" max="400" inputmode="numeric" value="${it.w}"></div>
+      <div class="chips">${presets.map(v => `<button class="chip ${it.w === v ? 'on' : ''}" data-w="${v}">${v === 150 && door ? '150 double' : v + ' cm'}</button>`).join('')}</div>
+      ${door ? `<div class="field"><span class="lbl">Hinge side</span><div class="seg"><button class="opt ${it.hinge !== 'R' ? 'on' : ''}" data-hinge="L"><b>Left</b><small>As seen from inside</small></button><button class="opt ${it.hinge === 'R' ? 'on' : ''}" data-hinge="R"><b>Right</b><small>As seen from inside</small></button></div></div>
+      <div class="field"><span class="lbl">Opens</span><div class="seg"><button class="opt ${it.swing !== 'out' ? 'on' : ''}" data-swing="in"><b>Into the room</b><small>Keep the swing clear</small></button><button class="opt ${it.swing === 'out' ? 'on' : ''}" data-swing="out"><b>Outward</b><small>No space needed inside</small></button></div></div>` : ''}
+      <p style="margin:0;color:var(--muted);font-size:13px">On the ${wallName.toLowerCase()} wall. Drag it along any wall, or drag a square end handle to resize.</p>
+      <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>`;
+    const upd = (re) => { attachToWall(it, room(), it.wall); save(); draw(); if (re) renderPane(); };
+    $('iname').oninput = e => { it.name = e.target.value || (door ? 'Door' : 'Window'); save(); draw(); };
+    $('iw').onchange = e => { it.w = Math.max(30, Math.min(400, Math.round(+e.target.value) || it.w)); if (door) it.d = it.w; upd(true); };
+    P.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { it.w = +b.dataset.w; if (door) it.d = it.w; upd(true); }));
+    P.querySelectorAll('[data-hinge]').forEach(b => (b.onclick = () => { it.hinge = b.dataset.hinge; upd(true); }));
+    P.querySelectorAll('[data-swing]').forEach(b => (b.onclick = () => { it.swing = b.dataset.swing; upd(true); }));
+    $('dup').onclick = () => { const c = { ...it, uid: S.uid++, x: it.x + it.w + 20, y: it.y + it.w + 20 }; attachToWall(c, room(), it.wall); room().items.push(c); sel = c.uid; save(); draw(); renderPane(); toast('Duplicated'); };
+    $('rm').onclick = () => { const r = room(); r.items = r.items.filter(i => i !== it); sel = null; save(); draw(); renderPane(); };
+  }
   function addItem(base) {
     const r = room();
     if (!r) { toast('Add a room first'); roomSheet(null); return; }
     const it = { uid: S.uid++, x: Math.round(r.w / 2 / 5) * 5, y: Math.round(r.l / 2 / 5) * 5, a: 0, tier: 'standard', later: false, ...base };
     // nudge so new items don't land exactly on top of each other
     let tries = 0; while (tries < 12 && r.items.some(o => o.x === it.x && o.y === it.y)) { it.x += 15; it.y += 15; tries++; }
+    if (isWallItem(it)) { if (it.id === 'door') { it.hinge = 'L'; it.swing = 'in'; } it.y = 0; attachToWall(it, r, 'T'); }
     r.items.push(it); sel = it.uid; save(); draw(); setTab('item');
     toast(`Added ${it.name}. Drag it into place`);
   }
@@ -775,6 +855,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cvs);
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  settleWallItems();
   renderRooms(); resize(); renderPane();
   if (S.example) { S.example = false; save(); setTimeout(() => toast('Example plan: edit it, or start fresh from the budget button'), 300); }
 })();
