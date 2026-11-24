@@ -284,6 +284,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .pw button { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0 12px; cursor: pointer; }
 .strength { display: flex; gap: 4px; } .strength i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .strength.s1 i:nth-child(-n+1) { background: var(--danger); } .strength.s2 i:nth-child(-n+2) { background: var(--warn); } .strength.s3 i:nth-child(-n+3) { background: var(--ok); } .strength.s4 i { background: var(--ok); }
+.onb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.onb-tags span { background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; }
 .onb-err { margin: 0; color: var(--danger); font-weight: 600; font-size: 13px; min-height: 18px; }
 .onb-link { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 4px 0; align-self: flex-start; }
 .onb-note { margin: 0; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
@@ -1896,10 +1898,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function onbHTML(k) {
     const cur = S.currency || '£';
     switch (k) {
-      case 'welcome': return `${ART.welcome}<h1>Move in with a <span>plan</span></h1><p class="lead">Roomwise keeps everything about moving house together in one place, and helps you plan every room of your new home before a single box is carried in.</p>`;
+      case 'welcome': return `${ART.welcome}<div class="onb-tags"><span>Moving</span><span>Redecorating</span><span>Budgeting</span></div><h1>Move in with a <span>plan</span></h1><p class="lead">Roomwise keeps everything about moving house together in one place, and helps you plan every room of your new home before a single box is carried in.</p>`;
       case 'account': {
         const up = onb.mode === 'signup';
-        return `<h1>${up ? 'Create your account' : 'Welcome back'}</h1>
+        return `<div class="onb-tags"><span>Moving</span><span>Redecorating</span><span>Budgeting</span></div>
+          <h1>${up ? 'Create your account' : 'Welcome back'}</h1>
+          <p class="lead" style="font-size:15px">Roomwise is your helper for moving house, redecorating and budgeting: plan your rooms, keep track of costs and keep everything about your move together.</p>
           <div class="seg2" role="tablist"><button class="${up ? 'on' : ''}" data-omode="signup" role="tab" aria-selected="${up}">Create account</button><button class="${up ? '' : 'on'}" data-omode="signin" role="tab" aria-selected="${!up}">Sign in</button></div>
           ${up ? `<div class="field"><label for="oName">Your name</label><input id="oName" data-o="name" autocomplete="name" value="${esc(onb.name)}" placeholder="Alex"></div>` : ''}
           <div class="field"><label for="oEmail">Email</label><input id="oEmail" data-o="email" type="email" inputmode="email" autocomplete="email" value="${esc(onb.email)}" placeholder="you@example.com"></div>
