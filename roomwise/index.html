@@ -40,7 +40,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .hbtn { display: flex; flex-direction: column; align-items: center; gap: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 2px 8px 3px; font-size: 16px; line-height: 1.1; cursor: pointer; min-width: 44px; }
 .hbtn span { font-size: 10px; font-weight: 600; color: var(--muted); }
 .hbtn:disabled { opacity: .4; cursor: default; }
-.budget-pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.budget-pill { display: none !important; }
+.budget-pill-x { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
 .budget-pill.over { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .budget-pill.under { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 
@@ -54,7 +55,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(60px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(76px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .status .schip { pointer-events: auto; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -108,7 +109,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .show-ui { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 13px; cursor: pointer; opacity: .85; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 3; }
 #app.bare .plan-wrap { margin-top: env(safe-area-inset-top, 0px); }
 @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
-.money { position: absolute; inset: 0; z-index: 7; background: var(--bg); display: flex; flex-direction: column; transform: translateY(0); transition: transform .34s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
+.money { position: absolute; inset: 0; z-index: 7;
+}
+#money { z-index: 8; }
+.money { background: var(--bg); display: flex; flex-direction: column; transform: translateY(0); transition: transform .34s cubic-bezier(.2,.8,.2,1); box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
 .money.off { transform: translateY(100%); }
 .money.dragging { transition: none; }
 .money-grab { display: flex; justify-content: center; padding: calc(8px + env(safe-area-inset-top, 0px)) 0 0; background: var(--surface); touch-action: none; cursor: grab; }
@@ -176,7 +180,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .home-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; text-align: left; }
 .hb-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-size: 18px; }
 .hb-name { font: 700 18px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.room-menu { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 4px; width: 36px; height: 30px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 18px; line-height: 1; cursor: pointer; z-index: 2; }
+.room-menu { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 4px; padding: 0 12px; height: 30px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; }
 .plan-tools, .snap-toggle { display: none !important; }
 #app.expanded .room-menu, #app.bare .room-menu { display: none; }
 #app.leaving .room-menu { opacity: 0; }
@@ -212,10 +216,41 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .hc-info .meter { height: 6px; }
 .hc-tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .hc-tag.over { color: var(--danger); }
+.hc { position: relative; }
+.hc-edit { position: absolute; top: 8px; right: 8px; }
+.hc-info { padding-right: 48px; }
+.rrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 8px 10px; }
+.rrow b { font-weight: 600; display: block; } .rrow small { color: var(--muted); }
 .hc-ed { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
 .hc-ed input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; font-weight: 600; }
 .hc.new { grid-template-columns: 1fr; justify-items: center; border-style: dashed; color: var(--accent); font-weight: 700; padding: 16px; }
 @media (prefers-reduced-motion: reduce) { .home { transition: none; } }
+.mb-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.mb-card h3 { margin: 0; font: 700 16px var(--display); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mb-card h3 small { font: 600 13px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mline { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; }
+.mline > span { font-size: 14px; font-weight: 500; min-width: 0; }
+.mline > span small { display: block; color: var(--muted); font-size: 12px; }
+.mline .cur { display: flex; align-items: center; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 0 8px; }
+.mline .cur i { font-style: normal; color: var(--muted); font-weight: 600; }
+.mline .cur input { border: 0; background: transparent; width: 100%; min-width: 0; padding: 8px 4px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mline .cur input:focus { outline: none; }
+.mline .cur:focus-within { border-color: var(--accent); }
+.mline .auto { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding-right: 8px; }
+.mline.custom > span input { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px; width: 100%; box-sizing: border-box; font-weight: 500; }
+.mline.custom { grid-template-columns: minmax(0, 1fr) 110px 30px; }
+.mline .del { border: 0; background: none; color: var(--danger); font-size: 16px; cursor: pointer; }
+.mb-add { align-self: flex-start; border: 1px dashed var(--line); background: none; color: var(--accent); border-radius: 10px; padding: 7px 10px; font-weight: 600; cursor: pointer; }
+.mb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mb-two .field input { text-align: right; }
+.mb-sum { display: flex; justify-content: space-between; font-weight: 700; padding-top: 6px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.mb-link { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0; font-size: 13px; text-align: left; }
+.home-budget { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 14px; cursor: pointer; text-align: left; width: 100%; box-sizing: border-box; }
+.home-budget .row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.home-budget b { font: 700 22px var(--display); font-variant-numeric: tabular-nums; }
+.home-budget small { color: var(--muted); font-weight: 600; }
+.home-budget .k { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.home-budget.over .k { color: var(--danger); }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
@@ -313,10 +348,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
-    <button class="room-menu" id="roomMenu" aria-label="Room options">⋯</button>
+    <button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
-    <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
+    <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <div class="toast" id="toast"></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
   </div>
@@ -336,6 +371,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <section class="home" id="home" aria-label="Home" hidden>
     <div class="home-head"><div><small>Room<span>wise</span></small><h1>Your homes</h1></div><button class="btn sm" id="homeEdit">Edit</button></div>
     <div class="home-body" id="homeBody"></div>
+  </section>
+  <section class="money" id="mbudget" aria-label="Budget" hidden>
+    <div class="money-grab" id="mbGrab" role="button" tabindex="0" aria-label="Close Budget"><span></span></div>
+    <div class="money-bar"><button class="btn sm" id="mbBack">‹ Home</button><b>Budget</b><button class="btn sm" id="mbMoney">Furniture ›</button></div>
+    <div class="money-body" id="mbBody"></div>
   </section>
   <section class="money" id="money" aria-label="Money" hidden>
     <div class="money-grab" id="moneyGrab" role="button" tabindex="0" aria-label="Swipe down to close Money"><span></span></div>
@@ -433,7 +473,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   // every house is stored on its own; an index lists them, which is open, and the home-screen shortcuts
   const IDX_KEY = 'roomwise.homes', hKey = id => 'roomwise.house.' + id;
-  const DEFAULT_SC = ['continue', 'house', 'money', 'addRoom', 'list', 'newHouse'];
+  const DEFAULT_SC = ['continue', 'house', 'allBudget', 'money', 'addRoom', 'list', 'newHouse'];
   const memHouses = {};
   const writeIdx = () => { try { localStorage.setItem(IDX_KEY, JSON.stringify(IDX)); } catch (e) {} };
   function writeHouse(id, data) { memHouses[id] = data; try { localStorage.setItem(hKey(id), JSON.stringify(data)); } catch (e) {} }
@@ -451,6 +491,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     writeHouse(id, old && Array.isArray(old.rooms) ? old : example()); writeIdx();
   }
   if (!Array.isArray(IDX.shortcuts)) IDX.shortcuts = DEFAULT_SC.slice();
+  if (!IDX.mbAdded) { IDX.mbAdded = true; if (!IDX.shortcuts.includes('allBudget')) IDX.shortcuts.splice(2, 0, 'allBudget'); }
   if (!IDX.list.some(h => h.id === IDX.active)) IDX.active = IDX.list[0].id;
   let S = readHouse(IDX.active) || example();
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -766,6 +807,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     readTheme();
     if (S.view === 'house' && S.rooms.length) return drawHouse();
     const r = room();
+    const houseEmpty = S.view === 'house';
+    $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
+    $('noRoomsText').textContent = houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomMenu').hidden = !r;
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
@@ -1029,7 +1073,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function renderRooms() {
     if (room()) syncDesignBtn();
     const house = S.view === 'house';
-    $('rooms').innerHTML = (S.rooms.length > 1 ? `<button class="room-tab house ${house ? 'on' : ''}" data-house="1">⌂ Whole house</button>` : '') + S.rooms.map(r => `<button class="room-tab ${!house && r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
+    $('rooms').innerHTML = (S.rooms.length ? `<button class="room-tab house ${house ? 'on' : ''}" data-house="1">⌂ Whole house</button>` : '') + S.rooms.map(r => `<button class="room-tab ${!house && r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
   }
   $('rooms').addEventListener('click', e => {
     if (e.target.id === 'addRoom') { roomSheet(null); return; }
@@ -1051,7 +1095,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="field"><label for="rb">Room budget (${S.currency}, optional)</label><input id="rb" type="number" min="0" step="50" inputmode="numeric" placeholder="No room budget" value="${r && r.budget > 0 ? r.budget : ''}"></div>
       <p>Measure wall to wall. Furniture keeps its place if you resize.</p>
       <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">${isNew ? 'Add room' : 'Save'}</button></div>
-      ${isNew ? '' : `<div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del">Delete room</button></div>`}`);
+      ${isNew ? '' : `<div class="menu-list">
+        <button class="mi" id="rDesigns"><b>Designs</b><small>${esc((activeDesign(r) || { name: 'Design 1' }).name)} open · ${(r.designs || []).length || 1} saved</small></button>
+        <button class="mi" id="rMoney"><b>Room money</b><small>${money(roomSpent(r))}${r.budget > 0 ? ' of ' + money(r.budget) : ' spent'}</small></button>
+        <label class="switch"><span><b>Snap to walls</b><small>Furniture lines up against walls as you drag</small></span><input type="checkbox" id="rSnap" ${S.snap !== false ? 'checked' : ''}></label></div>
+      <div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del">Delete room</button></div>`}`);
+    if (!isNew) {
+      $('rDesigns').onclick = () => { if (S.cur !== r.id) { S.cur = r.id; refreshAll(); } designsSheet(); };
+      $('rMoney').onclick = () => roomSpendSheet(r);
+      $('rSnap').onchange = e => { S.snap = e.target.checked; save(); syncSnap(); };
+    }
     $('cancel').onclick = closeSheet;
     $('ok').onclick = () => {
       const w = Math.round(Math.min(2000, Math.max(100, parseFloat($('rw').value) * 100)) || 350);
@@ -1079,6 +1132,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // ---------------- budget pill ----------------
   function renderBudget() {
     if (!$('money').hidden) renderMoney();
+    if (!$('mbudget').hidden) renderMoveBudget();
     if (!$('home').hidden) renderHome();
     if (S.rooms.some(r => r.budget > 0)) renderRooms();
     const sp = spent(), over = sp > S.budget;
@@ -1475,19 +1529,105 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('mSnap').onchange = e => { S.snap = e.target.checked; save(); syncSnap(); };
     $('mClose').onclick = closeSheet;
   }
-  $('roomMenu').addEventListener('click', roomMenu);
+  $('roomMenu').addEventListener('click', () => { if (room()) roomSheet(room()); });
   $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
+
+  // ---------------- Budget & costs: the whole move, kept off the planning screens ----------------
+  const MOVE_SECTIONS = [
+    { key: 'buy', name: 'Buying the home', c: 'var(--s2)', lines: [['stamp', 'Stamp duty', 'Or your local transfer tax'], ['legal', 'Solicitor or conveyancer'], ['survey', 'Survey'], ['mfees', 'Mortgage fees', 'Arrangement and broker fees']] },
+    { key: 'move', name: 'Moving day', c: 'var(--s3)', lines: [['removals', 'Removal company or van'], ['packing', 'Boxes and packing'], ['storage', 'Storage'], ['cleaning', 'Cleaning']] },
+    { key: 'setup', name: 'Setting up', c: 'var(--s4)', lines: [['furniture', 'Furniture from your plan', null, true], ['decor', 'Decorating'], ['repairs', 'Repairs and fixes'], ['insurance', 'Home insurance', 'First payment']] },
+  ];
+  const MONTHLY = [['bills', 'Energy, water and internet'], ['ctax', 'Council tax'], ['minsure', 'Insurance and other']];
+  const mv = () => (S.move = S.move || { lines: {}, custom: [], monthly: {} });
+  const num = v => (Number.isFinite(+v) && +v > 0 ? +v : 0);
+  function moveTotals() {
+    const m = S.move || { lines: {}, custom: [], monthly: {} };
+    const price = num(m.price), deposit = num(m.deposit), loan = Math.max(0, price - deposit);
+    const bySec = {};
+    for (const sec of MOVE_SECTIONS) bySec[sec.key] = sec.lines.reduce((a, [k, , , auto]) => a + (auto ? spent() : num((m.lines || {})[k])), 0) + (m.custom || []).filter(c => c.sec === sec.key).reduce((a, c) => a + num(c.amount), 0);
+    const cash = deposit + Object.values(bySec).reduce((a, b) => a + b, 0);
+    const r = num(m.rate) / 1200, n = num(m.term) * 12;
+    const mortgage = loan && n ? (r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;
+    const monthly = mortgage + MONTHLY.reduce((a, [k]) => a + num((m.monthly || {})[k]), 0);
+    return { have: num(m.have), price, deposit, loan, bySec, cash, mortgage, monthly };
+  }
+  function openBudget() {
+    const el = $('mbudget'); el.hidden = false; el.classList.add('off'); renderMoveBudget(); $('mbBody').scrollTop = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('off')));
+  }
+  function closeBudget() { const el = $('mbudget'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); if (homeOpen()) renderHome(); }
+  $('mbBack').addEventListener('click', closeBudget);
+  $('mbGrab').addEventListener('click', closeBudget);
+  $('mbMoney').addEventListener('click', () => openMoney());
+  const cell = (id, val, label) => `<span class="cur"><i>${esc(S.currency)}</i><input inputmode="decimal" type="number" min="0" step="any" data-mb="${id}" value="${num(val) || ''}" placeholder="0" aria-label="${esc(label)}"></span>`;
+  function renderMoveBudget() {
+    if ($('mbudget').hidden) return;
+    const m = mv(), t = moveTotals(), B = $('mbBody'), keep = B.scrollTop;
+    const short = t.have && t.cash > t.have;
+    const parts = [{ name: 'Deposit', c: 'var(--s1)', v: t.deposit }, ...MOVE_SECTIONS.map(sc => ({ name: sc.name, c: sc.c, v: t.bySec[sc.key] }))];
+    const tot = parts.reduce((a, x) => a + x.v, 0);
+    let h = `<div class="m-hero"><span class="k">Cash you need for the move</span>
+      <div class="v">${money(t.cash)}${t.have ? ` <small>of ${money(t.have)}</small>` : ''}</div>
+      ${t.have ? `<div class="meter ${short ? 'over' : ''}"><span style="width:${Math.min(100, t.cash / t.have * 100)}%"></span></div>
+      <span class="m-state ${short ? 'over' : 'ok'}"><i>${short ? '!' : '✓'}</i>${short ? `${money(t.cash - t.have)} short` : `${money(t.have - t.cash)} spare`}</span>` : '<span class="m-state">Add the money you have below to see if it covers everything</span>'}
+      ${tot ? `<div class="stack" role="img" aria-label="${parts.map(x => `${x.name} ${money(x.v)}`).join(', ')}">${parts.filter(x => x.v).map(x => `<span style="flex:${x.v};background:${x.c}" data-tip="${x.name}: ${money(x.v)}"></span>`).join('')}</div>
+      <div class="legend">${parts.map(x => `<div><i style="background:${x.c}"></i><b>${x.name}</b><em>${money(x.v)}</em></div>`).join('')}</div>` : ''}</div>
+    <div class="mb-card"><h3>Your money</h3>
+      <div class="mline"><span>Money you have for the move<small>Savings and anything else you can put in</small></span>${cell('have', m.have, 'Money you have')}</div>
+    </div>
+    <div class="mb-card"><h3>The house</h3>
+      <div class="mline"><span>House price</span>${cell('price', m.price, 'House price')}</div>
+      <div class="mline"><span>Deposit<small>${t.price && t.deposit ? `${(t.deposit / t.price * 100).toFixed(1)}% of the price` : 'What you pay up front'}</small></span>${cell('deposit', m.deposit, 'Deposit')}</div>
+      <div class="mline"><span>Mortgage<small>Price minus deposit</small></span><span class="auto">${money(t.loan)}</span></div>
+      <div class="mb-two"><div class="field"><label for="mbRate">Interest rate (%)</label><input id="mbRate" type="number" step="0.01" min="0" inputmode="decimal" data-mb="rate" value="${num(m.rate) || ''}" placeholder="4.5"></div>
+        <div class="field"><label for="mbTerm">Term (years)</label><input id="mbTerm" type="number" step="1" min="1" inputmode="numeric" data-mb="term" value="${num(m.term) || ''}" placeholder="25"></div></div>
+      ${t.mortgage ? `<div class="mb-sum"><span>Mortgage each month, about</span><span>${money(t.mortgage)}</span></div>` : ''}
+    </div>`;
+    for (const sc of MOVE_SECTIONS) {
+      h += `<div class="mb-card"><h3>${sc.name}<small>${money(t.bySec[sc.key])}</small></h3>` + sc.lines.map(([k, label, note, auto]) => auto
+        ? `<div class="mline"><span>${label}<small>From your room plans · <button class="mb-link" data-mbgo="money">See furniture money ›</button></small></span><span class="auto">${money(spent())}</span></div>`
+        : `<div class="mline"><span>${label}${note ? `<small>${note}</small>` : ''}</span>${cell('l:' + k, (m.lines || {})[k], label)}</div>`).join('')
+        + (m.custom || []).filter(c => c.sec === sc.key).map(c => `<div class="mline custom"><span><input value="${esc(c.name)}" data-mbname="${c.id}" maxlength="40" aria-label="Cost name"></span>${cell('c:' + c.id, c.amount, c.name)}<button class="del" data-mbdel="${c.id}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join('')
+        + `<button class="mb-add" data-mbadd="${sc.key}">+ Add a cost</button></div>`;
+    }
+    h += `<div class="mb-card"><h3>Every month<small>${money(t.monthly)}</small></h3>
+      <div class="mline"><span>Mortgage<small>${t.mortgage ? 'From the house details above' : 'Add a price, deposit, rate and term'}</small></span><span class="auto">${money(t.mortgage)}</span></div>
+      ${MONTHLY.map(([k, label]) => `<div class="mline"><span>${label}</span>${cell('m:' + k, (m.monthly || {})[k], label)}</div>`).join('')}
+      <div class="mb-sum"><span>Total each month</span><span>${money(t.monthly)}</span></div></div>
+    <p class="hint-sm">Figures are your own estimates. Check costs like stamp duty and mortgage payments with your solicitor or lender.</p>`;
+    B.innerHTML = h; B.scrollTop = keep;
+  }
+  $('mbBody').addEventListener('change', e => {
+    const t = e.target, m = mv();
+    if (t.dataset.mbname) { const c = m.custom.find(x => x.id === t.dataset.mbname); if (c) c.name = t.value.trim() || c.name; save(); return; }
+    const id = t.dataset.mb; if (!id) return;
+    const v = Math.max(0, parseFloat(t.value) || 0);
+    if (id.startsWith('l:')) (m.lines = m.lines || {})[id.slice(2)] = v;
+    else if (id.startsWith('m:')) (m.monthly = m.monthly || {})[id.slice(2)] = v;
+    else if (id.startsWith('c:')) { const c = m.custom.find(x => x.id === id.slice(2)); if (c) c.amount = v; }
+    else m[id] = v;
+    save(); renderMoveBudget();
+  });
+  $('mbBody').addEventListener('click', e => {
+    const m = mv(), t = e.target;
+    const ad = t.closest('[data-mbadd]'); if (ad) { m.custom = m.custom || []; const id = newId('c'); m.custom.push({ id, sec: ad.dataset.mbadd, name: 'Other cost', amount: 0 }); save(); renderMoveBudget(); const inp = document.querySelector(`[data-mbname="${id}"]`); if (inp) { inp.focus(); inp.select(); } return; }
+    const dl = t.closest('[data-mbdel]'); if (dl) { m.custom = m.custom.filter(x => x.id !== dl.dataset.mbdel); save(); renderMoveBudget(); return; }
+    if (t.closest('[data-mbgo]')) openMoney();
+  });
+  $('mbudget').addEventListener('pointermove', e => { const el = e.target.closest('[data-tip]'); if (el && e.pointerType === 'mouse') showTip(el, e.clientX, e.clientY); else if (e.pointerType === 'mouse') hideTip(); });
 
   // ---------------- home screen: houses + shortcuts ----------------
   const SHORTCUTS = {
     continue: { ico: '▶', label: 'Carry on planning', run: () => closeHome() },
-    house: { ico: '⌂', label: 'Whole house plan', run: () => { closeHome(); if (S.rooms.length > 1) { S.view = 'house'; packHouse(); save(); } else toast('Add a second room to see the whole house'); refreshAll(); } },
-    money: { ico: () => S.currency, label: 'Money', run: () => openMoney() },
+    house: { ico: '⌂', label: 'Whole house plan', run: () => { closeHome(); S.view = 'house'; if (S.rooms.length) packHouse(); save(); refreshAll(); } },
+    allBudget: { ico: '▣', label: 'Budget & costs', run: () => openBudget() },
+    money: { ico: () => S.currency, label: 'Furniture money', run: () => openMoney() },
     addRoom: { ico: '+', label: 'Add a room', run: () => { closeHome(); roomSheet(null); } },
     add: { ico: '▦', label: 'Add furniture', run: () => { closeHome(); S.view = 'room'; setUI('normal'); setTab('add'); refreshAll(); } },
     list: { ico: '☰', label: 'Shopping list', run: () => { closeHome(); setUI('normal'); setTab('list'); } },
     savings: { ico: '↓', label: 'Ways to save', run: () => { closeHome(); setUI('normal'); setTab('budget'); } },
-    budget: { ico: '◎', label: 'Set my budget', run: () => budgetSheet() },
+    budget: { ico: '◎', label: 'Furniture budget', run: () => budgetSheet() },
     designs: { ico: '◧', label: 'Room designs', run: () => { closeHome(); S.view = 'room'; refreshAll(); if (room()) designsSheet(); } },
     newHouse: { ico: '✚', label: 'New house', run: () => newHouse() },
   };
@@ -1521,10 +1661,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   function renderHome() {
     syncHouseName();
-    $('homeEdit').textContent = homeEditing ? 'Done' : 'Edit';
+    $('homeEdit').textContent = homeEditing ? 'Done' : 'Edit shortcuts';
     const ed = homeEditing;
     const sc = IDX.shortcuts.filter(k => SHORTCUTS[k]);
-    let h = `<div class="home-sec"><h2>Shortcuts${ed ? '<small>Arrange or remove</small>' : ''}</h2><div class="shorts">` + sc.map((k, i) => {
+    const mb = moveTotals();
+    let h = `<button class="home-budget ${mb.have && mb.cash > mb.have ? 'over' : ''}" id="homeBudget"><span class="k">Budget for ${esc((IDX.list.find(x => x.id === IDX.active) || {}).name || 'this move')}</span>
+      ${mb.have ? `<span class="row1"><b>${money(mb.cash)}</b><small>needed of ${money(mb.have)}</small></span><div class="meter ${mb.cash > mb.have ? 'over' : ''}"><span style="width:${Math.min(100, mb.cash / mb.have * 100)}%"></span></div>
+      <small>${mb.cash > mb.have ? `${money(mb.cash - mb.have)} short` : `${money(mb.have - mb.cash)} spare`}${mb.monthly ? ` · about ${money(mb.monthly)} a month` : ''}</small>`
+        : `<span class="row1"><b>Plan your money</b><small>›</small></span><small>House price, deposit, moving costs, furniture and monthly bills in one place.</small>`}</button>`;
+    h += `<div class="home-sec"><h2>Shortcuts${ed ? '<small>Arrange or remove</small>' : ''}</h2><div class="shorts">` + sc.map((k, i) => {
       const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico;
       return `<div class="sc" ${ed ? '' : `role="button" tabindex="0" data-sc="${k}"`}><i>${esc(ico)}</i><b>${d.label}</b>${ed ? `<span class="sc-ed"><button data-scmove="${i}:-1" aria-label="Move ${d.label} left" ${i === 0 ? 'disabled' : ''}>‹</button><button data-scmove="${i}:1" aria-label="Move ${d.label} right" ${i === sc.length - 1 ? 'disabled' : ''}>›</button><button class="x" data-scdel="${k}" aria-label="Remove ${d.label}">✕</button></span>` : ''}</div>`;
     }).join('');
@@ -1537,12 +1682,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const sp = (d.rooms || []).reduce((a, r) => a + (r.items || []).reduce((b, it) => b + costOf(it), 0), 0);
       const cur = d.currency || '£', m = n => cur + Math.round(n).toLocaleString('en-GB'), over = d.budget > 0 && sp > d.budget;
       const img = houseThumb(d);
-      return `<div class="hc ${e.id === IDX.active ? 'on' : ''}" ${ed ? '' : `role="button" tabindex="0" data-open="${e.id}"`}>
+      return `<div class="hc ${e.id === IDX.active ? 'on' : ''}" role="button" tabindex="0" data-open="${e.id}">
         ${img ? `<img src="${img}" alt="">` : `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}
         <div class="hc-info"><span class="hc-tag ${over ? 'over' : ''}">${e.id === IDX.active ? 'Open now' : 'Saved'}${over ? ' · Over budget' : ''}</span><b>${esc(e.name)}</b>
           <small>${(d.rooms || []).length} room${(d.rooms || []).length === 1 ? '' : 's'} · ${m(sp)} of ${m(d.budget || 0)}</small>
           <div class="meter ${over ? 'over' : ''}"><span style="width:${d.budget ? Math.min(100, sp / d.budget * 100) : 0}%"></span></div></div>
-        ${ed ? `<div class="hc-ed"><input value="${esc(e.name)}" data-rename="${e.id}" maxlength="40" aria-label="House name"><button class="btn sm" data-copy="${e.id}">Copy</button><button class="btn sm danger" data-del="${e.id}">Delete</button></div>` : ''}
+        <button class="btn sm hc-edit" data-hedit="${e.id}" aria-label="Edit ${esc(e.name)}">Edit</button>
       </div>`;
     }).join('') + `<button class="hc new" id="newHouseCard">+ New house</button></div></div>`;
     $('homeBody').innerHTML = h;
@@ -1550,6 +1695,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('homeBody').addEventListener('click', e => {
     const t = e.target;
     const scb = t.closest('[data-sc]'); if (scb) { SHORTCUTS[scb.dataset.sc].run(); return; }
+    const he = t.closest('[data-hedit]'); if (he) { houseSheet(he.dataset.hedit); return; }
     const op = t.closest('[data-open]'); if (op) { if (op.dataset.open !== IDX.active) switchHouse(op.dataset.open); closeHome(); return; }
     if (t.closest('#newHouseCard')) { newHouse(); return; }
     const mv = t.closest('[data-scmove]'); if (mv) { const [i, d] = mv.dataset.scmove.split(':').map(Number), a = IDX.shortcuts, j = i + d; if (j >= 0 && j < a.length) { [a[i], a[j]] = [a[j], a[i]]; writeIdx(); renderHome(); } return; }
@@ -1560,21 +1706,65 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const id = 'h' + Date.now().toString(36), name = IDX.list.find(x => x.id === cp.dataset.copy).name + ' copy';
       writeHouse(id, clone(src)); IDX.list.push({ id, name, updated: Date.now() }); writeIdx(); renderHome(); toast(`Copied as ${name}`); return;
     }
-    const del = t.closest('[data-del]'); if (del) {
-      if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Tap again'; return; }
-      const id = del.dataset.del;
-      IDX.list = IDX.list.filter(x => x.id !== id); delete memHouses[id]; try { localStorage.removeItem(hKey(id)); } catch (err) {}
-      if (!IDX.list.length) { newHouse(true); }
-      else if (id === IDX.active) { IDX.active = IDX.list[0].id; S = readHouse(IDX.active) || { currency: '£', budget: 5000, rooms: [], cur: null, uid: 1 }; normalizeHouse(); }
-      writeIdx(); renderHome(); return;
-    }
   });
+  function deleteHouse(id) {
+    IDX.list = IDX.list.filter(x => x.id !== id); delete memHouses[id]; try { localStorage.removeItem(hKey(id)); } catch (err) {}
+    if (!IDX.list.length) newHouse(true);
+    else if (id === IDX.active) { IDX.active = IDX.list[0].id; S = readHouse(IDX.active) || { currency: '£', budget: 5000, rooms: [], cur: null, uid: 1 }; normalizeHouse(); }
+    writeIdx(); renderHome();
+  }
+  // one place to change a house: its name, money, rooms, or delete it
+  function houseSheet(id) {
+    const active = id === IDX.active, d = active ? S : readHouse(id), e = IDX.list.find(x => x.id === id);
+    if (!d || !e) return;
+    const m = d.move || {}, c = d.currency || '£', v = x => (Number(x) > 0 ? Number(x) : '');
+    openSheet(`<h2>Edit house</h2>
+      <div class="field"><label for="hName">House name</label><input id="hName" value="${esc(e.name)}" maxlength="40"></div>
+      <div class="field"><label for="hHave">Money you have for the move (${esc(c)})</label><input id="hHave" type="number" min="0" step="any" inputmode="decimal" value="${v(m.have)}" placeholder="0"></div>
+      <div class="row"><div class="field"><label for="hPrice">House price (${esc(c)})</label><input id="hPrice" type="number" min="0" step="any" inputmode="decimal" value="${v(m.price)}" placeholder="0"></div>
+        <div class="field"><label for="hDep">Deposit (${esc(c)})</label><input id="hDep" type="number" min="0" step="any" inputmode="decimal" value="${v(m.deposit)}" placeholder="0"></div></div>
+      <div class="field"><label for="hFurn">Furniture budget (${esc(c)})</label><input id="hFurn" type="number" min="0" step="50" inputmode="numeric" value="${v(d.budget)}"></div>
+      <span class="lbl">Rooms</span>
+      <div class="menu-list">${(d.rooms || []).map(r => `<div class="rrow"><span><b>${esc(r.name)}</b><small>${(r.w / 100).toFixed(2)} × ${(r.l / 100).toFixed(2)} m</small></span><button class="btn sm" data-hre="${r.id}">Edit</button><button class="btn sm danger" data-hrd="${r.id}">Delete</button></div>`).join('') || '<p style="margin:0">No rooms yet.</p>'}</div>
+      <button class="mb-add" id="hAddRoom">+ Add a room</button>
+      <div class="row"><button class="btn" id="hCancel">Cancel</button><button class="btn primary" id="hSave">Save</button></div>
+      <div class="row"><button class="btn" id="hCopy">Copy house</button><button class="btn danger" id="hDel">Delete house</button></div>`);
+    const apply = () => {
+      const num2 = x => Math.max(0, parseFloat($(x).value) || 0);
+      e.name = $('hName').value.trim() || e.name;
+      d.move = Object.assign({ lines: {}, custom: [], monthly: {} }, d.move, { have: num2('hHave'), price: num2('hPrice'), deposit: num2('hDep') });
+      d.budget = num2('hFurn') || d.budget;
+      writeIdx();
+      if (active) { save(); syncHouseName(); refreshAll(); } else writeHouse(id, d);
+    };
+    const goRoom = rid => { apply(); if (!active) switchHouse(id); if (rid) { S.cur = rid; S.view = 'room'; } closeSheet(); closeHome(); refreshAll(); };
+    $('hCancel').onclick = closeSheet;
+    $('hSave').onclick = () => { apply(); closeSheet(); renderHome(); toast('House saved'); };
+    $('sheet').querySelectorAll('[data-hre]').forEach(b => (b.onclick = () => { const rid = b.dataset.hre; goRoom(rid); setTimeout(() => roomSheet(room()), 60); }));
+    $('sheet').querySelectorAll('[data-hrd]').forEach(b => (b.onclick = () => {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Sure?'; return; }
+      apply();
+      d.rooms = d.rooms.filter(r => r.id !== b.dataset.hrd);
+      if (active) { if (!S.rooms.some(r => r.id === S.cur)) S.cur = (S.rooms[0] || {}).id || null; sel = null; save(); refreshAll(); } else writeHouse(id, d);
+      renderHome(); houseSheet(id);
+    }));
+    $('hAddRoom').onclick = () => { goRoom(null); setTimeout(() => roomSheet(null), 60); };
+    $('hCopy').onclick = () => {
+      apply(); const nid = 'h' + Date.now().toString(36), name = e.name + ' copy';
+      writeHouse(nid, clone(d)); IDX.list.push({ id: nid, name, updated: Date.now() }); writeIdx(); closeSheet(); renderHome(); toast(`Copied as ${name}`);
+    };
+    $('hDel').onclick = () => {
+      const b = $('hDel'); if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to delete the house'; return; }
+      closeSheet(); deleteHouse(id); toast(`Deleted ${e.name}`);
+    };
+  }
   $('homeBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sc], [data-open]')) { e.preventDefault(); e.target.click(); } });
   $('homeBody').addEventListener('change', e => {
     const rn = e.target.closest('[data-rename]'); if (!rn) return;
     const entry = IDX.list.find(x => x.id === rn.dataset.rename); if (entry) { entry.name = rn.value.trim() || entry.name; writeIdx(); syncHouseName(); }
   });
   $('homeEdit').addEventListener('click', () => { homeEditing = !homeEditing; renderHome(); });
+  $('homeBody').addEventListener('click', e => { if (e.target.closest('#homeBudget')) openBudget(); });
   $('homeBtn').addEventListener('click', () => openHome());
   function normalizeHouse() {
     S.rooms.forEach(ensureDesigns); settleWallItems();
@@ -1583,14 +1773,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     syncHist(); syncHouseName(); refreshAll();
   }
   function switchHouse(id) { save(); const d = readHouse(id); if (!d) return; IDX.active = id; writeIdx(); S = d; normalizeHouse(); }
-  function newHouse(quiet) {
+  function newHouse(quiet, opts = {}) {
+    if (!quiet) return newHouseSheet();
     if (IDX.list.length) save();
-    let n = 1, name = 'New house'; while (IDX.list.some(h => h.name === name)) name = `New house ${++n}`;
+    let name = opts.name;
+    if (!name) { let n = 1; name = 'New house'; while (IDX.list.some(h => h.name === name)) name = `New house ${++n}`; }
     const id = 'h' + Date.now().toString(36);
     IDX.list.push({ id, name, updated: Date.now() }); IDX.active = id;
-    S = { currency: S ? S.currency : '£', budget: 5000, rooms: [], cur: null, uid: 1 }; writeCur(); normalizeHouse();
-    if (quiet) return;
-    closeHome(); roomSheet(null); toast(`${name} made. Add its first room`);
+    S = { currency: S ? S.currency : '£', budget: opts.furniture || 5000, rooms: [], cur: null, uid: 1, move: { have: opts.have || 0, price: opts.price || 0, deposit: opts.deposit || 0, lines: {}, custom: [], monthly: {} } };
+    writeCur(); normalizeHouse();
+  }
+  function newHouseSheet() {
+    let n = 1, def = 'New house'; while (IDX.list.some(h => h.name === def)) def = `New house ${++n}`;
+    const c = S ? S.currency : '£';
+    openSheet(`<h2>Add a new house</h2>
+      <p>Give it a name and the main money details. You can change all of this later in Budget &amp; costs.</p>
+      <div class="field"><label for="nhName">House name</label><input id="nhName" value="${esc(def)}" maxlength="40" placeholder="e.g. 12 Maple Street"></div>
+      <div class="field"><label for="nhHave">Money you have for the move (${esc(c)})</label><input id="nhHave" type="number" min="0" step="any" inputmode="decimal" placeholder="Savings you can put in"></div>
+      <div class="row"><div class="field"><label for="nhPrice">House price (${esc(c)})</label><input id="nhPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="nhDep">Deposit (${esc(c)})</label><input id="nhDep" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div></div>
+      <div class="field"><label for="nhFurn">Furniture budget (${esc(c)})</label><input id="nhFurn" type="number" min="0" step="50" inputmode="numeric" value="5000"></div>
+      <div class="row"><button class="btn" id="nhCancel">Cancel</button><button class="btn primary" id="nhOk">Add house</button></div>`);
+    $('nhCancel').onclick = closeSheet;
+    $('nhOk').onclick = () => {
+      const v = id => Math.max(0, parseFloat($(id).value) || 0);
+      const name = $('nhName').value.trim() || def;
+      newHouse(true, { name, have: v('nhHave'), price: v('nhPrice'), deposit: v('nhDep'), furniture: v('nhFurn') || 5000 });
+      closeSheet(); closeHome();
+      setTimeout(() => { roomSheet(null); toast(`${name} added. Now add its first room`); }, 80);
+    };
   }
 
   // ---- tools drawer: normal → tucked → bare (just the room). Swipe down to hide, up to show ----
@@ -1641,7 +1852,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
