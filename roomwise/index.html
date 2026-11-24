@@ -1279,7 +1279,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function renderStatus(pr) {
     let h = '';
     const rm = room();
-    if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget && !S.hideWarn ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
+    if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget && !S.hideWarn ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} to spend ›</button>`; }
     const nWarn = (pr.clashes || 0) + (pr.doorsBlocked || 0) + (pr.out || 0);
     if (S.hideWarn) { if (nWarn) h += `<button class="schip" id="warnToggle" aria-pressed="true">${nWarn} warning${nWarn > 1 ? 's' : ''} hidden · Show</button>`; }
     else {
