@@ -378,6 +378,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .m-jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; flex: none; }
 .cat-search input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px 10px 34px; font: inherit; background-image: radial-gradient(circle at 15px 50%, transparent 5px, var(--muted) 5.5px, var(--muted) 7px, transparent 7.5px); }
 .cat-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.prob { border: 1px solid var(--danger); border-radius: 14px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.prob b { font-weight: 700; } .prob p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.prob-fixes { display: flex; flex-wrap: wrap; gap: 6px; }
+.why-red { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-size: 13.5px; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -1250,9 +1254,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     let h = '';
     const rm = room();
     if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
-    if (pr.clashes) h += `<span class="bad">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''}</span>`;
-    if (pr.doorsBlocked) h += `<span class="bad">Door swing blocked</span>`;
-    if (pr.out) h += `<span class="bad">${pr.out} outside the room</span>`;
+    if (pr.clashes) h += `<button class="schip bad" data-prob="overlap">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''} ›</button>`;
+    if (pr.doorsBlocked) h += `<button class="schip bad" data-prob="door">Door swing blocked ›</button>`;
+    if (pr.out) h += `<button class="schip bad" data-prob="outside">${pr.out} outside the room ›</button>`;
     $('status').innerHTML = h;
   }
 
@@ -1768,7 +1772,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       if (!it) { P.innerHTML = `<div class="empty">Drag any piece to move it, or tap it to edit it.<br>Move the plan with two fingers. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
       if (isWallItem(it)) { wallPanel(P, it); return; }
       const tiers = tiersFor(it);
-      P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
+      P.innerHTML = `${probCallout(it)}<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
         <div class="row"><div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="5" max="1000" inputmode="numeric" value="${it.w}"></div>
         <div class="field"><label for="id">Depth (cm)</label><input id="id" type="number" min="5" max="1000" inputmode="numeric" value="${it.d}"></div></div>
         <p style="margin:-4px 0 0;color:var(--muted);font-size:12.5px">Or drag the bars on its sides on the plan. Check the real size before you buy.</p>
@@ -1840,6 +1844,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return `<div class="grid">${list.map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small>${q ? `<small>${c.group}</small>` : ''}${uiMode === 'expanded' ? `<small>${(c.w / 100).toFixed(2)} × ${(c.d / 100).toFixed(2)} m · ${ftIn(c.w)} × ${ftIn(c.d)}</small>${c.prices ? `<small>Used ${money(Math.round(c.prices[1] * 0.45 / 5) * 5)} · New ${money(c.prices[1])}</small>` : ''}` : ''}</button>`).join('')}
       <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
   }
+  $('pane').addEventListener('click', e => { if (e.target.closest('[data-whyred]')) { problemsSheet(+e.target.closest('[data-whyred]').dataset.whyred); return; } }, true);
   $('pane').addEventListener('click', e => {
     const g = e.target.closest('[data-g]'); if (g) { group = g.dataset.g; renderPane(); return; }
     const a = e.target.closest('[data-add]'); if (!a) return;
@@ -1878,7 +1883,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function wallPanel(P, it) {
     const door = it.id === 'door', presets = door ? [70, 80, 90, 150] : [60, 90, 120, 180];
     const wallName = { T: 'Top', R: 'Right', B: 'Bottom', L: 'Left' }[it.wall] || '';
-    P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
+    P.innerHTML = `${probCallout(it)}<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
       <div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="30" max="400" inputmode="numeric" value="${it.w}"></div>
       <div class="chips">${presets.map(v => `<button class="chip ${it.w === v ? 'on' : ''}" data-w="${v}">${v === 150 && door ? '150 double' : v + ' cm'}</button>`).join('')}</div>
       ${door ? `<div class="field"><span class="lbl">Hinge side</span><div class="seg"><button class="opt ${it.hinge !== 'R' ? 'on' : ''}" data-hinge="L"><b>Left</b><small>As seen from inside</small></button><button class="opt ${it.hinge === 'R' ? 'on' : ''}" data-hinge="R"><b>Right</b><small>As seen from inside</small></button></div></div>
@@ -2249,6 +2254,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   shc.addEventListener('pointerup', shEnd); shc.addEventListener('pointercancel', shEnd);
   window.addEventListener('resize', () => { if (!$('shaper').hidden) shResize(false); });
 
+  // ---------------- what's wrong, why, and how to fix it ----------------
+  const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
+  function problemList(r) {
+    const out = [], solid = r.items.filter(it => !isSoft(it) && !it.later);
+    for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+      const a = solid[i], b = solid[j];
+      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || !overlap(a, b)) continue;
+      if (a.id === 'door' || b.id === 'door') { const door = a.id === 'door' ? a : b; out.push({ kind: 'door', door, it: door === a ? b : a }); }
+      else out.push({ kind: 'overlap', a, b });
+    }
+    for (const it of r.items) if (!isWallItem(it) && outside(it, r)) out.push({ kind: 'outside', it });
+    return out;
+  }
+  const involves = (p, uid) => [p.a, p.b, p.it, p.door].some(x => x && x.uid === uid);
+  function describe(p) {
+    if (p.kind === 'overlap') return { title: `The ${lc(p.a.name)} overlaps the ${lc(p.b.name)}`, why: 'Two solid pieces can’t take up the same floor space, so one of them won’t fit where it is.',
+      fixes: [['move', p.a, `Move the ${lc(p.a.name)} to a free spot`], ['move', p.b, `Move the ${lc(p.b.name)} to a free spot`], ['show', p.a, `Show them on the plan`]] };
+    if (p.kind === 'door') return { title: `The ${lc(p.it.name)} is in the way of the ${lc(p.door.name.replace(/ \(swing\)/, ''))}`, why: 'The door needs this space to swing open. Anything here would stop it opening fully.',
+      fixes: [['move', p.it, `Move the ${lc(p.it.name)} out of the way`], ['doorout', p.door, 'Make the door open outward'], ['flip', p.door, 'Flip the door’s hinge to the other side'], ['show', p.it, 'Show it on the plan']] };
+    return { title: `The ${lc(p.it.name)} sticks out of the room`, why: 'Part of it goes past a wall, so it wouldn’t fit there in real life.',
+      fixes: [['inside', p.it, 'Pull it back inside the room'], ['move', p.it, 'Move it to a free spot'], ['show', p.it, 'Show it on the plan']] };
+  }
+  function probCallout(it) {
+    const r = room(); if (!r) return '';
+    const ps = problemList(r).filter(p => involves(p, it.uid)); if (!ps.length) return '';
+    const d = describe(ps[0]);
+    return `<div class="callout over why-red"><b>Why it’s outlined in red:</b> ${esc(d.title)}. ${esc(d.why)}${ps.length > 1 ? ` (and ${ps.length - 1} more)` : ''}<button class="btn sm" data-whyred="${it.uid}">How to fix it ›</button></div>`;
+  }
+  // somewhere nearby with nothing in the way
+  function fitsHere(it, r) {
+    if (outside(it, r)) return false;
+    for (const o of r.items) { if (o === it || o.later || isSoft(o) || isSoft(it) || tucked(it, o)) continue; if (overlap(it, o)) return false; }
+    return true;
+  }
+  function freeSpot(it, r) {
+    const x0 = it.x, y0 = it.y;
+    for (let dist = 5; dist <= 450; dist += 5) {
+      const n = Math.max(8, Math.round(dist / 4));
+      for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2; it.x = Math.round(x0 + Math.cos(t) * dist); it.y = Math.round(y0 + Math.sin(t) * dist); if (fitsHere(it, r)) return true; }
+    }
+    it.x = x0; it.y = y0; return false;
+  }
+  function problemsSheet(focusUid, kind) {
+    const r = room(); if (!r) return;
+    let ps = problemList(r);
+    if (focusUid != null) ps = ps.filter(p => involves(p, focusUid)); else if (kind) ps = ps.filter(p => p.kind === kind);
+    const all = problemList(r).length;
+    if (!ps.length) {
+      openSheet(`<h2>${all ? 'This one’s sorted' : 'Everything fits'} ✓</h2><p>${all ? `There ${all === 1 ? 'is still 1 other thing' : `are still ${all} other things`} to look at in this room.` : 'Nothing overlaps, nothing blocks a door, and everything is inside the walls.'}</p>
+        ${all ? '<button class="btn primary" id="pbAll">See what’s left</button>' : ''}<button class="btn" id="pbDone">Done</button>`);
+      if ($('pbAll')) $('pbAll').onclick = () => problemsSheet(); $('pbDone').onclick = closeSheet; return;
+    }
+    const cards = ps.map((p, i) => { const d = describe(p); return `<div class="prob"><b>${esc(d.title)}</b><p>${esc(d.why)}</p><span class="lbl">How to fix it</span><div class="prob-fixes">${d.fixes.map(([act, , label], j) => `<button class="btn sm ${j === 0 ? 'primary' : ''}" data-pfix="${i}:${j}">${esc(label)}</button>`).join('')}</div></div>`; }).join('');
+    openSheet(`<h2>What’s wrong in ${esc(r.name.toLowerCase())}</h2><p>${ps.length === 1 ? 'One thing needs a look.' : `${ps.length} things need a look.`} Each one says why, and how to sort it.</p>${cards}<button class="btn" id="pbDone">Done</button>`);
+    $('pbDone').onclick = closeSheet;
+    $('sheet').querySelectorAll('[data-pfix]').forEach(b => (b.onclick = () => {
+      const [i, j] = b.dataset.pfix.split(':').map(Number), [act, target] = describe(ps[i]).fixes[j];
+      if (act === 'show') { sel = target.uid; closeSheet(); setTab('item'); draw(); return; }
+      if (act === 'move') { if (!freeSpot(target, r)) { toast(`No free space nearby for the ${lc(target.name)}. Move or remove something else first.`); return; } toast(`Moved the ${lc(target.name)}`); }
+      if (act === 'inside') { keepInside(target, r); if (outside(target, r) && !freeSpot(target, r)) { toast('It doesn’t fit anywhere in this room. Try making it smaller or removing it.'); return; } toast(`The ${lc(target.name)} is back inside`); }
+      if (act === 'doorout') { target.swing = 'out'; toast('The door now opens outward'); }
+      if (act === 'flip') { target.hinge = target.hinge === 'R' ? 'L' : 'R'; toast('Hinge flipped'); }
+      sel = target.uid; save(); draw(); renderPane(); problemsSheet(focusUid, kind);
+    }));
+  }
+
   function roomMenu() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     openSheet(`<h2>${esc(rm.name)}</h2>
@@ -2280,7 +2351,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('roomDraw').addEventListener('click', () => setDrawTool(drawTool ? null : 'box'));
   $('shapeBtn').addEventListener('click', () => { if (room()) openShaper(room().id); });
   $('drawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b) setDrawTool(b.dataset.dt); if (e.target.id === 'drawDone') setDrawTool(null); });
-  $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
+  $('status').addEventListener('click', e => { if (e.target.closest('[data-prob]')) { problemsSheet(null, e.target.closest('[data-prob]').dataset.prob); return; } if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---------------- Budget & costs: the whole move, kept off the planning screens ----------------
   const MOVE_SECTIONS = [
