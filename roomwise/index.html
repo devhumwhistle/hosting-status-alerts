@@ -2078,7 +2078,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       return;
     }
     $('shTools').innerHTML = `<div class="row"><button class="btn primary" id="shDraw">✎ Draw walls</button><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button></div><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
-      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. ${S.snap !== false ? 'With Snap on its walls go in 5° steps.' : 'Snap is off, so drag it anywhere.'}` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
+      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. ${S.snap !== false ? 'With Snap on its walls go in 5° steps.' : 'Snap is off, so drag it anywhere.'}` : 'Drag a corner to move walls. Hold a round middle handle for 3 seconds to push that wall straight out or in. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
       <div class="row">${shSel != null ? `<button class="btn danger" id="shDel" ${canDel ? '' : 'disabled'}>Delete corner</button>` : ''}<button class="btn" id="shStraight" ${pts.some(q => q.c) ? '' : 'disabled'}>Straighten all walls</button></div>`;
   }
   $('shRooms').addEventListener('click', e => { const b = e.target.closest('[data-shr]'); if (!b) return; shRoomId = b.dataset.shr; shSel = null; shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shResize(true); });
@@ -2150,6 +2150,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     pts.forEach((A, i) => { const [x, y] = shS(A.x, A.y); sx.fillStyle = shSel === i ? T.accent : T.surface; sx.strokeStyle = T.accent; sx.lineWidth = 2.5; sx.beginPath(); sx.rect(x - 8, y - 8, 16, 16); sx.fill(); sx.stroke(); });
     $('shInfo').textContent = `${rm.name} · ${(rm.w / 100).toFixed(2)} × ${(rm.l / 100).toFixed(2)} m · ${(shapeArea(pts) / 10000).toFixed(1)} m²`;
     if (shMode === 'draw') drawDraft();
+    drawPush(rm);
     if (shDrag && shDrag.kind === 'pt' && shDrag.info && shDrag.moved) {
       const inf = shDrag.info, [cx, cy] = shS(inf.x, inf.y);
       sx.save(); sx.strokeStyle = T.accent; sx.lineWidth = 1.5; sx.setLineDash([6, 5]);
@@ -2159,6 +2160,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       if (inf.label) { sx.font = '700 12px Inter, sans-serif'; const tw = sx.measureText(inf.label).width + 14; sx.fillStyle = inf.precise ? T.warn || T.ink : T.ink; sx.beginPath(); sx.roundRect ? sx.roundRect(cx - tw / 2, cy - 40, tw, 22, 11) : sx.rect(cx - tw / 2, cy - 40, tw, 22); sx.fill(); sx.fillStyle = T.surface; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(inf.label, cx, cy - 29); }
       sx.restore();
     }
+  }
+  function drawPush(rm) {
+    if (!shDrag || shDrag.kind !== 'mid' || !shDrag.push || !rm.shape) return;
+    const pts = rm.shape, A = pts[shDrag.i], B = pts[(shDrag.i + 1) % pts.length], [mx, my] = shS(...curveMid(A, B));
+    sx.save(); sx.strokeStyle = T.accent; sx.lineWidth = 3; sx.beginPath(); sx.arc(mx, my, 17, 0, Math.PI * 2); sx.stroke();
+    const v = Math.round(shDrag.pushBy || 0), label = v === 0 ? 'Drag to push the wall out or in' : `${v > 0 ? 'Out' : 'In'} ${Math.abs(v)} cm`;
+    sx.font = '700 12px Inter, sans-serif'; const tw = sx.measureText(label).width + 16, lx = Math.max(tw / 2 + 6, Math.min(shW - tw / 2 - 6, mx)), ly = Math.max(30, my - 36); sx.fillStyle = T.ink; sx.beginPath(); sx.roundRect ? sx.roundRect(lx - tw / 2, ly - 12, tw, 24, 12) : sx.rect(lx - tw / 2, ly - 12, tw, 24); sx.fill();
+    sx.fillStyle = T.surface; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(label, lx, ly); sx.restore();
   }
   function drawDraft() {
     sx.fillStyle = 'rgba(0,0,0,0)';
@@ -2230,7 +2239,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function armShHold() {
     clearTimeout(shHold); shFree = false;
     const d = shDrag;
-    shHold = setTimeout(() => { if (d && shDrag === d) { shFree = true; toast('Held 3 s: snapping is off. Let go and press again to snap.'); if (shMode === 'draw' && preview && shLast) preview = draftPoint(shLast.x, shLast.y); shDraw(); } }, 3000);
+    shHold = setTimeout(() => { if (d && shDrag === d && d.kind === 'mid' && !d.moved) { d.push = true; d.moved = true; if (navigator.vibrate) navigator.vibrate(30); toast('Wall unlocked: drag to push it straight out or in'); shDraw(); return; } if (d && shDrag === d) { shFree = true; toast('Held 3 s: snapping is off. Let go and press again to snap.'); if (shMode === 'draw' && preview && shLast) preview = draftPoint(shLast.x, shLast.y); shDraw(); } }, 3000);
   }
   shc.addEventListener('pointerdown', e => {
     const rm = shRoom(); if (!rm) return;
@@ -2249,7 +2258,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const ci = pts.findIndex(q => { const [x, y] = shS(q.x, q.y); return Math.hypot(px - x, py - y) < 16; });
     if (ci >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'pt', i: ci, moved: false, sx: px, sy: py }; shSel = ci; renderShaperUI(); shDraw(); return; }
     const mi = pts.findIndex((A, i) => { const [x, y] = shS(...curveMid(A, pts[(i + 1) % pts.length])); return Math.hypot(px - x, py - y) < 14; });
-    if (mi >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'mid', i: mi, moved: false, sx: px, sy: py }; return; }
+    if (mi >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); const A0 = rm.shape[mi], B0 = rm.shape[(mi + 1) % rm.shape.length]; shDrag = { kind: 'mid', i: mi, moved: false, sx: px, sy: py, A0: { x: A0.x, y: A0.y }, B0: { x: B0.x, y: B0.y } }; return; }
     shSel = null; renderShaperUI(); shDraw();
   });
   shc.addEventListener('pointerdown', () => { if (shDrag && !shPinch) armShHold(); else { clearTimeout(shHold); shFree = false; } });
@@ -2269,6 +2278,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shDrag.kind === 'pt') {
       const res = snapCorner(pts, shDrag.i, wx, wy, shDrag);
       pts[shDrag.i].x = res.x; pts[shDrag.i].y = res.y; shDrag.info = res;
+    } else if (shDrag.push) {
+      // held middle ball: slide the whole wall straight out or in, keeping its length and angle
+      const A = pts[shDrag.i], B = pts[(shDrag.i + 1) % n], { A0, B0 } = shDrag, dx = B0.x - A0.x, dy = B0.y - A0.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const off = Math.round(((wx - (A0.x + B0.x) / 2) * nx + (wy - (A0.y + B0.y) / 2) * ny) / g) * g;
+      A.x = +(A0.x + nx * off).toFixed(1); A.y = +(A0.y + ny * off).toFixed(1); B.x = +(B0.x + nx * off).toFixed(1); B.y = +(B0.y + ny * off).toFixed(1);
+      const cx0 = pts.reduce((t, q) => t + q.x, 0) / n, cy0 = pts.reduce((t, q) => t + q.y, 0) / n, outward = ((A.x + B.x) / 2 - cx0) * nx + ((A.y + B.y) / 2 - cy0) * ny > 0 ? 1 : -1;
+      shDrag.pushBy = off * outward;
     } else {
       const A = pts[shDrag.i], B = pts[(shDrag.i + 1) % n], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
       let c = (wx - (A.x + B.x) / 2) * (-dy / L) + (wy - (A.y + B.y) / 2) * (dx / L);
