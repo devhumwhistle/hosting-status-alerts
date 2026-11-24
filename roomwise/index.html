@@ -357,6 +357,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sh-presets { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .sh-presets button { flex: none; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sh-presets svg { width: 40px; height: 30px; }
+.sh-tools .snap-toggle { position: static; flex: 0 0 auto !important; padding: 9px 12px; font-size: 13px; font-weight: 700; border-radius: 10px; }
 .sh-help { margin: 0; font-size: 12.5px; color: var(--muted); }
 .draw-bar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4px; background: var(--ink); padding: 5px; border-radius: 14px; z-index: 4; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .draw-bar button { border: 0; background: transparent; color: var(--bg); font-weight: 700; font-size: 13px; padding: 8px 11px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
@@ -1193,9 +1194,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       d.x1 = x; d.y1 = y; return;
     }
     let ang = Math.atan2(wy - d.y0, wx - d.x0) * 180 / Math.PI, len = Math.hypot(wx - d.x0, wy - d.y0);
-    const tol = d.speed < 0.1 ? 0 : 8 / Math.max(1, planZoom()), near = Math.round(ang / 45) * 45;
-    d.snapped = Math.abs(ang - near) <= tol; if (d.snapped) ang = near;
-    len = Math.round(len / g) * g; d.ang = ang; d.len = len;
+    if (S.snap !== false) { ang = hardSnap(ang, d.ang); d.snapped = true; len = Math.round(len / (planZoom() >= 3 ? 1 : 5)) * (planZoom() >= 3 ? 1 : 5); }
+    else { d.snapped = false; len = Math.round(len); }
+    d.ang = ang; d.len = len;
     d.x1 = d.x0 + Math.cos(rad(ang)) * len; d.y1 = d.y0 + Math.sin(rad(ang)) * len;
   }
   function finishDrawn(d) {
@@ -1890,12 +1891,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
-      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Press and hold, then drag to draw the next wall. Let go where it ends. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} Walls snap to 90° and 45°: zoom in or move slowly to set any angle.</p>
-        <div class="row"><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
+      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Press and hold, then drag to draw the next wall. Let go where it ends. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} ${S.snap !== false ? 'Snap is on, so walls go at 90° or 45°. Turn Snap off for any angle.' : 'Snap is off: any angle.'}</p>
+        <div class="row"><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
       return;
     }
-    $('shTools').innerHTML = `<button class="btn primary" id="shDraw">✎ Draw walls</button><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
-      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. Drag it: walls snap to 90° and 45°. Hold still or move slowly to be exact.` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
+    $('shTools').innerHTML = `<div class="row"><button class="btn primary" id="shDraw">✎ Draw walls</button><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button></div><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
+      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. ${S.snap !== false ? 'With Snap on its walls stay at 90° or 45°.' : 'Snap is off, so drag it anywhere.'}` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
       <div class="row">${shSel != null ? `<button class="btn danger" id="shDel" ${canDel ? '' : 'disabled'}>Delete corner</button>` : ''}<button class="btn" id="shStraight" ${pts.some(q => q.c) ? '' : 'disabled'}>Straighten all walls</button></div>`;
   }
   $('shRooms').addEventListener('click', e => { const b = e.target.closest('[data-shr]'); if (!b) return; shRoomId = b.dataset.shr; shSel = null; shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shResize(true); });
@@ -1908,6 +1909,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       shSel = null; commitShape(rm, true); toast(`${rm.name}: ${PRESETS[pb.dataset.preset].name.toLowerCase()}`); return;
     }
     if (e.target.id === 'shDel' && shSel != null) { const pts = ptsOf(rm).slice(); if (pts.length <= 3) return; pts.splice(shSel, 1); rm.shape = pts; shSel = null; commitShape(rm, true); return; }
+    if (e.target.id === 'shSnap') { S.snap = S.snap === false; save(); syncSnap(); renderShaperUI(); toast(S.snap ? 'Snap on: walls go at 90° and 45°' : 'Snap off: draw walls at any angle'); return; }
     if (e.target.id === 'shDraw') { shMode = 'draw'; draft = []; preview = null; shSel = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shCancelDraw') { shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shUndoPt') { draft.pop(); preview = null; renderShaperUI(); shDraw(); return; }
@@ -1994,13 +1996,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   // snapping that gets gentler as you zoom in, and switches off when you move slowly
   const shZoom = () => shK / shFitK;
+  // Snap on: walls only go at 90° or 45°. 90° wins anywhere within 30°, and once snapped it holds until you move well away.
+  function angDiff(a, b) { return ((a - b) % 360 + 540) % 360 - 180; }
+  function hardSnap(ang, prev) {
+    if (prev != null && Math.abs(angDiff(ang, prev)) <= 32) return prev;
+    const n90 = Math.round(ang / 90) * 90;
+    return Math.abs(angDiff(ang, n90)) <= 30 ? n90 : Math.round(ang / 45) * 45;
+  }
   const slowNow = () => shSpeed < 0.1;
   function snapDraw(last, wx, wy) {
-    const slow = slowNow(), z = shZoom();
-    let ang = Math.atan2(wy - last.y, wx - last.x) * 180 / Math.PI, len = Math.hypot(wx - last.x, wy - last.y), snapped = false;
-    const tol = slow ? 0 : 8 / Math.max(1, z), near = Math.round(ang / 45) * 45;
-    if (Math.abs(ang - near) <= tol) { ang = near; snapped = true; }
-    const g = slow || z >= 3 ? 1 : 5;
+    const raw = Math.atan2(wy - last.y, wx - last.x) * 180 / Math.PI;
+    let len = Math.hypot(wx - last.x, wy - last.y), ang = raw, snapped = false;
+    if (S.snap !== false) { ang = hardSnap(raw, preview && !preview.close ? preview.ang : null); snapped = true; }
+    const g = S.snap !== false && shZoom() < 3 ? 5 : 1;
     len = Math.max(g, Math.round(len / g) * g);
     return { x: +(last.x + Math.cos(rad(ang)) * len).toFixed(1), y: +(last.y + Math.sin(rad(ang)) * len).toFixed(1), ang, len, snapped };
   }
@@ -2073,40 +2081,24 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // Moving slowly, holding still for half a second, or zooming in relaxes it so you can be exact.
   function snapCorner(pts, i, wx, wy, d) {
     const n = pts.length, P = pts[(i + n - 1) % n], N = pts[(i + 1) % n];
-    const precise = d.precise || slowNow(), z = shZoom();
-    const tolA = precise ? 0 : 7 / Math.max(1, z), tolW = precise ? 0 : 10 / shK, g = precise || z >= 3 ? 1 : 5;
-    let x = wx, y = wy, how = [];
-    const rays = [];
-    for (const Q of [P, N]) {
-      if (Math.hypot(wx - Q.x, wy - Q.y) < 5) continue;
-      const ang = Math.atan2(wy - Q.y, wx - Q.x) * 180 / Math.PI, near = Math.round(ang / 45) * 45;
-      if (Math.abs(ang - near) <= tolA) rays.push({ Q, ang: near, dx: Math.cos(rad(near)), dy: Math.sin(rad(near)) });
+    const wallAng = (Q, x, y) => Math.round(((Math.atan2(y - Q.y, x - Q.x) * 180 / Math.PI) % 360 + 360) % 360);
+    if (S.snap === false) { const x = Math.round(wx), y = Math.round(wy); return { x, y, rays: [], guides: [], precise: true, label: `Snap off · ${wallAng(P, x, y)}°` }; }
+    const g = shZoom() >= 3 ? 1 : 5;
+    const ray = (Q, key) => { const a = hardSnap(Math.atan2(wy - Q.y, wx - Q.x) * 180 / Math.PI, d[key]); d[key] = a; return { Q, ang: a, dx: Math.cos(rad(a)), dy: Math.sin(rad(a)) }; };
+    const rP = ray(P, 'angP'), rN = ray(N, 'angN');
+    let x, y, how;
+    const den = rP.dx * rN.dy - rP.dy * rN.dx;
+    if (Math.abs(den) > 1e-6) {
+      const t = ((rN.Q.x - rP.Q.x) * rN.dy - (rN.Q.y - rP.Q.y) * rN.dx) / den, ix = rP.Q.x + rP.dx * t, iy = rP.Q.y + rP.dy * t;
+      if (t > 0 && Math.hypot(ix - wx, iy - wy) * shK < 90) { x = ix; y = iy; how = [rP, rN]; }
     }
-    if (rays.length === 2 && Math.abs(rays[0].dx * rays[1].dy - rays[0].dy * rays[1].dx) > 1e-6) {
-      const [a, b] = rays, den = a.dx * b.dy - a.dy * b.dx, t = ((b.Q.x - a.Q.x) * b.dy - (b.Q.y - a.Q.y) * b.dx) / den;
-      const ix = a.Q.x + a.dx * t, iy = a.Q.y + a.dy * t;
-      if (Math.hypot(ix - wx, iy - wy) < 40 / Math.max(1, z)) { x = ix; y = iy; how = rays; }
+    if (!how) {
+      // both walls can't line up here: keep the closer one exact
+      const proj = r0 => { const t = (wx - r0.Q.x) * r0.dx + (wy - r0.Q.y) * r0.dy; return { r0, t, dd: Math.hypot(wx - (r0.Q.x + r0.dx * t), wy - (r0.Q.y + r0.dy * t)) }; };
+      const a = [proj(rP), proj(rN)].sort((m, q) => m.dd - q.dd)[0], t = Math.round(a.t / g) * g;
+      x = a.r0.Q.x + a.r0.dx * t; y = a.r0.Q.y + a.r0.dy * t; how = [a.r0];
     }
-    if (!how.length && rays.length) {
-      const a = rays.reduce((m, q) => { const t = (wx - q.Q.x) * q.dx + (wy - q.Q.y) * q.dy, dd = Math.hypot(wx - (q.Q.x + q.dx * t), wy - (q.Q.y + q.dy * t)); return !m || dd < m.dd ? { ...q, t, dd } : m; }, null);
-      const t = Math.round(a.t / g) * g; x = a.Q.x + a.dx * t; y = a.Q.y + a.dy * t; how = [a];
-    }
-    let guides = [];
-    if (!how.length && !precise) {
-      // line up with any other corner, or land on another wall
-      let gx = null, gy = null;
-      pts.forEach((q, j) => { if (j === i) return; if (Math.abs(q.x - x) < tolW && (gx == null || Math.abs(q.x - x) < Math.abs(gx.x - x))) gx = q; if (Math.abs(q.y - y) < tolW && (gy == null || Math.abs(q.y - y) < Math.abs(gy.y - y))) gy = q; });
-      if (gx) { x = gx.x; guides.push(['v', gx]); } if (gy) { y = gy.y; guides.push(['h', gy]); }
-      if (!gx && !gy) for (const e of shapeEdges(pts)) {
-        if (e.curved || e.i === i || e.i === (i + n - 1) % n) continue;
-        const t = (x - e.A.x) * e.ux + (y - e.A.y) * e.uy; if (t < 0 || t > e.len) continue;
-        const px2 = e.A.x + e.ux * t, py2 = e.A.y + e.uy * t;
-        if (Math.hypot(px2 - x, py2 - y) < tolW) { x = px2; y = py2; guides.push(['edge', e]); break; }
-      }
-      if (!gx) x = guides.length ? x : Math.round(x / g) * g; if (!gy) y = guides.length ? y : Math.round(y / g) * g;
-    } else if (!how.length) { x = Math.round(x / g) * g; y = Math.round(y / g) * g; }
-    const wallAng = Q => Math.round(((Math.atan2(y - Q.y, x - Q.x) * 180 / Math.PI) % 360 + 360) % 360);
-    return { x: +x.toFixed(1), y: +y.toFixed(1), rays: how, guides, precise, label: how.length ? `${how.map(q => angName(q.ang)).join(' · ')} ✓` : precise ? `Precise · ${wallAng(P)}°` : guides.length ? 'Lined up ✓' : '' };
+    return { x: +x.toFixed(1), y: +y.toFixed(1), rays: how, guides: [], precise: false, label: `${how.map(q => angName(q.ang)).join(' · ')} ✓` };
   }
   const shEnd = e => {
     if (e) shPtrs.delete(e.pointerId);
