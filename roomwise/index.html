@@ -300,6 +300,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .cc-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 9px; }
 .cc-total span { color: var(--muted); font-size: 13px; font-weight: 600; }
 .cc-total b { font: 700 20px var(--display); }
+.optag { font-style: normal; font-size: 11px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
 .onb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .onb-tags span { background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; }
 .onb-err { margin: 0; color: var(--danger); font-weight: 600; font-size: 13px; min-height: 18px; }
@@ -1684,14 +1685,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       ${tot ? `<div class="stack" role="img" aria-label="${parts.map(x => `${x.name} ${money(x.v)}`).join(', ')}">${parts.filter(x => x.v).map(x => `<span style="flex:${x.v};background:${x.c}" data-tip="${x.name}: ${money(x.v)}"></span>`).join('')}</div>
       <div class="legend">${parts.map(x => `<div><i style="background:${x.c}"></i><b>${x.name}</b><em>${money(x.v)}</em></div>`).join('')}</div>` : ''}</div>
     <div class="mb-card"><h3>Your money</h3>
-      <div class="mline"><span>Money you have for the move<small>Savings and anything else you can put in</small></span>${cell('have', m.have, 'Money you have')}</div>
+      <div class="mline"><span>Money you have for the move <em class="optag">optional</em><small>Savings and anything else you can put in</small></span>${cell('have', m.have, 'Money you have')}</div>
     </div>
     <div class="mb-card"><h3>The house</h3>
-      <div class="mline"><span>House price</span>${cell('price', m.price, 'House price')}</div>
-      <div class="mline"><span>Deposit<small>${t.price && t.deposit ? `${(t.deposit / t.price * 100).toFixed(1)}% of the price` : 'What you pay up front'}</small></span>${cell('deposit', m.deposit, 'Deposit')}</div>
+      <div class="mline"><span>House price <em class="optag">optional</em></span>${cell('price', m.price, 'House price')}</div>
+      <div class="mline"><span>Deposit <em class="optag">optional</em><small>${t.price && t.deposit ? `${(t.deposit / t.price * 100).toFixed(1)}% of the price` : 'What you pay up front'}</small></span>${cell('deposit', m.deposit, 'Deposit')}</div>
       <div class="mline"><span>Mortgage<small>Price minus deposit</small></span><span class="auto">${money(t.loan)}</span></div>
-      <div class="mb-two"><div class="field"><label for="mbRate">Interest rate (%)</label><input id="mbRate" type="number" step="0.01" min="0" inputmode="decimal" data-mb="rate" value="${num(m.rate) || ''}" placeholder="4.5"></div>
-        <div class="field"><label for="mbTerm">Term (years)</label><input id="mbTerm" type="number" step="1" min="1" inputmode="numeric" data-mb="term" value="${num(m.term) || ''}" placeholder="25"></div></div>
+      <div class="mb-two"><div class="field"><label for="mbRate">Interest rate (%) <em class="optag">optional</em></label><input id="mbRate" type="number" step="0.01" min="0" inputmode="decimal" data-mb="rate" value="${num(m.rate) || ''}" placeholder="4.5"></div>
+        <div class="field"><label for="mbTerm">Term (years) <em class="optag">optional</em></label><input id="mbTerm" type="number" step="1" min="1" inputmode="numeric" data-mb="term" value="${num(m.term) || ''}" placeholder="25"></div></div>
       ${t.mortgage ? `<div class="mb-sum"><span>Mortgage each month, about</span><span>${money(t.mortgage)}</span></div>` : ''}
     </div>`;
     for (const sc of MOVE_SECTIONS) {
@@ -1960,9 +1961,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
              ['info', '▤', 'All my moving info in one place', 'Keep house details, money and room sizes together so they are easy to find.']]
             .map(([k, ico, t, d]) => `<button class="pick ${onb.uses[k] ? 'on' : ''}" data-ouse="${k}" aria-pressed="${!!onb.uses[k]}"><span class="ico">${ico}</span><span><b>${t}</b><small>${d}</small></span><span class="tick">${onb.uses[k] ? '✓' : ''}</span></button>`).join('')}`;
       case 'money': return `<div class="onb-tags"><span>Optional</span></div><h1>Your money</h1><p class="lead">Rough numbers are fine. You can leave this blank and fill it in later.</p>
-          <div class="field"><label for="oHave">Money you have for the move (${esc(cur)})</label><input id="oHave" data-o="have" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.have)}" placeholder="Savings you can put in"></div>
-          <div class="field"><label for="oPrice">House price (${esc(cur)})</label><input id="oPrice" data-o="price" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.price)}" placeholder="0"></div>
-          <div class="field"><label for="oDep">Deposit (${esc(cur)})</label><input id="oDep" data-o="deposit" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.deposit)}" placeholder="0"></div>`;
+          <div class="field"><label for="oHave">Money you have for the move (${esc(cur)}) <em class="optag">optional</em></label><input id="oHave" data-o="have" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.have)}" placeholder="Savings you can put in"></div>
+          <div class="field"><label for="oPrice">House price (${esc(cur)}) <em class="optag">optional</em></label><input id="oPrice" data-o="price" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.price)}" placeholder="0"></div>
+          <div class="field"><label for="oDep">Deposit (${esc(cur)}) <em class="optag">optional</em></label><input id="oDep" data-o="deposit" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.deposit)}" placeholder="0"></div>`;
       case 'house': {
         const tpls = Object.entries(TEMPLATES).map(([k, t]) => ['tpl:' + k, t.name, t.rooms.map(x => x[0]).join(', ')]);
         const opts = hasPlan() ? [['keep', 'Keep my current plan', `${S.rooms.length} room${S.rooms.length === 1 ? '' : 's'} already planned`], ['fresh', 'Start a new, empty house', 'Your current plan stays saved too'], ...tpls]
@@ -2197,10 +2198,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const m = d.move || {}, c = d.currency || '£', v = x => (Number(x) > 0 ? Number(x) : '');
     openSheet(`<h2>Edit house</h2>
       <div class="field"><label for="hName">House name</label><input id="hName" value="${esc(e.name)}" maxlength="40"></div>
-      <div class="field"><label for="hHave">Money you have for the move (${esc(c)})</label><input id="hHave" type="number" min="0" step="any" inputmode="decimal" value="${v(m.have)}" placeholder="0"></div>
-      <div class="row"><div class="field"><label for="hPrice">House price (${esc(c)})</label><input id="hPrice" type="number" min="0" step="any" inputmode="decimal" value="${v(m.price)}" placeholder="0"></div>
-        <div class="field"><label for="hDep">Deposit (${esc(c)})</label><input id="hDep" type="number" min="0" step="any" inputmode="decimal" value="${v(m.deposit)}" placeholder="0"></div></div>
-      <div class="field"><label for="hFurn">Interior budget (${esc(c)})</label><input id="hFurn" type="number" min="0" step="50" inputmode="numeric" value="${v(d.budget)}"></div>
+      <div class="field"><label for="hHave">Money you have for the move (${esc(c)}) <em class="optag">optional</em></label><input id="hHave" type="number" min="0" step="any" inputmode="decimal" value="${v(m.have)}" placeholder="0"></div>
+      <div class="row"><div class="field"><label for="hPrice">House price (${esc(c)}) <em class="optag">optional</em></label><input id="hPrice" type="number" min="0" step="any" inputmode="decimal" value="${v(m.price)}" placeholder="0"></div>
+        <div class="field"><label for="hDep">Deposit (${esc(c)}) <em class="optag">optional</em></label><input id="hDep" type="number" min="0" step="any" inputmode="decimal" value="${v(m.deposit)}" placeholder="0"></div></div>
+      <div class="field"><label for="hFurn">Interior budget (${esc(c)}) <em class="optag">optional</em></label><input id="hFurn" type="number" min="0" step="50" inputmode="numeric" value="${v(d.budget)}"></div>
       <span class="lbl">Rooms</span>
       <div class="menu-list">${(d.rooms || []).map(r => `<div class="rrow"><span><b>${esc(r.name)}</b><small>${(r.w / 100).toFixed(2)} × ${(r.l / 100).toFixed(2)} m</small></span><button class="btn sm" data-hre="${r.id}">Edit</button><button class="btn sm danger" data-hrd="${r.id}">Delete</button></div>`).join('') || '<p style="margin:0">No rooms yet.</p>'}</div>
       <button class="mb-add" id="hAddRoom">+ Add a room</button>
@@ -2266,10 +2267,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     openSheet(`<h2>Add a new house</h2>
       <p>Give it a name and the main money details. You can change all of this later in Budget &amp; costs.</p>
       <div class="field"><label for="nhName">House name</label><input id="nhName" value="${esc(def)}" maxlength="40" placeholder="e.g. 12 Maple Street"></div>
-      <div class="field"><label for="nhHave">Money you have for the move (${esc(c)})</label><input id="nhHave" type="number" min="0" step="any" inputmode="decimal" placeholder="Savings you can put in"></div>
-      <div class="row"><div class="field"><label for="nhPrice">House price (${esc(c)})</label><input id="nhPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
-        <div class="field"><label for="nhDep">Deposit (${esc(c)})</label><input id="nhDep" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div></div>
-      <div class="field"><label for="nhFurn">Interior budget (${esc(c)})</label><input id="nhFurn" type="number" min="0" step="50" inputmode="numeric" value="5000"></div>
+      <div class="field"><label for="nhHave">Money you have for the move (${esc(c)}) <em class="optag">optional</em></label><input id="nhHave" type="number" min="0" step="any" inputmode="decimal" placeholder="Savings you can put in"></div>
+      <div class="row"><div class="field"><label for="nhPrice">House price (${esc(c)}) <em class="optag">optional</em></label><input id="nhPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="nhDep">Deposit (${esc(c)}) <em class="optag">optional</em></label><input id="nhDep" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div></div>
+      <div class="field"><label for="nhFurn">Interior budget (${esc(c)}) <em class="optag">optional</em></label><input id="nhFurn" type="number" min="0" step="50" inputmode="numeric" value="5000"></div>
       <div class="row"><button class="btn" id="nhCancel">Cancel</button><button class="btn primary" id="nhOk">Add house</button></div>`);
     $('nhCancel').onclick = closeSheet;
     $('nhOk').onclick = () => {
