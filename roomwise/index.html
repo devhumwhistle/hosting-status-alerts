@@ -186,7 +186,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .room-menu.has-note::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: 1px; }
 .note-area { width: 100%; box-sizing: border-box; min-height: 180px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font: inherit; line-height: 1.5; resize: vertical; }
 .room-menu { padding: 0 12px; height: 30px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; }
-.plan-tools, .snap-toggle { display: none !important; }
+.plan-tools { display: none !important; }
 #app.expanded .room-menu, #app.bare .room-menu { display: none; }
 #app.leaving .room-menu { opacity: 0; }
 .menu-list { display: flex; flex-direction: column; gap: 8px; }
@@ -364,9 +364,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .draw-bar .dd { background: var(--bg); color: var(--ink); }
 #app.readonly #roomDraw { display: none; }
 #app.drawing #plan { cursor: crosshair; }
-.shape-btn { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.plan-left { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; display: flex; gap: 6px; z-index: 2; }
+.plan-left .snap-toggle { position: static; padding: 6px 12px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+#app.drawing .plan-left, #app.expanded .plan-left, #app.bare .plan-left, #app.readonly .plan-left { display: none; }
+#app.leaving .plan-left { opacity: 0; }
+.shape-btn { position: static; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 #app.drawing .shape-btn, #app.expanded .shape-btn, #app.bare .shape-btn, #app.readonly .shape-btn { display: none; }
 #app.leaving .shape-btn { opacity: 0; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 6px var(--accent-soft); } }
+.snap-toggle.pulse { animation: pulse .8s ease 3; }
+@media (prefers-reduced-motion: reduce) { .snap-toggle.pulse { animation: none; outline: 2px solid var(--accent); } }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -468,9 +475,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
     <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomDraw" aria-label="Draw boxes, lines and sketches">✎ Draw</button><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
-    <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
-    <button class="shape-btn" id="shapeBtn" aria-label="Edit room shape">⬠ Edit room shape</button>
+    <div class="plan-left" id="planLeft"><button class="shape-btn" id="shapeBtn" aria-label="Edit room shape">⬠ Edit room shape</button><button class="snap-toggle" id="snapBtn" aria-pressed="true">Snap: On</button></div>
     <div class="draw-bar" id="drawBar" hidden role="toolbar" aria-label="Drawing tools"><button data-dt="box" aria-pressed="true">▭ Box</button><button data-dt="line" aria-pressed="false">╱ Line</button><button data-dt="pen" aria-pressed="false">✎ Pen</button><button id="drawDone" class="dd">Done</button></div>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
@@ -784,7 +790,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!cands.length) return [];
     cands.sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap));
     const first = cands[0].e, out = [first.i];
-    if (BACK_TO_WALL.has(C[it.id]?.shape) && Math.round(it.a) % 90 === 0) it.a = ((Math.round(Math.atan2(-first.nx, first.ny) * 180 / Math.PI)) + 360) % 360;
+    if (BACK_TO_WALL.has(C[it.id]?.shape)) {
+      const want = ((Math.round(Math.atan2(-first.nx, first.ny) * 180 / Math.PI)) + 360) % 360, a0 = ((Math.round(it.a) % 360) + 360) % 360;
+      const diff = ((a0 - want) % 360 + 360) % 360;
+      // turn it to face the room only if it's square to the room and facing straight into this wall; sideways stays sideways
+      if (Math.round(it.a) % 90 === 0 && (diff === 180 || (diff % 90 !== 0))) it.a = want;
+    }
     const push = e => { const gap = (it.x - e.A.x) * e.nx + (it.y - e.A.y) * e.ny - extOf(e); it.x -= e.nx * gap; it.y -= e.ny * gap; };
     push(first);
     const second = cands.slice(1).find(c => Math.abs(c.e.ux * first.ux + c.e.uy * first.uy) < 0.5);
@@ -840,8 +851,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     near = near.filter((k, i) => !near.slice(0, i).some(o => (o === 'L' || o === 'R') === (k === 'L' || k === 'R')));
     const shape = C[it.id]?.shape;
     if (BACK_TO_WALL.has(shape) && Math.round(it.a) % 90 === 0) {
-      const facing = near.find(k => WALL_ANGLE[k] === ((Math.round(it.a) % 360) + 360) % 360);
-      if (!facing) it.a = WALL_ANGLE[near[0]];
+      const a0 = ((Math.round(it.a) % 360) + 360) % 360;
+      // back or side against a wall is fine (a bed can go sideways); only a piece facing into the wall gets turned round
+      const backwards = near.length && near.every(k => (WALL_ANGLE[k] + 180) % 360 === a0);
+      if (backwards) it.a = WALL_ANGLE[near[0]];
       g = gaps();
     }
     const [hx, hy] = halfExtents(it);
@@ -939,7 +952,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function drawHouse() {
     packHouse();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true; $('shapeBtn').hidden = true;
+    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true; $('planLeft').hidden = true;
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
     for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
@@ -1053,7 +1066,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
     $('noRoomsText').textContent = houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; $('shapeBtn').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
+    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; $('planLeft').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm), walls
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -1353,7 +1366,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     } else {
       const [wx, wy] = toWorld(px, py);
       it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
-      if (isWallItem(it)) { attachToWall(it, room()); drag.walls = [it.wall]; } else drag.walls = S.snap === false ? [] : snapToWalls(it, room());
+      if (isWallItem(it)) { attachToWall(it, room()); drag.walls = [it.wall]; }
+      else {
+        drag.walls = S.snap === false ? [] : snapToWalls(it, room());
+        // count each time the piece jumps onto a different wall or lets go of one
+        const key = (drag.walls || []).join(',');
+        if (key !== (drag.lastWalls ?? '')) { drag.flips = (drag.flips || 0) + 1; drag.lastWalls = key; }
+      }
       drag.moved = true;
     }
     draw();
@@ -1363,6 +1382,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
     if (!drag) return;
     const d0 = drag, mode = drag.mode; drag = null;
+    if (mode === 'move' && S.snap !== false) snapStruggle(d0);
     if (mode === 'draw') { finishDrawn(d0); draw(); return; }
     if (mode === 'pan') { draw(); return; }
     if (mode === 'hroom') {
@@ -1395,7 +1415,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   });
   $('roomEdit').addEventListener('click', () => { if (room()) roomSheet(room()); });
   $('firstRoom').addEventListener('click', () => roomSheet(null));
-  function syncSnap() { const on = S.snap !== false; $('snapBtn').setAttribute('aria-pressed', on); $('snapBtn').textContent = on ? 'Wall snap on' : 'Wall snap off'; }
+  // if someone keeps pulling a piece on and off walls, suggest turning snap off for a moment
+  let struggle = { uid: null, n: 0, t: 0 }, snapHintAt = 0;
+  function snapStruggle(d) {
+    const now = Date.now(), flips = d.flips || 0;
+    if (struggle.uid !== d.uid || now - struggle.t > 20000) struggle = { uid: d.uid, n: 0, t: now };
+    struggle.n += flips >= 4 ? 2 : flips >= 2 ? 1 : 0; struggle.t = now;
+    if (struggle.n >= 3 && now - snapHintAt > 60000) {
+      snapHintAt = now; struggle.n = 0;
+      toast('Fighting the walls? Tap “Snap: On” to turn it off, place it where you want, then turn Snap back on.');
+      const b = $('snapBtn'); b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 2400);
+    }
+  }
+  function syncSnap() { const on = S.snap !== false; $('snapBtn').setAttribute('aria-pressed', on); $('snapBtn').textContent = on ? 'Snap: On' : 'Snap: Off'; $('snapBtn').setAttribute('aria-label', on ? 'Snap to walls is on. Tap to turn it off' : 'Snap to walls is off. Tap to turn it on'); }
   $('snapBtn').addEventListener('click', () => { S.snap = S.snap === false; save(); syncSnap(); toast(S.snap ? 'Furniture snaps to walls' : 'Wall snap off: place freely'); });
   syncSnap();
   function roomSheet(r) {
