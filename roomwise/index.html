@@ -375,6 +375,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 6px var(--accent-soft); } }
 .snap-toggle.pulse { animation: pulse .8s ease 3; }
 @media (prefers-reduced-motion: reduce) { .snap-toggle.pulse { animation: none; outline: 2px solid var(--accent); } }
+.m-jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; flex: none; }
+.cat-search input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px 10px 34px; font: inherit; background-image: radial-gradient(circle at 15px 50%, transparent 5px, var(--muted) 5.5px, var(--muted) 7px, transparent 7.5px); }
+.cat-search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -578,7 +581,73 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     ['shower', 'Shower tray', 'Fixtures', 80, 80, null, 0, 'shower', 'fix'],
     ['toilet', 'Toilet', 'Fixtures', 40, 65, null, 0, 'toilet', 'fix'],
     ['basin', 'Basin', 'Fixtures', 55, 45, null, 0, 'basin', 'fix'],
+    // more living room
+    ['csofa', 'Corner sofa', 'Living', 250, 160, [450, 1100, 2400], 1, 'sofa', 'seat'],
+    ['sofabed', 'Sofa bed', 'Living', 200, 95, [300, 700, 1500], 1, 'sofa', 'seat'],
+    ['chaise', 'Chaise longue', 'Living', 170, 80, [200, 500, 1200], 0, 'sofa', 'seat'],
+    ['recliner', 'Recliner chair', 'Living', 90, 95, [200, 450, 1000], 0, 'sofa', 'seat'],
+    ['pouffe', 'Pouffe', 'Living', 50, 50, [20, 60, 150], 0, 'round', 'seat'],
+    ['footstool', 'Footstool', 'Living', 70, 50, [40, 120, 300], 0, 'table', 'seat'],
+    ['ottoman', 'Storage ottoman', 'Living', 90, 45, [50, 140, 350], 0, 'store', 'seat'],
+    ['console', 'Console table', 'Living', 120, 35, [40, 140, 400], 0, 'table', 'table'],
+    ['nest', 'Nest of tables', 'Living', 55, 40, [30, 90, 250], 0, 'table', 'table'],
+    ['sideboard', 'Sideboard', 'Living', 160, 45, [100, 350, 900], 0, 'store', 'store'],
+    ['cabinet', 'Display cabinet', 'Living', 90, 40, [80, 250, 700], 0, 'store', 'store'],
+    ['fireplace', 'Electric fireplace', 'Living', 100, 30, [120, 350, 900], 0, 'store', 'appl'],
+    ['mirror', 'Floor mirror', 'Living', 50, 10, [25, 80, 250], 0, 'rad', 'decor'],
+    ['rugbig', 'Large rug 240×170', 'Living', 240, 170, [70, 200, 600], 0, 'rug', 'rug'],
+    ['rugrnd', 'Round rug', 'Living', 160, 160, [40, 120, 350], 0, 'rug', 'rug'],
+    ['tablelamp', 'Table lamp', 'Living', 30, 30, [15, 40, 120], 0, 'lamp', 'decor'],
+    // more bedroom
+    ['sdouble', 'Small double bed', 'Bedroom', 120, 190, [130, 330, 800], 1, 'bed', 'bed'],
+    ['sking', 'Super king bed', 'Bedroom', 180, 200, [280, 700, 1800], 1, 'bed', 'bed'],
+    ['bunk', 'Bunk beds', 'Bedroom', 95, 200, [180, 400, 900], 1, 'bed', 'bed'],
+    ['daybed', 'Day bed', 'Bedroom', 95, 200, [150, 350, 800], 0, 'bed', 'bed'],
+    ['toddler', 'Toddler bed', 'Bedroom', 75, 145, [70, 160, 350], 1, 'bed', 'bed'],
+    ['dressing', 'Dressing table', 'Bedroom', 100, 45, [70, 220, 600], 0, 'desk', 'table'],
+    ['tallboy', 'Tallboy drawers', 'Bedroom', 50, 45, [50, 150, 400], 0, 'store', 'store'],
+    ['blanket', 'Blanket box', 'Bedroom', 90, 45, [40, 120, 300], 0, 'box', 'store'],
+    ['rail', 'Clothes rail', 'Bedroom', 120, 50, [20, 60, 180], 0, 'store', 'store'],
+    ['bchair', 'Bedroom chair', 'Bedroom', 65, 65, [60, 180, 450], 0, 'sofa', 'seat'],
+    ['changing', 'Baby changing unit', 'Bedroom', 80, 50, [60, 160, 400], 0, 'store', 'store'],
+    // more kitchen & dining
+    ['dtable8', 'Dining table (8)', 'Kitchen & dining', 220, 100, [200, 600, 1600], 1, 'table', 'table'],
+    ['bench', 'Dining bench', 'Kitchen & dining', 120, 35, [40, 120, 300], 0, 'chair', 'seat'],
+    ['highchair', 'High chair', 'Kitchen & dining', 55, 60, [30, 90, 220], 0, 'chair', 'seat'],
+    ['amfridge', 'American fridge freezer', 'Kitchen & dining', 90, 75, [600, 1100, 2200], 1, 'fridge', 'appl'],
+    ['dishwasher', 'Dishwasher', 'Kitchen & dining', 60, 60, [220, 380, 750], 0, 'washer', 'appl'],
+    ['dryer', 'Tumble dryer', 'Kitchen & dining', 60, 60, [200, 350, 700], 0, 'washer', 'appl'],
+    ['range', 'Range cooker', 'Kitchen & dining', 90, 60, [500, 900, 2000], 1, 'counter', 'appl'],
+    ['larder', 'Larder cupboard', 'Kitchen & dining', 60, 60, [100, 280, 700], 0, 'store', 'store'],
+    ['trolley', 'Kitchen trolley', 'Kitchen & dining', 60, 40, [30, 90, 220], 0, 'counter', 'appl'],
+    ['bin', 'Kitchen bin', 'Kitchen & dining', 40, 35, [15, 45, 120], 1, 'box', 'appl'],
+    // more other
+    ['officechair', 'Office chair', 'Other', 65, 65, [50, 150, 450], 0, 'chair', 'seat'],
+    ['cornerdesk', 'Corner desk', 'Other', 140, 140, [90, 250, 600], 0, 'desk', 'table'],
+    ['filing', 'Filing cabinet', 'Other', 45, 60, [40, 120, 300], 0, 'store', 'store'],
+    ['shelving', 'Shelving unit', 'Other', 80, 40, [30, 90, 250], 0, 'store', 'store'],
+    ['hallbench', 'Hall bench', 'Other', 100, 35, [40, 120, 300], 0, 'chair', 'seat'],
+    ['coatstand', 'Coat stand', 'Other', 45, 45, [15, 45, 120], 0, 'lamp', 'decor'],
+    ['treadmill', 'Treadmill', 'Other', 180, 80, [250, 600, 1500], 0, 'box', 'appl'],
+    ['exbike', 'Exercise bike', 'Other', 110, 55, [150, 400, 1000], 0, 'box', 'appl'],
+    ['petbed', 'Pet bed', 'Other', 80, 60, [15, 45, 120], 0, 'round', 'decor'],
+    ['bike', 'Bicycle', 'Other', 175, 60, [150, 400, 1200], 0, 'box', 'store'],
+    ['pushchair', 'Pushchair', 'Other', 90, 60, [100, 300, 800], 0, 'box', 'store'],
+    ['plantsm', 'Small plant', 'Other', 30, 30, [8, 20, 60], 0, 'plant', 'decor'],
+    // more fixtures
+    ['stairs', 'Stairs', 'Fixtures', 90, 250, null, 0, 'stairs', 'fix'],
+    ['chimney', 'Chimney breast', 'Fixtures', 140, 40, null, 0, 'drawnbox', 'fix'],
+    ['pillar', 'Pillar', 'Fixtures', 40, 40, null, 0, 'drawnbox', 'fix'],
+    ['builtin', 'Built-in cupboard', 'Fixtures', 100, 60, null, 0, 'store', 'store'],
+    ['boiler', 'Boiler cupboard', 'Fixtures', 60, 45, null, 0, 'box', 'appl'],
+    ['vanity', 'Vanity unit', 'Fixtures', 80, 45, null, 0, 'basin', 'fix'],
+    ['towelrail', 'Towel radiator', 'Fixtures', 50, 10, null, 0, 'rad', 'fix'],
+    ['usink', 'Utility sink', 'Fixtures', 60, 50, null, 0, 'basin', 'fix'],
+    ['hob', 'Hob and oven', 'Fixtures', 60, 60, null, 0, 'counter', 'appl'],
+    ['cornerbath', 'Corner bath', 'Fixtures', 140, 140, null, 0, 'bath', 'fix'],
   ].map(([id, name, group, w, d, prices, essential, shape, col]) => ({ id, name, group, w, d, prices, essential: !!essential, shape, col }));
+  // other words people search with
+  const KEYWORDS = { sofa3: 'couch settee', sofa2: 'couch settee', csofa: 'couch settee l-shaped', sofabed: 'couch guest', tvunit: 'television tv stand media', fridge: 'refrigerator', amfridge: 'refrigerator', wardrobe: 'closet', drawers: 'dresser chest', tallboy: 'chest dresser', bookcase: 'shelves', shelving: 'shelves rack', desk: 'study office', cornerdesk: 'study office', deskchair: 'office', dtable4: 'kitchen table', dtable6: 'kitchen table', dtable8: 'kitchen table', range: 'oven stove cooker', hob: 'oven stove cooker', washer: 'laundry', dryer: 'laundry', dishwasher: 'dish', cot: 'crib baby', toddler: 'child kids', bunk: 'kids children', rug: 'carpet mat', rugbig: 'carpet mat', rugrnd: 'carpet mat', lamp: 'light', tablelamp: 'light', plant: 'greenery', plantsm: 'greenery', pouffe: 'footrest', footstool: 'footrest', ottoman: 'footrest storage', petbed: 'dog cat', bath: 'tub bathroom', cornerbath: 'tub bathroom', shower: 'bathroom', toilet: 'wc loo bathroom', basin: 'sink bathroom', vanity: 'sink bathroom', towelrail: 'bathroom heater', radiator: 'heater', usink: 'laundry', stairs: 'staircase steps', chimney: 'fireplace', fireplace: 'fire heater', boxes: 'moving packing', bike: 'cycle', pushchair: 'pram buggy stroller', highchair: 'baby', changing: 'baby nursery' };
   const C = Object.fromEntries(CAT.map(c => [c.id, c]));
   const GROUPS = ['Living', 'Bedroom', 'Kitchen & dining', 'Other', 'Fixtures'];
   const SOFT = new Set(['rug', 'window', 'rad', 'sketch']); // can sit under or against other things without counting as a clash
@@ -766,6 +835,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       return { i, A, B, len, ux, uy, nx, ny, curved: !!A.c };
     });
   }
+  // a shape with its curved walls turned into short straight pieces (for keeping things inside)
+  function flatShape(pts) {
+    const out = [];
+    pts.forEach((A, i) => {
+      const B = pts[(i + 1) % pts.length]; out.push({ x: A.x, y: A.y, c: 0 });
+      if (A.c) { const [qx, qy] = curveCtrl(A, B); for (let k = 1; k < 12; k++) { const t = k / 12, u = 1 - t; out.push({ x: u * u * A.x + 2 * u * t * qx + t * t * B.x, y: u * u * A.y + 2 * u * t * qy + t * t * B.y, c: 0 }); } }
+    });
+    return out;
+  }
   function shapeArea(pts) {
     let a = 0; for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length]; a += A.x * B.y - B.x * A.y; }
     a = Math.abs(a) / 2;
@@ -774,10 +852,27 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   const roomArea = r => (r.shape ? shapeArea(r.shape) : r.w * r.l);
   const outside = (it, r) => {
-    if (!r.shape) return corners(it).some(([x, y]) => x < -1 || y < -1 || x > r.w + 1 || y > r.l + 1);
+    if (!r.shape) return corners(it).some(([x, y]) => x < -2 || y < -2 || x > r.w + 2 || y > r.l + 2);
     const P = shapePath(r.shape, 0, 0, 1);
-    return corners(it).some(([x, y]) => { const dx = it.x - x, dy = it.y - y, L = Math.hypot(dx, dy) || 1; return !hitCtx.isPointInPath(P, x + dx / L * 2, y + dy / L * 2); });
+    return corners(it).some(([x, y]) => { const dx = it.x - x, dy = it.y - y, L = Math.hypot(dx, dy) || 1; return !hitCtx.isPointInPath(P, x + dx / L * 3, y + dy / L * 3); });
   };
+  // anything snapped to a wall is pushed back inside if any part pokes through a wall
+  function keepInside(it, r) {
+    if (!r.shape) { const [hx, hy] = halfExtents(it); it.x = Math.min(r.w - hx, Math.max(hx, it.x)); it.y = Math.min(r.l - hy, Math.max(hy, it.y)); return; }
+    const c = Math.cos(rad(it.a)), s2 = Math.sin(rad(it.a)), edges = shapeEdges(flatShape(r.shape));
+    for (let n = 0; n < 16 && outside(it, r); n++) {
+      let moved = false;
+      for (const e of edges) {
+        const ext = Math.abs(it.w / 2 * (c * e.nx + s2 * e.ny)) + Math.abs(it.d / 2 * (-s2 * e.nx + c * e.ny));
+        const along = Math.abs(it.w / 2 * (c * e.ux + s2 * e.uy)) + Math.abs(it.d / 2 * (-s2 * e.ux + c * e.uy));
+        const t = (it.x - e.A.x) * e.ux + (it.y - e.A.y) * e.uy;
+        if (t < -along || t > e.len + along) continue;
+        const pen = ext - ((it.x - e.A.x) * e.nx + (it.y - e.A.y) * e.ny);
+        if (pen > 0.3 && pen < ext * 2 + 5) { it.x += e.nx * (pen + 0.2); it.y += e.ny * (pen + 0.2); moved = true; }
+      }
+      if (!moved) break;
+    }
+  }
   // snap to the nearest straight walls of a shaped room, turning wall-backed furniture to face the room
   function snapShaped(it, r) {
     const th = Math.max(20, 16 / sc), cands = [];
@@ -801,6 +896,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     push(first);
     const second = cands.slice(1).find(c => Math.abs(c.e.ux * first.ux + c.e.uy * first.uy) < 0.5);
     if (second) { push(second.e); out.push(second.e.i); }
+    keepInside(it, r);
     return out;
   }
   // doors and windows on a shaped room's straight walls
@@ -859,11 +955,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       g = gaps();
     }
     const [hx, hy] = halfExtents(it);
+    const done = () => { keepInside(it, r); return near; };
     for (const k of near) {
       if (k === 'L') it.x = hx; if (k === 'R') it.x = r.w - hx;
       if (k === 'T') it.y = hy; if (k === 'B') it.y = r.l - hy;
     }
-    return near;
+    return done();
   }
 
   // doors and windows always sit on the nearest wall and slide along it
@@ -914,8 +1011,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function fitHouse() {
     packHouse();
     const b = houseBox(), pad = 30, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-    sc = fitSc = Math.max(0.02, Math.min((W - pad * 2) / bw, (H - pad * 2 - 30) / bh));
-    ox = (W - bw * sc) / 2 - b.x0 * sc; oy = (H - bh * sc) / 2 + 14 - b.y0 * sc;
+    sc = fitSc = Math.max(0.02, Math.min((W - pad * 2) / bw, (H - 58 - 40) / bh));
+    ox = (W - bw * sc) / 2 - b.x0 * sc; oy = 58 + (H - 58 - 40 - bh * sc) / 2 - b.y0 * sc;
     zoomed = false; $('fitBtn').hidden = true;
   }
   const roomsOverlap = (a, b) => a.hx < b.hx + b.w + 5 && a.hx + a.w + 5 > b.hx && a.hy < b.hy + b.l + 5 && a.hy + a.l + 5 > b.hy && !(a.hx + a.w + 10 <= b.hx + 1 || b.hx + b.w + 10 <= a.hx + 1 || a.hy + a.l + 10 <= b.hy + 1 || b.hy + b.l + 10 <= a.hy + 1);
@@ -997,7 +1094,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (zoomed) { const r = room(); if (r) fitSc = Math.min((W - 68) / r.w, (H - 88) / r.l); } else fit();
     draw();
   }
-  function fit() { if (S.view === 'house' && S.rooms.length) return fitHouse(); const r = room(); if (!r) return; const pad = 34; sc = fitSc = Math.max(0.02, Math.min((W - pad * 2) / r.w, (H - pad * 2 - 20) / r.l)); ox = (W - r.w * sc) / 2; oy = (H - r.l * sc) / 2 + 12; zoomed = false; $('fitBtn').hidden = true; }
+  function fit() { if (S.view === 'house' && S.rooms.length) return fitHouse(); const r = room(); if (!r) return; const pad = 34, top = 58, bottom = 56; sc = fitSc = Math.max(0.02, Math.min((W - pad * 2) / r.w, (H - top - bottom) / r.l)); ox = (W - r.w * sc) / 2; oy = top + (H - top - bottom - r.l * sc) / 2; zoomed = false; $('fitBtn').hidden = true; }
   const toScreen = (x, y) => [ox + x * sc, oy + y * sc];
   const toWorld = (px, py) => [(px - ox) / sc, (py - oy) / sc];
 
@@ -1048,6 +1145,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         ctx.save(); ctx.clip(); ctx.globalAlpha = .35; ctx.strokeStyle = T.wall; ctx.lineWidth = 1;
         for (let k = -h; k < w + h; k += 8) { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + k - h, y + h); ctx.stroke(); }
         ctx.restore(); ctx.globalAlpha = 1; ctx.strokeStyle = T.wall; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); break; }
+      case 'stairs': { base(1); ctx.globalAlpha = .45; const n = Math.max(3, Math.round(h / (25 * (h / Math.max(1, it.d))))); for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.moveTo(x, y + h * k / n); ctx.lineTo(x + w, y + h * k / n); ctx.stroke(); } ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(0, y + h * .85); ctx.lineTo(0, y + h * .15); ctx.lineTo(-w * .12, y + h * .25); ctx.moveTo(0, y + h * .15); ctx.lineTo(w * .12, y + h * .25); ctx.stroke(); break; }
       case 'drawnline': rr(x, y, w, h, Math.min(h, 4)); ctx.fillStyle = T.wall; ctx.fill(); break;
       case 'sketch': {
         const P = it.pts || []; if (P.length < 2) break;
@@ -1163,6 +1261,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function hitItem(px, py) {
     const [wx, wy] = toWorld(px, py), r = room();
     const order = [...r.items].sort((a, b) => rank(b) - rank(a));
+    for (const it of r.items) {
+      if (!isWallItem(it)) continue;
+      const c = Math.cos(-rad(it.a)), s = Math.sin(-rad(it.a)), dx = wx - it.x, dy = wy - it.y;
+      const lx = dx * c - dy * s, ly = dx * s + dy * c, pad = 16 / sc, back = it.id === 'window' ? 0 : -it.d / 2;
+      if (Math.abs(lx) <= it.w / 2 + pad && ly >= back - pad && ly <= back + Math.max(pad * 1.6, it.id === 'door' ? it.d * .5 : 0)) return it;
+    }
     for (const it of order) {
       const c = Math.cos(-rad(it.a)), s = Math.sin(-rad(it.a)), dx = wx - it.x, dy = wy - it.y;
       const lx = dx * c - dy * s, ly = dx * s + dy * c;
@@ -1386,6 +1490,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (mode === 'move' && S.snap !== false) snapStruggle(d0);
     if (mode === 'draw') { finishDrawn(d0); draw(); return; }
     if (mode === 'pan') { draw(); return; }
+    if (mode === 'move' && d0.moved && S.snap !== false) {
+      // with Snap on, nothing is left poking out through a wall
+      const it = room() && room().items.find(i => i.uid === d0.uid), r = room();
+      if (it && !isWallItem(it) && outside(it, r)) { keepInside(it, r); if (outside(it, r)) { it.x = d0.x0; it.y = d0.y0; it.a = d0.a0; } }
+    }
     if (mode === 'hroom') {
       if (d0.moved) { save(); draw(); return; }
       S.view = 'room'; S.cur = d0.rid; sel = null; houseSel = null; save(); renderRooms(); fit(); draw(); renderPane(); return;
@@ -1583,13 +1692,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const st = statsFor(rm.items), has = rm.budget > 0, gap = has ? st.spent - rm.budget : 0;
       $('moneyTitle').textContent = rm.name;
       const items = st.its.filter(it => costOf(it) > 0).sort((a, b) => costOf(b) - costOf(a)).map(it => ({ it, r: rm }));
-      B.innerHTML = `<div class="m-hero"><span class="k">Spending in this room</span>
+      B.innerHTML = `<div class="m-jump" role="tablist" aria-label="Jump to another room"><button class="room-tab" data-mjump="__all">⌂ Whole house</button>${S.rooms.map(q => `<button class="room-tab ${q.id === rm.id ? 'on' : ''}" data-mjump="${q.id}">${esc(q.name)}</button>`).join('')}</div>
+        <div class="m-hero"><span class="k">Spending in this room</span>
           <div class="v">${money(st.spent)}${has ? ` <small>of ${money(rm.budget)}</small>` : ''}</div>
           ${has ? `<div class="meter ${gap > 0 ? 'over' : ''}"><span style="width:${Math.min(100, st.spent / rm.budget * 100)}%"></span></div>
           <span class="m-state ${gap > 0 ? 'over' : 'ok'}"><i>${gap > 0 ? '!' : '✓'}</i>${gap > 0 ? `${money(gap)} over the room budget` : `${money(-gap)} left in the room budget`}</span>` : `<span class="m-state">No room budget set</span>`}
           <div class="row"><button class="btn primary" id="mChange">Change how you get things</button><button class="btn" id="mGo" style="flex:0 0 auto">Show on plan</button></div></div>
         <div class="tiles">
-          <div class="tile"><span>Things to buy</span><b>${st.toBuy}</b><small>of ${st.its.length} in the room</small></div>
+          <div class="tile"><span>Things to buy in this room</span><b>${st.toBuy}</b><small>of ${st.its.length} piece${st.its.length === 1 ? '' : 's'} in ${esc(rm.name.toLowerCase())}</small></div>
           <div class="tile"><span>Share of all spending</span><b>${spent() ? Math.round(st.spent / spent() * 100) : 0}%</b><small>of ${money(spent())}</small></div>
           <div class="tile"><span>Bringing saves</span><b>${money(st.brought)}</b><small>vs buying new</small></div>
           <div class="tile"><span>Buying later</span><b>${money(st.later)}</b><small>not counted yet</small></div>
@@ -1597,6 +1707,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <div class="m-sec"><h3>How you're getting things</h3>${stackHTML(st)}</div>
         <div class="m-sec"><h3>What costs what</h3>${items.length ? itemBars(items, false) : '<p class="hint">Nothing to pay for in this room.</p>'}</div>`;
       $('mChange').onclick = () => roomSpendSheet(rm);
+      B.querySelectorAll('[data-mjump]').forEach(b => (b.onclick = () => { moneyRoom = b.dataset.mjump === '__all' ? null : b.dataset.mjump; renderMoney(); B.scrollTop = 0; }));
       $('mGo').onclick = () => { S.cur = rm.id; sel = null; save(); closeMoney(); refreshAll(); };
       return;
     }
@@ -1645,8 +1756,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     renderBudget();
     const P = $('pane');
     if (tab === 'add') {
-      P.innerHTML = `<div class="chips">${GROUPS.map(g => `<button class="chip ${g === group ? 'on' : ''}" data-g="${g}">${g}</button>`).join('')}</div>
-        <div class="grid">${CAT.filter(c => c.group === group).map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small>${uiMode === 'expanded' ? `<small>${(c.w / 100).toFixed(2)} × ${(c.d / 100).toFixed(2)} m · ${ftIn(c.w)} × ${ftIn(c.d)}</small>${c.prices ? `<small>Used ${money(Math.round(c.prices[1] * 0.45 / 5) * 5)} · Budget ${money(c.prices[0])}</small><small>Standard ${money(c.prices[1])} · Premium ${money(c.prices[2])}</small>` : ''}${c.essential ? '' : c.prices ? '<small>Nice to have</small>' : ''}` : ''}</button>`).join('')}
+      P.innerHTML = `<div class="cat-search"><input type="search" id="catSearch" placeholder="Search furniture, e.g. bunk bed or fridge" value="${esc(catQuery)}" aria-label="Search furniture" autocomplete="off"></div>
+        <div class="chips" id="catChips" ${catQuery ? 'hidden' : ''}>${GROUPS.map(g => `<button class="chip ${g === group ? 'on' : ''}" data-g="${g}">${g}</button>`).join('')}</div>
+        <div id="catGrid">${catGridHTML()}</div>`;
+      $('catSearch').oninput = e => { catQuery = e.target.value; $('catChips').hidden = !!catQuery.trim(); $('catGrid').innerHTML = catGridHTML(); };
+    } else if (false) {
+      P.innerHTML = `<div class="grid">${CAT.filter(c => c.group === group).map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small>${uiMode === 'expanded' ? `<small>${(c.w / 100).toFixed(2)} × ${(c.d / 100).toFixed(2)} m · ${ftIn(c.w)} × ${ftIn(c.d)}</small>${c.prices ? `<small>Used ${money(Math.round(c.prices[1] * 0.45 / 5) * 5)} · Budget ${money(c.prices[0])}</small><small>Standard ${money(c.prices[1])} · Premium ${money(c.prices[2])}</small>` : ''}${c.essential ? '' : c.prices ? '<small>Nice to have</small>' : ''}` : ''}</button>`).join('')}
         <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
     } else if (tab === 'item') {
       const it = room()?.items.find(i => i.uid === sel);
@@ -1717,6 +1832,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       };
     }
   }
+  let catQuery = '';
+  function catGridHTML() {
+    const q = catQuery.trim().toLowerCase();
+    const list = q ? CAT.filter(c => (c.name + ' ' + c.group + ' ' + (KEYWORDS[c.id] || '')).toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || c.name.toLowerCase().includes(q) || (KEYWORDS[c.id] || '').includes(q)) : CAT.filter(c => c.group === group);
+    if (q && !list.length) return `<div class="empty">Nothing called “${esc(catQuery)}”. Try another word, or add it as a custom item.</div><div class="grid"><button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
+    return `<div class="grid">${list.map(c => `<button class="cat-item" data-add="${c.id}"><b>${c.name}</b><small>${c.w} × ${c.d} cm · ${c.prices ? 'from ' + money(Math.round(c.prices[1] * 0.45 / 5) * 5) : 'no cost'}</small>${q ? `<small>${c.group}</small>` : ''}${uiMode === 'expanded' ? `<small>${(c.w / 100).toFixed(2)} × ${(c.d / 100).toFixed(2)} m · ${ftIn(c.w)} × ${ftIn(c.d)}</small>${c.prices ? `<small>Used ${money(Math.round(c.prices[1] * 0.45 / 5) * 5)} · New ${money(c.prices[1])}</small>` : ''}` : ''}</button>`).join('')}
+      <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
+  }
   $('pane').addEventListener('click', e => {
     const g = e.target.closest('[data-g]'); if (g) { group = g.dataset.g; renderPane(); return; }
     const a = e.target.closest('[data-add]'); if (!a) return;
@@ -1759,14 +1882,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="field"><label for="iw">Width (cm)</label><input id="iw" type="number" min="30" max="400" inputmode="numeric" value="${it.w}"></div>
       <div class="chips">${presets.map(v => `<button class="chip ${it.w === v ? 'on' : ''}" data-w="${v}">${v === 150 && door ? '150 double' : v + ' cm'}</button>`).join('')}</div>
       ${door ? `<div class="field"><span class="lbl">Hinge side</span><div class="seg"><button class="opt ${it.hinge !== 'R' ? 'on' : ''}" data-hinge="L"><b>Left</b><small>As seen from inside</small></button><button class="opt ${it.hinge === 'R' ? 'on' : ''}" data-hinge="R"><b>Right</b><small>As seen from inside</small></button></div></div>
+      <div class="row"><button class="btn" id="dFlipH">⇋ Flip hinge</button><button class="btn" id="dFlipS">⇅ Open the other way</button></div>
       <div class="field"><span class="lbl">Opens</span><div class="seg"><button class="opt ${it.swing !== 'out' ? 'on' : ''}" data-swing="in"><b>Into the room</b><small>Keep the swing clear</small></button><button class="opt ${it.swing === 'out' ? 'on' : ''}" data-swing="out"><b>Outward</b><small>No space needed inside</small></button></div></div>` : ''}
-      <p style="margin:0;color:var(--muted);font-size:13px">On the ${wallName.toLowerCase()} wall. Drag it along any wall, or drag a square end handle to resize.</p>
+      <p style="margin:0;color:var(--muted);font-size:13px">${door ? 'Doors turn by themselves to face into the room. To turn one round, use the buttons above or drag it onto another wall. ' : ''}${typeof it.wall === 'number' ? 'On a wall of this room.' : `On the ${wallName.toLowerCase()} wall.`} Drag it along any wall, or drag a square end handle to resize.</p>
       <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>
       ${uiMode === 'expanded' ? moreDetail(it) : ''}`;
     const upd = (re) => { attachToWall(it, room(), it.wall); save(); draw(); if (re) renderPane(); };
     $('iname').oninput = e => { it.name = e.target.value || (door ? 'Door' : 'Window'); save(); draw(); };
     $('iw').onchange = e => { it.w = Math.max(30, Math.min(400, Math.round(+e.target.value) || it.w)); if (door) it.d = it.w; upd(true); };
     P.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => { it.w = +b.dataset.w; if (door) it.d = it.w; upd(true); }));
+    if ($('dFlipH')) $('dFlipH').onclick = () => { it.hinge = it.hinge === 'R' ? 'L' : 'R'; upd(true); };
+    if ($('dFlipS')) $('dFlipS').onclick = () => { it.swing = it.swing === 'out' ? 'in' : 'out'; upd(true); };
     P.querySelectorAll('[data-hinge]').forEach(b => (b.onclick = () => { it.hinge = b.dataset.hinge; upd(true); }));
     P.querySelectorAll('[data-swing]').forEach(b => (b.onclick = () => { it.swing = b.dataset.swing; upd(true); }));
     $('dup').onclick = () => { const c = { ...it, uid: S.uid++, x: it.x + it.w + 20, y: it.y + it.w + 20 }; attachToWall(c, room(), it.wall); room().items.push(c); sel = c.uid; save(); draw(); renderPane(); toast('Duplicated'); };
@@ -2838,11 +2964,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!sw) return;
     const dy = e.clientY - sw.y, el = sw.el; sw = null;
     if (dy > 35) down();
-    else if (dy < -35 && (uiMode === 'expanded' || dy < -200)) { openMoney(); setUI('normal'); }
+    else if (dy < -35 && (uiMode === 'expanded' || dy < -200)) { openMoney(S.view === 'room' && room() ? room().id : null); setUI('normal'); }
     else if (dy < -35) up();
     else if (el.id === 'grab') setUI(uiMode === 'normal' ? 'tucked' : 'normal');  // a tap on the handle toggles too
   });
-  $('grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUI(uiMode === 'normal' ? 'tucked' : 'normal'); } if (e.key === 'ArrowUp') { e.preventDefault(); if (uiMode === 'expanded') { openMoney(); setUI('normal'); } else up(); } if (e.key === 'ArrowDown') { e.preventDefault(); down(); } });
+  $('grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setUI(uiMode === 'normal' ? 'tucked' : 'normal'); } if (e.key === 'ArrowUp') { e.preventDefault(); if (uiMode === 'expanded') { openMoney(S.view === 'room' && room() ? room().id : null); setUI('normal'); } else up(); } if (e.key === 'ArrowDown') { e.preventDefault(); down(); } });
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
