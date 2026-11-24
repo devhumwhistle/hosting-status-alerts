@@ -967,6 +967,20 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return done();
   }
 
+  // which wall a dragged door/window should sit on: the one it's on, unless the finger is clearly nearer another
+  function keepWall(it, r, px, py) {
+    const margin = 35;
+    if (!r.shape) {
+      const d = { T: py, B: r.l - py, L: px, R: r.w - px };
+      const best = Object.keys(d).sort((a, b) => d[a] - d[b])[0];
+      return d[it.wall] != null && d[best] + margin > d[it.wall] ? it.wall : best;
+    }
+    const E = shapeEdges(r.shape).filter(e => !e.curved && e.len >= 40);
+    if (!E.length) return undefined;
+    const dist = e => { const t = Math.max(0, Math.min(e.len, (px - e.A.x) * e.ux + (py - e.A.y) * e.uy)); return Math.hypot(px - (e.A.x + e.ux * t), py - (e.A.y + e.uy * t)); };
+    const best = E.reduce((a, b) => (dist(b) < dist(a) ? b : a)), cur = E.find(e => e.i === it.wall);
+    return cur && dist(best) + margin > dist(cur) ? cur.i : best.i;
+  }
   // doors and windows always sit on the nearest wall and slide along it
   function attachToWall(it, r, prefer) {
     if (r.shape) return attachShaped(it, r, prefer);
@@ -987,6 +1001,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const c = Math.cos(rad(it.a)), sn = Math.sin(rad(it.a));
     const at = (lx, ly) => [it.x + lx * c - ly * sn, it.y + lx * sn + ly * c];
     return { R: at(it.w / 2, 0), L: at(-it.w / 2, 0), B: at(0, it.d / 2), T: at(0, -it.d / 2) };
+  }
+  // the resize handles of a door/window, a little way beyond each end along the wall (screen coords)
+  function wallHandles(it) {
+    const [a, b] = wallEnds(it).map(([x, y]) => toScreen(x, y)), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    return [[a[0] - ux * 16, a[1] - uy * 16], [b[0] + ux * 16, b[1] + uy * 16]];
   }
   function wallEnds(it) {
     const c = Math.cos(rad(it.a)), sn = Math.sin(rad(it.a));
@@ -1224,7 +1243,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       ctx.strokeStyle = T.accent; ctx.lineWidth = 2;
       ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
       if (isWallItem(s)) {
-        for (const [wx, wy] of wallEnds(s)) { const [x, y] = toScreen(wx, wy); ctx.fillStyle = T.surface; ctx.strokeStyle = T.accent; ctx.lineWidth = 2; rr(x - 8, y - 8, 16, 16, 4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.lineWidth = 1.5; ctx.stroke(); }
+        for (const [x, y] of wallHandles(s)) { ctx.fillStyle = T.surface; ctx.strokeStyle = T.accent; ctx.lineWidth = 2; rr(x - 8, y - 8, 16, 16, 4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.lineWidth = 1.5; ctx.stroke(); }
       } else {
         const m = edgeMids(s);
         for (const k of ['R', 'L', 'B', 'T']) {
@@ -1384,8 +1403,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     const s = r.items.find(i => i.uid === sel);
     if (s && isWallItem(s)) {
-      const ends = wallEnds(s).map(([x, y]) => toScreen(x, y));
-      const i = ends.findIndex(([x, y]) => Math.hypot(px - x, py - y) < 18);
+      const ends = wallHandles(s);
+      const i = ends.findIndex(([x, y]) => Math.hypot(px - x, py - y) < 13);
       if (i >= 0) {
         const fixed = wallEnds(s)[1 - i];
         drag = { mode: 'resize', uid: s.uid, fixed, side: i === 0 ? -1 : 1, x0: s.x, y0: s.y, a0: s.a, w0: s.w, d0: s.d };
@@ -1475,7 +1494,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     } else {
       const [wx, wy] = toWorld(px, py);
       it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
-      if (isWallItem(it)) { attachToWall(it, room()); drag.walls = [it.wall]; }
+      if (isWallItem(it)) { attachToWall(it, room(), keepWall(it, room(), wx, wy)); drag.walls = [it.wall]; }
       else {
         drag.walls = S.snap === false ? [] : snapToWalls(it, room());
         // count each time the piece jumps onto a different wall or lets go of one
@@ -1492,6 +1511,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!drag) return;
     const d0 = drag, mode = drag.mode; drag = null;
     if (mode === 'move' && S.snap !== false) snapStruggle(d0);
+    if (mode === 'move' && !d0.moved) noteTap(d0.uid); else if (mode === 'move' || mode === 'resize' || mode === 'rotate' || mode === 'edge') taps = { uid: null, n: 0, t: 0 };
     if (mode === 'draw') { finishDrawn(d0); draw(); return; }
     if (mode === 'pan') { draw(); return; }
     if (mode === 'move' && d0.moved && S.snap !== false) {
@@ -2253,6 +2273,46 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   };
   shc.addEventListener('pointerup', shEnd); shc.addEventListener('pointercancel', shEnd);
   window.addEventListener('resize', () => { if (!$('shaper').hidden) shResize(false); });
+
+  // ---------------- "what are you trying to do?" ----------------
+  let taps = { uid: null, n: 0, t: 0 }; const askedAt = {};
+  function noteTap(uid) {
+    const now = Date.now();
+    if (taps.uid !== uid || now - taps.t > 8000) taps = { uid, n: 0, t: now };
+    taps.n++; taps.t = now;
+    if (taps.n >= 3 && !(askedAt[uid] && now - askedAt[uid] < 45000)) { askedAt[uid] = now; taps = { uid: null, n: 0, t: 0 }; const it = room() && room().items.find(i => i.uid === uid); if (it) helpSurvey(it); }
+  }
+  function helpSurvey(it, pick) {
+    const wall = isWallItem(it), door = it.id === 'door', nm = lc(it.name.replace(/ \(swing\)/, ''));
+    const HOW = {
+      move: { q: `Move the ${nm}`, a: wall ? `Press anywhere on the ${nm} and drag it along the wall. To put it on a different wall, keep dragging until your finger is over that wall. Tip: don’t start on the small square handles at its ends; those change its width.` : `Press on the ${nm} and drag it. If it keeps jumping onto walls, tap “Snap: On” at the bottom of the plan to turn snapping off for a moment.`, act: wall ? null : ['snapoff', 'Turn Snap off for now'] },
+      turn: { q: `Turn or rotate it`, a: door ? 'Doors turn by themselves to face into the room. In the Item tab use “Flip hinge” or “Open the other way”, or drag the door onto another wall.' : wall ? 'Windows always line up with their wall. Drag it onto another wall to change which way it faces.' : `Grab one of the round handles on its corners and spin it, or use the ↺ 90° and ↻ 90° buttons in the Item tab.`, act: door ? ['flip', 'Flip the hinge now'] : wall ? null : ['rot', 'Turn it 90° now'] },
+      size: { q: `Make it bigger or smaller`, a: wall ? 'Drag one of the small square handles at its ends along the wall, or pick a width in the Item tab.' : 'Drag one of the bars in the middle of its sides, or type a width and depth in the Item tab.', act: ['item', 'Open its settings'] },
+      settings: { q: `See or change its details`, a: 'Its name, size, price and more are in the Item tab below. Swipe the drawer up for even more detail.', act: ['item', 'Open its settings'] },
+      del: { q: `Delete it`, a: 'Tap it, then press Remove at the bottom of the Item tab. On a computer you can also press Backspace. Undo brings it back.', act: ['delete', `Delete the ${nm} now`] },
+      other: { q: `Something else`, a: 'No problem. Tap a piece once to select it and see its settings in the Item tab. Edit room shape, Draw and Notes are at the edges of the plan.', act: null },
+    };
+    if (!pick) {
+      openSheet(`<h2>What are you trying to do with the ${esc(nm)}?</h2><p>You tapped it a few times. Pick one and we’ll show you how.</p>
+        <div class="menu-list">${Object.entries(HOW).map(([k, v]) => `<button class="mi" data-want="${k}"><b>${esc(v.q)}</b></button>`).join('')}</div>
+        <button class="btn" id="svClose">Close</button>`);
+      $('sheet').querySelectorAll('[data-want]').forEach(b => (b.onclick = () => helpSurvey(it, b.dataset.want)));
+      $('svClose').onclick = closeSheet; return;
+    }
+    const v = HOW[pick];
+    openSheet(`<div class="eyebrow" style="color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">How to</div><h2>${esc(v.q)}</h2><p style="color:var(--ink)">${esc(v.a)}</p>
+      ${v.act ? `<button class="btn primary" id="svAct">${esc(v.act[1])}</button>` : ''}<div class="row"><button class="btn" id="svBack">‹ Something else</button><button class="btn" id="svOk">Got it</button></div>`);
+    $('svBack').onclick = () => helpSurvey(it); $('svOk').onclick = closeSheet;
+    if ($('svAct')) $('svAct').onclick = () => {
+      const r = room(), a = v.act[0];
+      if (a === 'snapoff') { S.snap = false; save(); syncSnap(); toast('Snap is off. Turn it back on when you’re done'); }
+      if (a === 'flip') { it.hinge = it.hinge === 'R' ? 'L' : 'R'; save(); draw(); toast('Hinge flipped'); }
+      if (a === 'rot') { it.a = (Math.round(it.a / 90) * 90 + 90) % 360; save(); draw(); }
+      if (a === 'item') { sel = it.uid; setTab('item'); setUI('normal'); draw(); }
+      if (a === 'delete') { r.items = r.items.filter(i => i !== it); sel = null; save(); draw(); renderPane(); toast(`Deleted. Undo brings it back`); }
+      closeSheet();
+    };
+  }
 
   // ---------------- what's wrong, why, and how to fix it ----------------
   const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
