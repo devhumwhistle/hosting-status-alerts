@@ -2099,7 +2099,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     add: { ico: '▦', label: 'Add furniture', run: () => { closeHome(); S.view = 'room'; setUI('normal'); setTab('add'); refreshAll(); } },
     list: { ico: '☰', label: 'Shopping list', run: () => { closeHome(); setUI('normal'); setTab('list'); } },
     savings: { ico: '↓', label: 'Ways to save', run: () => { closeHome(); setUI('normal'); setTab('budget'); } },
-    budget: { ico: '◎', label: 'Furniture budget', run: () => budgetSheet() },
+    budget: { ico: '◎', label: 'Interior budget', run: () => budgetSheet() },
     settings: { ico: '⚙', label: 'Settings', run: () => openSettings() },
     designs: { ico: '◧', label: 'Room designs', run: () => { closeHome(); S.view = 'room'; refreshAll(); if (room()) designsSheet(); } },
     newHouse: { ico: '✚', label: 'New house', run: () => newHouse() },
@@ -2200,7 +2200,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="field"><label for="hHave">Money you have for the move (${esc(c)})</label><input id="hHave" type="number" min="0" step="any" inputmode="decimal" value="${v(m.have)}" placeholder="0"></div>
       <div class="row"><div class="field"><label for="hPrice">House price (${esc(c)})</label><input id="hPrice" type="number" min="0" step="any" inputmode="decimal" value="${v(m.price)}" placeholder="0"></div>
         <div class="field"><label for="hDep">Deposit (${esc(c)})</label><input id="hDep" type="number" min="0" step="any" inputmode="decimal" value="${v(m.deposit)}" placeholder="0"></div></div>
-      <div class="field"><label for="hFurn">Furniture budget (${esc(c)})</label><input id="hFurn" type="number" min="0" step="50" inputmode="numeric" value="${v(d.budget)}"></div>
+      <div class="field"><label for="hFurn">Interior budget (${esc(c)})</label><input id="hFurn" type="number" min="0" step="50" inputmode="numeric" value="${v(d.budget)}"></div>
       <span class="lbl">Rooms</span>
       <div class="menu-list">${(d.rooms || []).map(r => `<div class="rrow"><span><b>${esc(r.name)}</b><small>${(r.w / 100).toFixed(2)} × ${(r.l / 100).toFixed(2)} m</small></span><button class="btn sm" data-hre="${r.id}">Edit</button><button class="btn sm danger" data-hrd="${r.id}">Delete</button></div>`).join('') || '<p style="margin:0">No rooms yet.</p>'}</div>
       <button class="mb-add" id="hAddRoom">+ Add a room</button>
@@ -2269,7 +2269,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="field"><label for="nhHave">Money you have for the move (${esc(c)})</label><input id="nhHave" type="number" min="0" step="any" inputmode="decimal" placeholder="Savings you can put in"></div>
       <div class="row"><div class="field"><label for="nhPrice">House price (${esc(c)})</label><input id="nhPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
         <div class="field"><label for="nhDep">Deposit (${esc(c)})</label><input id="nhDep" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div></div>
-      <div class="field"><label for="nhFurn">Furniture budget (${esc(c)})</label><input id="nhFurn" type="number" min="0" step="50" inputmode="numeric" value="5000"></div>
+      <div class="field"><label for="nhFurn">Interior budget (${esc(c)})</label><input id="nhFurn" type="number" min="0" step="50" inputmode="numeric" value="5000"></div>
       <div class="row"><button class="btn" id="nhCancel">Cancel</button><button class="btn primary" id="nhOk">Add house</button></div>`);
     $('nhCancel').onclick = closeSheet;
     $('nhOk').onclick = () => {
