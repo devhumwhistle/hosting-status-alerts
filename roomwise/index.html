@@ -364,6 +364,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .draw-bar button { border: 0; background: transparent; color: var(--bg); font-weight: 700; font-size: 13px; padding: 8px 11px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
 .draw-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
 .draw-bar .dd { background: var(--bg); color: var(--ink); }
+.group-bar { left: 12px; right: 12px; transform: none; flex-wrap: wrap; justify-content: center; align-items: center; }
+.group-bar .gcount { color: var(--bg); font-size: 12px; font-weight: 600; padding: 0 6px; opacity: .8; white-space: nowrap; }
+.group-bar button:disabled { opacity: .4; cursor: default; }
 #app.readonly #roomDraw { display: none; }
 #app.drawing #plan { cursor: crosshair; }
 .plan-left { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; display: flex; gap: 6px; z-index: 2; }
@@ -492,8 +495,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="status" id="status"></div>
     <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomDraw" aria-label="Draw boxes, lines and sketches">✎ Draw</button><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
-    <div class="plan-left" id="planLeft"><button class="shape-btn" id="shapeBtn" aria-label="Edit room shape">⬠ Edit room shape</button><button class="snap-toggle" id="snapBtn" aria-pressed="true">Snap: On</button></div>
+    <div class="plan-left" id="planLeft"><button class="shape-btn" id="shapeBtn" aria-label="Edit room shape">⬠ Edit room shape</button><button class="snap-toggle" id="snapBtn" aria-pressed="true">Snap: On</button><button class="shape-btn" id="roomGroup" aria-label="Select several pieces to resize or space out">⬚ Select</button></div>
     <div class="draw-bar" id="drawBar" hidden role="toolbar" aria-label="Drawing tools"><button data-dt="box" aria-pressed="true">▭ Box</button><button data-dt="line" aria-pressed="false">╱ Line</button><button data-dt="pen" aria-pressed="false">✎ Pen</button><button id="drawDone" class="dd">Done</button></div>
+    <div class="draw-bar group-bar" id="groupBar" hidden role="toolbar" aria-label="Selected pieces"></div>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
   </div>
@@ -1257,6 +1261,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
 
     if (drag && drag.mode === 'draw') drawPreview(drag);
+    if (groupMode) {
+      ctx.save(); ctx.strokeStyle = T.accent; ctx.lineWidth = 2.5;
+      for (const it of r.items) if (picked.has(it.uid)) { const P = corners(it).map(([x, y]) => toScreen(x, y)); ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); }
+      if (drag && drag.mode === 'lasso') { const [ax, ay] = toScreen(drag.x0, drag.y0), [bx, by] = toScreen(drag.x1, drag.y1); ctx.fillStyle = T.accent; ctx.globalAlpha = .12; ctx.fillRect(ax, ay, bx - ax, by - ay); ctx.globalAlpha = 1; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeRect(ax, ay, bx - ax, by - ay); ctx.setLineDash([]); }
+      ctx.restore();
+    }
     // selection: outline, size, rotate handles on every corner
     const s = r.items.find(i => i.uid === sel);
     if (s) {
@@ -1327,7 +1337,59 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // ---- view: pinch zoom, two-finger pan, one-finger pan on empty floor, wheel zoom ----
   const ptrs = new Map(); let pinch = null, selectHints = 0;
   let drawTool = null, drawHinted = false;
+  // ---------------- select several: drag a box over pieces, then resize them together or match & space ----------------
+  let groupMode = false, picked = new Set();
+  const groupable = it => !isWallItem(it) && C[it.id]?.shape !== 'door';
+  const groupItems = () => { const r = room(); return r ? r.items.filter(it => picked.has(it.uid)) : []; };
+  function twins() { const by = {}; for (const it of groupItems()) (by[it.id] = by[it.id] || []).push(it); return Object.values(by).filter(a => a.length > 1); }
+  function setGroupMode(on) {
+    groupMode = on; picked = new Set(); if (on && drawTool) setDrawTool(null);
+    if (on) { sel = null; renderPane(); }
+    $('app').classList.toggle('drawing', on || !!drawTool); $('roomGroup').setAttribute('aria-pressed', on);
+    renderGroupBar(); draw();
+    if (on) toast('Drag a box over the pieces you want');
+  }
+  function renderGroupBar() {
+    const b = $('groupBar'); b.hidden = !groupMode; if (!groupMode) return;
+    const n = picked.size, tw = twins().length;
+    b.innerHTML = `<span class="gcount">${n ? `${n} selected` : 'Drag over pieces'}</span><button data-g="smaller" ${n ? '' : 'disabled'}>− Smaller</button><button data-g="bigger" ${n ? '' : 'disabled'}>+ Bigger</button>${tw ? '<button data-g="match">⇔ Match &amp; space</button>' : ''}<button data-g="done" class="dd">Done</button>`;
+  }
+  function groupScale(f) {
+    const its = groupItems(); if (!its.length) return;
+    for (const it of its) { it.w = Math.max(10, Math.min(1000, Math.round(it.w * f))); it.d = Math.max(10, Math.min(1000, Math.round(it.d * f))); }
+    save(); draw(); renderGroupBar();
+    toast(`${its.length} piece${its.length > 1 ? 's' : ''} ${f > 1 ? 'bigger' : 'smaller'} by 10%`);
+  }
+  function groupMatch() {
+    const sets = twins(); if (!sets.length) return;
+    const names = [];
+    for (const set of sets) {
+      // same size: the average of the picked, to the nearest 5 cm; same turn as the first one
+      const w = Math.round(set.reduce((t, i) => t + i.w, 0) / set.length / 5) * 5, d = Math.round(set.reduce((t, i) => t + i.d, 0) / set.length / 5) * 5;
+      set.forEach(i => { i.w = w; i.d = d; i.a = set[0].a; });
+      // evenly spread: along the direction they're most spread out, the two end ones stay, the rest share the space equally
+      const xs = set.map(i => i.x), ys = set.map(i => i.y), horiz = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys);
+      const k = horiz ? 'x' : 'y', o = horiz ? 'y' : 'x', sorted = [...set].sort((a, b) => a[k] - b[k]);
+      const a0 = sorted[0][k], a1 = sorted[sorted.length - 1][k], line = Math.round(set.reduce((t, i) => t + i[o], 0) / set.length);
+      const nearLine = set.every(i => Math.abs(i[o] - line) < Math.max(w, d));
+      // never closer than their own size plus a 10 cm gap; stays centred on the same spot and inside the room
+      const turned = Math.round(((set[0].a % 180) + 180) % 180) === 90, along = horiz ? (turned ? d : w) : (turned ? w : d), r = room(), lim = horiz ? r.w : r.l;
+      let step = (a1 - a0) / (sorted.length - 1), mid = (a0 + a1) / 2;
+      if (step < along + 10) step = along + 10;
+      const span = step * (sorted.length - 1); mid = Math.max(along / 2 + span / 2, Math.min(lim - along / 2 - span / 2, mid));
+      sorted.forEach((it, j) => { it[k] = Math.round(mid - span / 2 + step * j); if (nearLine) it[o] = line; });
+      names.push(`${set.length} × ${lc(C[set[0].id]?.name || set[0].name)}`);
+    }
+    save(); draw(); renderGroupBar();
+    toast(`Made the same size and evenly spaced: ${names.join(', ')}`);
+  }
+  $('roomGroup').addEventListener('click', () => setGroupMode(!groupMode));
+  $('groupBar').addEventListener('click', e => {
+    const g = e.target.closest('[data-g]')?.dataset.g; if (!g) return;
+    if (g === 'done') setGroupMode(false); else if (g === 'bigger') groupScale(1.1); else if (g === 'smaller') groupScale(1 / 1.1); else if (g === 'match') groupMatch();
+  });
   function setDrawTool(t) {
+    if (t && groupMode) { groupMode = false; picked = new Set(); $('groupBar').hidden = true; $('roomGroup').setAttribute('aria-pressed', false); }
     drawTool = t; $('drawBar').hidden = !t; $('app').classList.toggle('drawing', !!t);
     $('drawBar').querySelectorAll('[data-dt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dt === t));
     $('roomDraw').setAttribute('aria-pressed', !!t);
@@ -1428,6 +1490,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (ptrs.size === 2) { startPinch(); return; }
     if (ptrs.size > 2 || pinch) return;
     if (readOnly()) { if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy }; return; }
+    if (groupMode && S.view !== 'house') { const [wx, wy] = toWorld(px, py); drag = { mode: 'lasso', x0: wx, y0: wy, x1: wx, y1: wy }; draw(); return; }
     if (drawTool && S.view !== 'house') { const [wx, wy] = toWorld(px, py), g = planZoom() >= 3 ? 1 : 5, x = drawTool === 'pen' ? wx : Math.round(wx / g) * g, y = drawTool === 'pen' ? wy : Math.round(wy / g) * g; drag = { mode: 'draw', tool: drawTool, x0: x, y0: y, x1: x, y1: y, pts: [[wx, wy]], t: performance.now(), lx: px, ly: py, speed: 1 }; draw(); return; }
     if (S.view === 'house') {
       const [wx, wy] = toWorld(px, py);
@@ -1496,6 +1559,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       draw(); return;
     }
     if (drag && drag.mode === 'draw') { updateDraw(drag, px, py); draw(); return; }
+    if (drag && drag.mode === 'lasso') { const [wx, wy] = toWorld(px, py); drag.x1 = wx; drag.y1 = wy; draw(); return; }
     if (!drag) { const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
     if (drag.mode === 'pan') {
       if (Math.hypot(px - drag.sx, py - drag.sy) < 4 && !drag.panned) return;
@@ -1561,6 +1625,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (mode === 'move' && S.snap !== false && !d0.free) snapStruggle(d0);
     if (mode === 'move' && !d0.moved) noteTap(d0.uid); else if (mode === 'move' || mode === 'resize' || mode === 'rotate' || mode === 'edge') taps = { uid: null, n: 0, t: 0 };
     if (mode === 'draw') { finishDrawn(d0); draw(); return; }
+    if (mode === 'lasso') {
+      const x0 = Math.min(d0.x0, d0.x1), x1 = Math.max(d0.x0, d0.x1), y0 = Math.min(d0.y0, d0.y1), y1 = Math.max(d0.y0, d0.y1), r = room();
+      if (x1 - x0 < 5 && y1 - y0 < 5) { const it = hitItem(...toScreen(d0.x0, d0.y0)); if (it && groupable(it)) { picked.has(it.uid) ? picked.delete(it.uid) : picked.add(it.uid); } }  // a tap adds or removes one piece
+      else picked = new Set(r.items.filter(it => groupable(it) && it.x >= x0 && it.x <= x1 && it.y >= y0 && it.y <= y1).map(it => it.uid));
+      renderGroupBar(); draw();
+      if (picked.size && twins().length) toast('Some of these match. Tap “Match & space” to make them the same size and evenly spaced');
+      return;
+    }
     if (mode === 'pan') { draw(); return; }
     if (mode === 'move' && d0.moved && S.snap !== false && !d0.free) {
       // with Snap on, nothing is left poking out through a wall
@@ -1606,6 +1678,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if ($('addFloor')) $('addFloor').onclick = () => { closeSheet(); goFloor(n); };
   }
   $('rooms').addEventListener('click', e => {
+    if (groupMode && e.target.closest('button')) setGroupMode(false);
     if (e.target.closest('#floorBtn')) { floorSheet(); return; }
     if (e.target.id === 'addRoom') { roomSheet(null); return; }
     if (e.target.closest('[data-house]')) { S.view = 'house'; sel = null; houseSel = null; packHouse(); save(); renderRooms(); fit(); draw(); renderPane(); return; }
@@ -3226,7 +3299,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (drawTool) { setDrawTool(null); return; } if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (!$('shaper').hidden) { closeShaper(); return; } if (uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (groupMode) { setGroupMode(false); return; } if (drawTool) { setDrawTool(null); return; } if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (!$('shaper').hidden) { closeShaper(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
