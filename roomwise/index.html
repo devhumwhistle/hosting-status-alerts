@@ -731,7 +731,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const activeDesign = rm => rm.designs && rm.designs.find(x => x.id === rm.design);
   // history: every save is a step; quick bursts (typing a name) become one step; switching rooms isn't a step
   let undoStack = [], redoStack = [], lastSnap = null, lastPush = 0;
-  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined, view: undefined });
+  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined, view: undefined, hideWarn: undefined });
   const save = () => {
     for (const rm of S.rooms) { const d = activeDesign(rm); if (d) d.items = rm.items; } // the open design always holds the latest changes
     const now = snap();
@@ -751,8 +751,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (su) { const drawing = typeof shMode !== 'undefined' && shMode === 'draw' && draft.length; su.disabled = !drawing && !undoStack.length; sr.disabled = !redoStack.length; }
   }
   function restore(json) {
-    const cur = S.cur, view = S.view;
-    S = JSON.parse(json); S.view = view;
+    const cur = S.cur, view = S.view, snapOn = S.snap, hideWarn = S.hideWarn;
+    S = JSON.parse(json); S.view = view; S.snap = snapOn; S.hideWarn = hideWarn;
     S.cur = S.rooms.some(x => x.id === cur) ? cur : (S.rooms[0] || {}).id || null;
     S.rooms.forEach(ensureDesigns);
     lastSnap = json; lastPush = 0; sel = null; drag = null;
@@ -1094,7 +1094,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     for (const r of S.rooms) {
       const [fx, fy] = toScreen(r.hx, r.hy), fw = r.w * sc, fh = r.l * sc;
-      if (bad.has(r.id)) { ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(fx + 2, fy + 2, fw - 4, fh - 4); ctx.setLineDash([]); }
+      if (bad.has(r.id) && !S.hideWarn) { ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(fx + 2, fy + 2, fw - 4, fh - 4); ctx.setLineDash([]); }
       if (houseSel === r.id) { ctx.strokeStyle = T.accent; ctx.lineWidth = 3; ctx.strokeRect(fx + 1.5, fy + 1.5, fw - 3, fh - 3); }
       // name tag
       const sp = roomSpent(r), over = r.budget > 0 && sp > r.budget;
@@ -1106,11 +1106,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         ctx.strokeStyle = houseSel === r.id ? T.accent : T.line; ctx.lineWidth = 1; ctx.stroke();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = T.ink; ctx.font = '700 12px Inter, sans-serif'; ctx.fillText(l1, cx, cy - 8, tw - 8);
-        ctx.fillStyle = over ? T.danger : T.muted; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText(l2, cx, cy + 8, tw - 8);
+        ctx.fillStyle = over && !S.hideWarn ? T.danger : T.muted; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText(l2, cx, cy + 8, tw - 8);
       }
     }
     const area = S.rooms.reduce((a, r) => a + r.w * r.l, 0) / 10000, sp = spent();
-    $('status').innerHTML = `<span>${S.rooms.length} rooms · ${area.toFixed(1)} m²</span><button class="schip ${sp > S.budget ? 'bad' : ''}" id="houseMoney">${money(sp)} of ${money(S.budget)} ›</button>` + (bad.size ? '<span class="bad">Rooms overlap</span>' : '');
+    $('status').innerHTML = `<span>${S.rooms.length} rooms · ${area.toFixed(1)} m²</span><button class="schip ${sp > S.budget && !S.hideWarn ? 'bad' : ''}" id="houseMoney">${money(sp)} of ${money(S.budget)} ›</button>` + (bad.size ? '<span class="bad">Rooms overlap</span>' : '');
   }
 
   // ---------------- canvas ----------------
@@ -1230,11 +1230,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(rad(it.a));
       if (it.later) ctx.globalAlpha = .35;
       drawShape(it, it.w * sc, it.d * sc);
-      if (pr.bad.has(it.uid)) { ctx.globalAlpha = 1; ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(-it.w * sc / 2, -it.d * sc / 2, it.w * sc, it.d * sc); ctx.setLineDash([]); }
+      if (pr.bad.has(it.uid) && !S.hideWarn) { ctx.globalAlpha = 1; ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(-it.w * sc / 2, -it.d * sc / 2, it.w * sc, it.d * sc); ctx.setLineDash([]); }
       ctx.restore();
       // upright label
       const shape = C[it.id]?.shape;
-      if (shape !== 'window' && shape !== 'rad' && shape !== 'door' && Math.min(it.w, it.d) * sc > 26 && it.w * sc > 46) {
+      if (shape !== 'window' && shape !== 'rad' && shape !== 'door' && shape !== 'sketch' && shape !== 'drawnline' && Math.min(it.w, it.d) * sc > 26 && it.w * sc > 46) {
         ctx.fillStyle = T.ink; ctx.globalAlpha = it.later ? .4 : .85; ctx.font = '600 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const maxw = Math.max(it.w, it.d) * sc - 6; let label = it.name;
         while (ctx.measureText(label).width > maxw && label.length > 3) label = label.slice(0, -2) + '…';
@@ -1279,10 +1279,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function renderStatus(pr) {
     let h = '';
     const rm = room();
-    if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
-    if (pr.clashes) h += `<button class="schip bad" data-prob="overlap">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''} ›</button>`;
-    if (pr.doorsBlocked) h += `<button class="schip bad" data-prob="door">Door swing blocked ›</button>`;
-    if (pr.out) h += `<button class="schip bad" data-prob="outside">${pr.out} outside the room ›</button>`;
+    if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget && !S.hideWarn ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
+    const nWarn = (pr.clashes || 0) + (pr.doorsBlocked || 0) + (pr.out || 0);
+    if (S.hideWarn) { if (nWarn) h += `<button class="schip" id="warnToggle" aria-pressed="true">${nWarn} warning${nWarn > 1 ? 's' : ''} hidden · Show</button>`; }
+    else {
+      if (pr.clashes) h += `<button class="schip bad" data-prob="overlap">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''} ›</button>`;
+      if (pr.doorsBlocked) h += `<button class="schip bad" data-prob="door">Door swing blocked ›</button>`;
+      if (pr.out) h += `<button class="schip bad" data-prob="outside">${pr.out} outside the room ›</button>`;
+      if (nWarn) h += `<button class="schip" id="warnToggle" aria-pressed="false">✕ Hide warnings</button>`;
+    }
     $('status').innerHTML = h;
   }
 
@@ -1350,7 +1355,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       it = { uid: S.uid++, id: 'sketch', name: 'Sketch', w: Math.round(w), d: Math.round(h), x: cx, y: cy, a: 0, tier: 'standard', later: false, pts: d.pts.map(([px, py]) => [+((px - cx) / w).toFixed(3), +((py - cy) / h).toFixed(3)]) };
     }
     if (d.tool === 'box' && S.snap !== false) snapToWalls(it, r);
-    r.items.push(it); sel = it.uid; save(); draw(); renderPane();
+    // no selection box around what you just drew; tap it later if you want to move or delete it
+    r.items.push(it); sel = null; save(); draw(); renderPane();
   }
   function drawPreview(d) {
     ctx.save(); ctx.strokeStyle = T.accent; ctx.fillStyle = T.accent; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -2420,6 +2426,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   function probCallout(it) {
     const r = room(); if (!r) return '';
+    if (S.hideWarn) return '';
     const ps = problemList(r).filter(p => involves(p, it.uid)); if (!ps.length) return '';
     const d = describe(ps[0]);
     return `<div class="callout over why-red"><b>Why it’s outlined in red:</b> ${esc(d.title)}. ${esc(d.why)}${ps.length > 1 ? ` (and ${ps.length - 1} more)` : ''}<button class="btn sm" data-whyred="${it.uid}">How to fix it ›</button></div>`;
@@ -2493,7 +2500,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('roomDraw').addEventListener('click', () => setDrawTool(drawTool ? null : 'box'));
   $('shapeBtn').addEventListener('click', () => { if (room()) openShaper(room().id); });
   $('drawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b) setDrawTool(b.dataset.dt); if (e.target.id === 'drawDone') setDrawTool(null); });
-  $('status').addEventListener('click', e => { if (e.target.closest('[data-prob]')) { problemsSheet(null, e.target.closest('[data-prob]').dataset.prob); return; } if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
+  $('status').addEventListener('click', e => { if (e.target.closest('#warnToggle')) { S.hideWarn = !S.hideWarn; save(); draw(); renderPane(); toast(S.hideWarn ? 'Warnings hidden. Tap “Show” to bring them back' : 'Warnings showing again'); return; } if (e.target.closest('[data-prob]')) { problemsSheet(null, e.target.closest('[data-prob]').dataset.prob); return; } if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---------------- Budget & costs: the whole move, kept off the planning screens ----------------
   const MOVE_SECTIONS = [
