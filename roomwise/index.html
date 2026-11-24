@@ -382,6 +382,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .prob b { font-weight: 700; } .prob p { margin: 0; color: var(--muted); font-size: 13.5px; }
 .prob-fixes { display: flex; flex-wrap: wrap; gap: 6px; }
 .why-red { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.ri-list { display: flex; flex-direction: column; gap: 6px; }
+.ri { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.ri.on { border-color: var(--accent); background: var(--accent-soft); }
+.ri-sel { border: 0; background: none; text-align: left; padding: 9px 11px; cursor: pointer; min-width: 0; }
+.ri-sel b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ri-sel small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ri-del { border: 0; border-left: 1px solid var(--line); background: none; color: var(--danger); font-size: 16px; width: 44px; align-self: stretch; cursor: pointer; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -1258,7 +1265,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         ctx.beginPath(); ctx.arc(x, y, 4.5, -2.4, 1.2); ctx.lineWidth = 1.5; ctx.stroke();
       }
       const [cx, cy] = toScreen(s.x, s.y);
-      const lab = drag && drag.mode === 'rotate' ? `${Math.round(s.a)}°` : drag && drag.mode === 'edge' ? `${s.w} × ${s.d} cm` : isWallItem(s) ? `${s.w} cm wide` : `${s.w} × ${s.d} cm`;
+      const lab = drag && drag.mode === 'rotate' ? `${Math.round(s.a)}°` : drag && drag.mode === 'scale' ? `${s.w} × ${s.d} cm · ${drag.pct || 100}%` : drag && drag.mode === 'edge' ? `${s.w} × ${s.d} cm` : isWallItem(s) ? `${s.w} cm wide` : `${s.w} × ${s.d} cm`;
       ctx.font = '700 12px Inter, sans-serif'; const tw = ctx.measureText(lab).width + 14;
       const top = Math.min(...pts.map(p => p[1])) - 26;
       const ly = top < 4 ? Math.max(...pts.map(p => p[1])) + 8 : top;
@@ -1414,7 +1421,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const hit = corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18);
       if (hit) {
         const [cx, cy] = toScreen(s.x, s.y);
-        drag = { mode: 'rotate', uid: s.uid, start: Math.atan2(py - cy, px - cx), a0: s.a, x0: s.x, y0: s.y };
+        drag = { mode: 'corner', uid: s.uid, start: Math.atan2(py - cy, px - cx), r0: Math.max(8, Math.hypot(px - cx, py - cy)), sx: px, sy: py, a0: s.a, x0: s.x, y0: s.y, w0: s.w, d0: s.d };
         draw(); return;
       }
       const m = edgeMids(s);
@@ -1484,6 +1491,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const along = len / 2 * drag.side;
       const cx = drag.fixed[0] + u[0] * along, cy = drag.fixed[1] + u[1] * along;
       it.x = cx; it.y = cy; attachToWall(it, room(), it.wall);
+    } else if (drag.mode === 'corner' || drag.mode === 'scale') {
+      const [cx, cy] = toScreen(it.x, it.y);
+      if (drag.mode === 'corner') {
+        // around the piece = rotate; straight out or in = scale. Decided once, after a little movement.
+        const mx = px - drag.sx, my = py - drag.sy; if (Math.hypot(mx, my) < 8) return;
+        const rx = (drag.sx - cx) / drag.r0, ry = (drag.sy - cy) / drag.r0, radial = Math.abs(mx * rx + my * ry), tangential = Math.abs(-mx * ry + my * rx);
+        drag.mode = tangential > radial * 0.8 ? 'rotate' : 'scale';
+        if (drag.mode === 'rotate') { draw(); return; }
+      }
+      const f = Math.max(0.2, Math.min(5, Math.hypot(px - cx, py - cy) / drag.r0));
+      it.w = Math.max(10, Math.min(1000, Math.round(drag.w0 * f))); it.d = Math.max(10, Math.min(1000, Math.round(drag.d0 * f)));
+      drag.pct = Math.round(it.w / drag.w0 * 100);
     } else if (drag.mode === 'rotate') {
       const [cx, cy] = toScreen(it.x, it.y);
       let a = drag.a0 + (Math.atan2(py - cy, px - cx) - drag.start) * 180 / Math.PI;
@@ -1789,7 +1808,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
     } else if (tab === 'item') {
       const it = room()?.items.find(i => i.uid === sel);
-      if (!it) { P.innerHTML = `<div class="empty">Drag any piece to move it, or tap it to edit it.<br>Move the plan with two fingers. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
+      if (!it) { P.innerHTML = `<p class="hint-sm" style="margin:0">Tap a piece in the list or on the plan to edit it. Drag pieces on the plan to move them; drag a round corner around to rotate, or straight out to resize.</p>${roomItemsHTML()}`; return; }
       if (isWallItem(it)) { wallPanel(P, it); return; }
       const tiers = tiersFor(it);
       P.innerHTML = `${probCallout(it)}<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
@@ -1801,6 +1820,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <label class="switch"><span><b>Buy it later</b><small>Keep it on the plan but leave it out of the budget</small></span><input type="checkbox" id="later" ${it.later ? 'checked' : ''}></label>` : `<p class="empty" style="padding:4px">${C[it.id] && C[it.id].drawn ? 'Drawn shapes don’t cost anything. Give it a name above, like “Chimney breast” or “Built-in cupboard”.' : "Fixtures are already in the home, so they don't count towards your budget."}</p>`}
         <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>
         ${uiMode === 'expanded' ? moreDetail(it) : ''}`;
+      P.insertAdjacentHTML('beforeend', roomItemsHTML());
       const upd = () => { save(); draw(); renderBudget(); };
       $('iname').oninput = e => { it.name = e.target.value || 'Item'; upd(); };
       $('iw').onchange = e => { it.w = Math.max(5, Math.min(1000, Math.round(+e.target.value) || it.w)); e.target.value = it.w; upd(); };
@@ -1912,6 +1932,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <p style="margin:0;color:var(--muted);font-size:13px">${door ? 'Doors turn by themselves to face into the room. To turn one round, use the buttons above or drag it onto another wall. ' : ''}${typeof it.wall === 'number' ? 'On a wall of this room.' : `On the ${wallName.toLowerCase()} wall.`} Drag it along any wall, or drag a square end handle to resize.</p>
       <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>
       ${uiMode === 'expanded' ? moreDetail(it) : ''}`;
+    P.insertAdjacentHTML('beforeend', roomItemsHTML());
     const upd = (re) => { attachToWall(it, room(), it.wall); save(); draw(); if (re) renderPane(); };
     $('iname').oninput = e => { it.name = e.target.value || (door ? 'Door' : 'Window'); save(); draw(); };
     $('iw').onchange = e => { it.w = Math.max(30, Math.min(400, Math.round(+e.target.value) || it.w)); if (door) it.d = it.w; upd(true); };
@@ -2274,6 +2295,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   shc.addEventListener('pointerup', shEnd); shc.addEventListener('pointercancel', shEnd);
   window.addEventListener('resize', () => { if (!$('shaper').hidden) shResize(false); });
 
+  // ---------------- everything in this room, with delete ----------------
+  function roomItemsHTML() {
+    const r = room(); if (!r) return '';
+    const its = [...r.items].sort((a, b) => (isFixture(a) - isFixture(b)) || a.name.localeCompare(b.name));
+    if (!its.length) return '<div class="empty">Nothing in this room yet. Add furniture from the Add tab.</div>';
+    return `<span class="lbl" style="margin-top:6px">Everything in ${esc(r.name.toLowerCase())} (${its.length})</span><div class="ri-list">${its.map(it => `<div class="ri ${it.uid === sel ? 'on' : ''}">
+      <button class="ri-sel" data-pick="${it.uid}"><b>${esc(it.name)}</b><small>${isWallItem(it) ? `${it.w} cm wide` : `${it.w} × ${it.d} cm`} · ${isFixture(it) ? (C[it.id] && C[it.id].drawn ? 'Drawn' : 'Already in the home') : it.later ? 'Buy later' : TIERS[it.tier].name + ' ' + money(costOf(it))}</small></button>
+      <button class="ri-del" data-delit="${it.uid}" aria-label="Delete ${esc(it.name)}">✕</button></div>`).join('')}</div>`;
+  }
+  $('pane').addEventListener('click', e => {
+    const pk = e.target.closest('[data-pick]');
+    if (pk) { sel = +pk.dataset.pick; setTab('item'); draw(); $('pane').scrollTop = 0; return; }
+    const dl = e.target.closest('[data-delit]');
+    if (dl) { const r = room(), it = r && r.items.find(i => i.uid === +dl.dataset.delit); if (!it) return; r.items = r.items.filter(i => i !== it); if (sel === it.uid) sel = null; save(); draw(); renderPane(); toast(`Deleted ${it.name}. Undo brings it back`); }
+  });
   // ---------------- "what are you trying to do?" ----------------
   let taps = { uid: null, n: 0, t: 0 }; const askedAt = {};
   function noteTap(uid) {
