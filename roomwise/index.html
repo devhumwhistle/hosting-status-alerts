@@ -251,9 +251,88 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .home-budget small { color: var(--muted); font-weight: 600; }
 .home-budget .k { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 .home-budget.over .k { color: var(--danger); }
+.hh-r { display: flex; gap: 8px; align-items: center; }
+.acct { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent); color: var(--surface); font: 700 15px var(--display); cursor: pointer; }
+#app.no-budget .tab[data-t="budget"], #app.no-budget #status .schip, #app.no-budget #homeBudget { display: none !important; }
+.onb { position: absolute; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; transition: opacity .35s ease; }
+.onb.off { opacity: 0; }
+.onb-top { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }
+.onb-back, .onb-skip { border: 0; background: none; color: var(--muted); font-weight: 600; cursor: pointer; min-width: 48px; padding: 6px 0; }
+.onb-back { font-size: 26px; line-height: 1; text-align: left; }
+.onb-skip { text-align: right; }
+.onb-back[hidden], .onb-skip[hidden] { display: block !important; visibility: hidden; }
+.dots { flex: 1; display: flex; justify-content: center; gap: 6px; }
+.dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); transition: width .25s ease, background .25s ease; }
+.dots i.on { width: 22px; background: var(--accent); }
+.onb-view { flex: 1; overflow: hidden; touch-action: pan-y; }
+.onb-track { display: flex; height: 100%; transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+.onb-page { flex: 0 0 100%; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 8px max(24px, env(safe-area-inset-right, 0px)) 16px max(24px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.onb-page.center { justify-content: center; }
+.onb-art { width: 100%; max-width: 300px; align-self: center; aspect-ratio: 4 / 3; }
+.onb-page h1 { margin: 0; font: 700 30px/1.1 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+.onb-page h1 span { color: var(--accent); }
+.onb-page .lead { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; max-width: 40ch; }
+.onb-foot { padding: 10px max(24px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.onb-next { width: 100%; padding: 15px; font-size: 16px; border-radius: 14px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg2 button { border: 0; background: none; padding: 9px; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg2 button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.pw { display: flex; align-items: center; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; }
+.pw input { flex: 1; border: 0 !important; background: transparent !important; }
+.pw input:focus { outline: none; }
+.pw:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pw button { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0 12px; cursor: pointer; }
+.strength { display: flex; gap: 4px; } .strength i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.strength.s1 i:nth-child(-n+1) { background: var(--danger); } .strength.s2 i:nth-child(-n+2) { background: var(--warn); } .strength.s3 i:nth-child(-n+3) { background: var(--ok); } .strength.s4 i { background: var(--ok); }
+.onb-err { margin: 0; color: var(--danger); font-weight: 600; font-size: 13px; min-height: 18px; }
+.onb-link { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 4px 0; align-self: flex-start; }
+.onb-note { margin: 0; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.pick { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px; cursor: pointer; text-align: left; width: 100%; box-sizing: border-box; }
+.pick.on { border-color: var(--accent); background: var(--accent-soft); }
+.pick .ico { width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+.pick.on .ico { background: var(--accent); color: var(--surface); }
+.pick b { display: block; font-weight: 700; } .pick small { display: block; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.pick .tick { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; color: var(--surface); font-size: 12px; }
+.pick.on .tick { background: var(--accent); border-color: var(--accent); }
+.pick.locked { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .onb, .onb-track, .dots i { transition: none; } }
+.faces { display: flex; flex: none; }
+.face { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--ui); color: #fff; border: 2px solid var(--bg); margin-left: -6px; }
+.faces .face:first-child { margin-left: 2px; }
+.ro-banner { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; z-index: 3; pointer-events: none; }
+#app.readonly .drawer .pane, #app.readonly .room-menu { pointer-events: none; opacity: .55; }
+.st-sec { display: flex; flex-direction: column; gap: 10px; }
+.st-sec > h3 { margin: 6px 0 0; font: 700 13px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.st-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.me-row { display: flex; gap: 12px; align-items: center; }
+.me-row .face { width: 48px; height: 48px; font-size: 20px; border: 0; margin: 0; }
+.me-row b { font: 700 18px var(--display); display: block; } .me-row small { color: var(--muted); }
+.seg3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg3 button { border: 0; background: none; padding: 9px 4px; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg3 button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatch { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; box-shadow: inset 0 0 0 3px var(--surface); }
+.swatch.on { border-color: var(--ink); }
+.fonts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fontc { border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px; cursor: pointer; text-align: left; }
+.fontc.on { border-color: var(--accent); background: var(--accent-soft); }
+.fontc .aa { font-size: 26px; line-height: 1.1; display: block; }
+.fontc small { color: var(--muted); font-size: 12px; }
+.person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.person .face { width: 34px; height: 34px; font-size: 14px; margin: 0; border: 0; }
+.person b { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .person small { color: var(--muted); }
+.person select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 5px; font-size: 13px; }
+.p-acts { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.act-list { display: flex; flex-direction: column; gap: 8px; }
+.act { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.act .face { width: 22px; height: 22px; font-size: 10px; margin: 0; border: 0; flex: none; }
+.act small { color: var(--muted); display: block; }
+.invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.invite input, .invite select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px 10px; min-width: 0; }
+#app.big { zoom: 1.12; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
-.toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
+.toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
 .toast.show { opacity: 1; }
 
 .drawer { flex: 0 0 auto; height: min(44%, 420px); transition: height .3s cubic-bezier(.2,.8,.2,1), transform .28s ease, opacity .28s ease; overflow: hidden; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; box-shadow: 0 -4px 16px rgba(0,0,0,.06); }
@@ -335,7 +414,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 <div id="app">
   <header class="bar">
-    <button class="home-btn" id="homeBtn" aria-label="Home: all your houses and shortcuts"><span class="hb-ico">⌂</span><span class="hb-name" id="houseName">My home</span></button>
+    <button class="home-btn" id="homeBtn" aria-label="Home: all your houses and shortcuts"><span class="hb-ico">⌂</span><span class="hb-name" id="houseName">My home</span><span class="faces" id="faces"></span></button>
     <div class="hist"><button class="hbtn" id="undoBtn" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="redoBtn" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div>
     <button class="budget-pill" id="budgetPill">Budget</button>
   </header>
@@ -352,7 +431,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
-    <div class="toast" id="toast"></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
   </div>
 
@@ -369,7 +447,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   </section>
 
   <section class="home" id="home" aria-label="Home" hidden>
-    <div class="home-head"><div><small>Room<span>wise</span></small><h1>Your homes</h1></div><button class="btn sm" id="homeEdit">Edit</button></div>
+    <div class="home-head"><div><small>Room<span>wise</span></small><h1>Your homes</h1></div><div class="hh-r"><button class="btn sm" id="homeEdit">Edit</button><button class="acct" id="acctBtn" aria-label="Settings">?</button></div></div>
     <div class="home-body" id="homeBody"></div>
   </section>
   <section class="money" id="mbudget" aria-label="Budget" hidden>
@@ -383,6 +461,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="money-body" id="moneyBody"></div>
   </section>
   <div class="mtip" id="mtip" hidden></div>
+  <section class="money" id="settings" aria-label="Settings" hidden>
+    <div class="money-grab" id="stGrab" role="button" tabindex="0" aria-label="Close settings"><span></span></div>
+    <div class="money-bar"><button class="btn sm" id="stBack">‹ Back</button><b>Settings</b><span style="min-width:60px"></span></div>
+    <div class="money-body" id="stBody"></div>
+  </section>
+  <div class="toast" id="toast"></div>
+  <section class="onb" id="onb" hidden aria-label="Welcome to Roomwise">
+    <div class="onb-top"><button class="onb-back" id="onbBack" aria-label="Back">‹</button><div class="dots" id="onbDots" aria-hidden="true"></div><button class="onb-skip" id="onbSkip">Skip</button></div>
+    <div class="onb-view" id="onbView"><div class="onb-track" id="onbTrack"></div></div>
+    <div class="onb-foot"><button class="btn primary onb-next" id="onbNext">Next</button></div>
+  </section>
   <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
 </div>
 
@@ -482,12 +571,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     try { const d = JSON.parse(localStorage.getItem(hKey(id)) || 'null'); if (d && Array.isArray(d.rooms)) return (memHouses[id] = d); } catch (e) {}
     return null;
   }
-  let IDX;
+  let IDX, freshInstall = false;
   try { IDX = JSON.parse(localStorage.getItem(IDX_KEY) || 'null'); } catch (e) { IDX = null; }
   if (!IDX || !Array.isArray(IDX.list) || !IDX.list.length) {
     let old = null; try { old = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) {}
     const id = 'h' + Date.now().toString(36);
     IDX = { list: [{ id, name: 'My new home', updated: Date.now() }], active: id, shortcuts: DEFAULT_SC.slice() };
+    freshInstall = !(old && Array.isArray(old.rooms));
     writeHouse(id, old && Array.isArray(old.rooms) ? old : example()); writeIdx();
   }
   if (!Array.isArray(IDX.shortcuts)) IDX.shortcuts = DEFAULT_SC.slice();
@@ -512,6 +602,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       if (Date.now() - lastPush > 600) { undoStack.push(lastSnap); if (undoStack.length > 80) undoStack.shift(); }
       lastPush = Date.now(); redoStack = [];
     }
+    if (lastSnap !== null && now !== lastSnap && IDX.accounts) try { logAct(`changed ${S.view === 'house' ? 'the whole house plan' : room() ? 'the ' + room().name.toLowerCase() : 'the house'}`); } catch (err) {}
     lastSnap = now;
     writeCur();
     syncHist();
@@ -943,6 +1034,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
     if (ptrs.size === 2) { startPinch(); return; }
     if (ptrs.size > 2 || pinch) return;
+    if (readOnly()) { if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy }; return; }
     if (S.view === 'house') {
       const [wx, wy] = toWorld(px, py);
       const hr = [...S.rooms].reverse().find(q => wx >= q.hx && wx <= q.hx + q.w && wy >= q.hy && wy <= q.hy + q.l);
@@ -1617,6 +1709,321 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   });
   $('mbudget').addEventListener('pointermove', e => { const el = e.target.closest('[data-tip]'); if (el && e.pointerType === 'mouse') showTip(el, e.clientX, e.clientY); else if (e.pointerType === 'mouse') hideTip(); });
 
+  // ---------------- preferences ----------------
+  const MONEY_SC = ['allBudget', 'money', 'budget', 'savings'];
+  const budgetsOn = () => !(IDX.prefs && IDX.prefs.budgets === false);
+  const ACCENTS = {
+    teal: { name: 'Teal', l: ['#0f766e', '#e0f2ef'], d: ['#2dd4bf', '#123a37'] },
+    blue: { name: 'Blue', l: ['#2563eb', '#e3ecfd'], d: ['#60a5fa', '#172a4a'] },
+    violet: { name: 'Violet', l: ['#6d4fd6', '#ece8fc'], d: ['#a78bfa', '#2a2350'] },
+    rose: { name: 'Rose', l: ['#c0265f', '#fbe6ee'], d: ['#f472a6', '#3f1a2a'] },
+    orange: { name: 'Orange', l: ['#c2560f', '#fdeee2'], d: ['#fb923c', '#3d2412'] },
+    green: { name: 'Green', l: ['#2f7d32', '#e5f3e5'], d: ['#6dd36f', '#1a3a1c'] },
+  };
+  const FONTS = {
+    clean: { name: 'Clean', ui: "'Inter', system-ui, sans-serif", display: "'Space Grotesk', 'Segoe UI', sans-serif", load: '' },
+    friendly: { name: 'Friendly', ui: "'Nunito', system-ui, sans-serif", display: "'Nunito', system-ui, sans-serif", load: 'Nunito:wght@500;600;700;800' },
+    classic: { name: 'Classic', ui: "'Source Sans 3', system-ui, sans-serif", display: "'Fraunces', Georgia, serif", load: 'Source+Sans+3:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700' },
+    simple: { name: 'Phone default', ui: "system-ui, -apple-system, 'Segoe UI', sans-serif", display: "system-ui, -apple-system, 'Segoe UI', sans-serif", load: '' },
+  };
+  const loadedFonts = new Set();
+  function applyLook() {
+    const pf = IDX.prefs || {}, a = ACCENTS[pf.accent] || ACCENTS.teal, f = FONTS[pf.font] || FONTS.clean;
+    if (f.load && !loadedFonts.has(f.load)) { loadedFonts.add(f.load); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${f.load}&display=swap`; document.head.appendChild(l); }
+    let st = document.getElementById('userLook'); if (!st) { st = document.createElement('style'); st.id = 'userLook'; document.head.appendChild(st); }
+    st.textContent = `:root { --accent: ${a.l[0]}; --accent-soft: ${a.l[1]}; --ui: ${f.ui}; --display: ${f.display}; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: ${a.d[0]}; --accent-soft: ${a.d[1]}; } }
+      :root[data-theme="dark"] { --accent: ${a.d[0]}; --accent-soft: ${a.d[1]}; }`;
+    const root = document.documentElement;
+    if (pf.theme === 'light' || pf.theme === 'dark') root.dataset.theme = pf.theme; else if (pf.theme === 'system') delete root.dataset.theme;
+    $('app').classList.toggle('big', pf.size === 'big');
+  }
+  function applyPrefs() {
+    applyLook();
+    $('app').classList.toggle('no-budget', !budgetsOn());
+    if (!budgetsOn() && tab === 'budget') setTab('add');
+    draw(); if (homeOpen()) renderHome();
+  }
+
+  // ---------------- accounts & sharing (a demo: everything stays on this device) ----------------
+  const FACE_COLS = ['#0f766e', '#c2560f', '#6d4fd6', '#c0265f', '#2563eb', '#2f7d32'];
+  if (!Array.isArray(IDX.accounts) || !IDX.accounts.length) { const pr = IDX.profile || {}; IDX.accounts = [{ id: 'a1', name: pr.name || 'You', email: pr.email || '', color: FACE_COLS[0] }]; IDX.me = 'a1'; }
+  const me = () => IDX.accounts.find(a => a.id === IDX.me) || IDX.accounts[0];
+  const acc = id => IDX.accounts.find(a => a.id === id);
+  const face = (a, cls = '') => `<span class="face ${cls}" style="background:${a ? a.color : '#888'}" title="${esc(a ? a.name : '')}">${esc(((a && (a.name || a.email)) || '?').charAt(0).toUpperCase())}</span>`;
+  const entryOf = id => IDX.list.find(h => h.id === id);
+  const ownerOf = e => e.owner || 'a1';
+  function roleIn(e, accId = IDX.me) {
+    if (!e) return null; if (ownerOf(e) === accId) return 'owner';
+    const sh = (e.share || []).find(x => x.acc === accId && x.status === 'joined'); return sh ? sh.role : null;
+  }
+  const visibleHouses = () => IDX.list.filter(e => roleIn(e));
+  const readOnly = () => roleIn(entryOf(IDX.active)) === 'view';
+  function logAct(text, e = entryOf(IDX.active)) {
+    if (!e) return; e.activity = e.activity || [];
+    const last = e.activity[0];
+    if (last && last.who === IDX.me && last.text === text && Date.now() - last.t < 60000) last.t = Date.now();
+    else e.activity.unshift({ who: IDX.me, text, t: Date.now() });
+    e.activity.length = Math.min(e.activity.length, 30);
+  }
+  function syncFaces() {
+    const e = entryOf(IDX.active), people = e ? [ownerOf(e), ...(e.share || []).filter(x => x.status === 'joined').map(x => x.acc)] : [];
+    $('faces').innerHTML = people.length > 1 ? people.map(id => face(acc(id))).join('') : '';
+    $('app').classList.toggle('readonly', readOnly());
+    let b = document.getElementById('roBanner');
+    if (readOnly()) { if (!b) { b = document.createElement('div'); b.id = 'roBanner'; b.className = 'ro-banner'; $('planWrap').appendChild(b); } b.textContent = `View only · ${me().name}`; } else if (b) b.remove();
+  }
+  function switchAccount(id) {
+    save(); IDX.me = id; writeIdx();
+    const vis = visibleHouses();
+    if (!roleIn(entryOf(IDX.active)) && vis.length) switchHouse(vis[0].id);
+    syncFaces(); syncHouseName(); renderHome(); if (!$('settings').hidden) renderSettings();
+    toast(`You're now using Roomwise as ${me().name}`);
+  }
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+
+  // ---------------- Settings ----------------
+  function openSettings() { const el = $('settings'); el.hidden = false; el.classList.add('off'); renderSettings(); $('stBody').scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('off'))); }
+  function closeSettings() { const el = $('settings'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); if (homeOpen()) renderHome(); }
+  $('stBack').addEventListener('click', closeSettings); $('stGrab').addEventListener('click', closeSettings);
+  $('acctBtn').addEventListener('click', openSettings);
+  function renderSettings() {
+    const pf = IDX.prefs || {}, m = me(), e = entryOf(IDX.active), mine = e && roleIn(e) === 'owner', keep = $('stBody').scrollTop;
+    const people = e ? [{ acc: ownerOf(e), role: 'owner', status: 'joined' }, ...(e.share || [])] : [];
+    let h = `<div class="st-sec"><h3>Account</h3><div class="st-card">
+        <div class="me-row">${face(m)}<span><b>${esc(m.name || 'You')}</b><small>${m.email ? esc(m.email) : 'No email: using Roomwise without an account'}</small></span></div>
+        <div class="row"><div class="field"><label for="stName">Name</label><input id="stName" value="${esc(m.name || '')}" maxlength="40"></div>
+          <div class="field"><label for="stEmail">Email</label><input id="stEmail" type="email" value="${esc(m.email || '')}" placeholder="you@example.com"></div></div>
+        ${IDX.accounts.length > 1 ? `<span class="lbl">Accounts on this device (demo)</span>${IDX.accounts.map(a => `<div class="person">${face(a)}<span><b>${esc(a.name)}</b><small>${esc(a.email || 'No email')}</small></span>${a.id === IDX.me ? '<small style="color:var(--accent);font-weight:700">In use</small>' : `<button class="btn sm" data-useacc="${a.id}">Switch</button>`}</div>`).join('')}` : ''}
+        <div class="row"><button class="btn" id="stIntro">Show welcome again</button><button class="btn" id="stOut">Sign out</button></div>
+      </div></div>`;
+    h += `<div class="st-sec"><h3>Sharing · ${esc(e ? e.name : '')}</h3><div class="st-card">
+        <p class="hint-sm">Plan together. People you invite see this house and, as editors, can change it. This is a demo: invites aren't really emailed.</p>
+        ${people.map(x => { const a = acc(x.acc); return `<div class="person">${face(a)}<span><b>${esc(a ? a.name : x.acc)}${x.acc === IDX.me ? ' (you)' : ''}</b><small>${x.role === 'owner' ? 'Owner' : x.status === 'invited' ? 'Invite sent' : x.role === 'edit' ? 'Can edit' : 'Can view'}${a && a.email ? ' · ' + esc(a.email) : ''}</small></span>
+          ${x.role !== 'owner' && mine ? `<select data-role="${x.acc}" aria-label="What ${esc(a ? a.name : '')} can do"><option value="edit" ${x.role === 'edit' ? 'selected' : ''}>Can edit</option><option value="view" ${x.role === 'view' ? 'selected' : ''}>Can view</option></select>` : '<span></span>'}
+          ${x.role !== 'owner' ? `<div class="p-acts">${x.status === 'invited' ? `<button class="btn sm primary" data-accept="${x.acc}">Accept invite as ${esc(a ? a.name.split(' ')[0] : 'them')} (demo)</button>` : x.acc !== IDX.me ? `<button class="btn sm" data-useacc="${x.acc}">Switch to ${esc(a ? a.name.split(' ')[0] : 'them')}</button>` : ''}${mine ? `<button class="btn sm danger" data-unshare="${x.acc}">Remove</button>` : ''}</div>` : (x.acc !== IDX.me ? `<div class="p-acts"><button class="btn sm" data-useacc="${x.acc}">Switch to ${esc(a ? a.name.split(' ')[0] : 'owner')}</button></div>` : '')}</div>`; }).join('')}
+        ${mine ? `<span class="lbl">Invite someone</span><div class="invite"><input id="stInvEmail" type="email" placeholder="friend@example.com" aria-label="Email to invite"><select id="stInvRole" aria-label="What they can do"><option value="edit">Can edit</option><option value="view">Can view</option></select></div>
+          <button class="btn primary" id="stInvite">Send invite</button><p class="onb-err" id="stInvErr"></p>` : `<p class="hint-sm">Only the owner can invite people to this house.</p>`}
+        <span class="lbl">Recent activity</span>
+        <div class="act-list">${(e && e.activity && e.activity.length) ? e.activity.slice(0, 8).map(x => `<div class="act">${face(acc(x.who))}<span>${esc((acc(x.who) || {}).name || 'Someone')} ${esc(x.text)}<small>${ago(x.t)}</small></span></div>`).join('') : '<p class="hint-sm">No changes yet.</p>'}</div>
+      </div></div>`;
+    h += `<div class="st-sec"><h3>Look and feel</h3><div class="st-card">
+        <span class="lbl">Theme</span><div class="seg3">${[['system', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<button class="${(pf.theme || 'system') === v ? 'on' : ''}" data-theme-set="${v}">${t}</button>`).join('')}</div>
+        <span class="lbl">Colour</span><div class="swatches">${Object.entries(ACCENTS).map(([k, a]) => `<button class="swatch ${(pf.accent || 'teal') === k ? 'on' : ''}" data-accent="${k}" style="background:${a.l[0]}" aria-label="${a.name}" title="${a.name}"></button>`).join('')}</div>
+        <span class="lbl">Font</span><div class="fonts">${Object.entries(FONTS).map(([k, f]) => `<button class="fontc ${(pf.font || 'clean') === k ? 'on' : ''}" data-font="${k}"><span class="aa" style="font-family:${f.display}">Aa</span><b style="font-family:${f.ui}">${f.name}</b><br><small style="font-family:${f.ui}">Living room 4.5 m</small></button>`).join('')}</div>
+        <span class="lbl">Text and button size</span><div class="seg3">${[['normal', 'Normal'], ['big', 'Bigger']].map(([v, t]) => `<button class="${(pf.size || 'normal') === v ? 'on' : ''}" data-size="${v}">${t}</button>`).join('')}</div>
+      </div></div>`;
+    h += `<div class="st-sec"><h3>Planning</h3><div class="st-card">
+        <label class="switch"><span><b>Budget &amp; costs</b><small>Show money, prices and budgets around the app</small></span><input type="checkbox" id="stBud" ${budgetsOn() ? 'checked' : ''}></label>
+        <label class="switch"><span><b>Snap to walls</b><small>Furniture lines up against walls as you drag</small></span><input type="checkbox" id="stSnap" ${S.snap !== false ? 'checked' : ''}></label>
+        <div class="field"><label for="stCur">Currency for ${esc(e ? e.name : 'this house')}</label><select id="stCur">${['£', '$', '€'].map(c => `<option ${c === S.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      </div></div>
+      <div class="st-sec"><h3>Your data</h3><div class="st-card">
+        <p class="hint-sm">Everything is saved in this browser on this device.</p>
+        <button class="btn danger" id="stReset">Delete everything and start again</button>
+      </div></div>`;
+    $('stBody').innerHTML = h; $('stBody').scrollTop = keep;
+  }
+  $('stBody').addEventListener('change', ev => {
+    const t = ev.target, pf = IDX.prefs = IDX.prefs || {};
+    if (t.id === 'stName' || t.id === 'stEmail') { const m = me(); if (t.id === 'stName') m.name = t.value.trim() || m.name; else m.email = t.value.trim(); if (m.id === 'a1') IDX.profile = { name: m.name, email: m.email }; writeIdx(); renderSettings(); syncFaces(); return; }
+    if (t.id === 'stBud') { pf.budgets = t.checked; writeIdx(); applyPrefs(); return; }
+    if (t.id === 'stSnap') { S.snap = t.checked; save(); syncSnap(); return; }
+    if (t.id === 'stCur') { S.currency = t.value; save(); refreshAll(); renderSettings(); return; }
+    if (t.dataset.role) { const e = entryOf(IDX.active), x = (e.share || []).find(q => q.acc === t.dataset.role); if (x) { x.role = t.value; logAct(`made ${acc(x.acc).name} ${t.value === 'edit' ? 'an editor' : 'a viewer'}`); writeIdx(); syncFaces(); renderSettings(); } }
+  });
+  $('stBody').addEventListener('click', ev => {
+    const t = ev.target, pf = IDX.prefs = IDX.prefs || {};
+    const th = t.closest('[data-theme-set]'); if (th) { pf.theme = th.dataset.themeSet; writeIdx(); applyLook(); draw(); renderSettings(); return; }
+    const ac = t.closest('[data-accent]'); if (ac) { pf.accent = ac.dataset.accent; writeIdx(); applyLook(); draw(); renderSettings(); return; }
+    const fo = t.closest('[data-font]'); if (fo) { pf.font = fo.dataset.font; writeIdx(); applyLook(); renderSettings(); return; }
+    const sz = t.closest('[data-size]'); if (sz) { pf.size = sz.dataset.size; writeIdx(); applyLook(); renderSettings(); return; }
+    const ua = t.closest('[data-useacc]'); if (ua) { switchAccount(ua.dataset.useacc); return; }
+    const ap = t.closest('[data-accept]'); if (ap) { const e = entryOf(IDX.active), x = (e.share || []).find(q => q.acc === ap.dataset.accept); if (x) { x.status = 'joined'; const prev = IDX.me; IDX.me = x.acc; logAct('joined the house'); IDX.me = prev; writeIdx(); syncFaces(); renderSettings(); toast(`${acc(x.acc).name} joined ${e.name}`); } return; }
+    const un = t.closest('[data-unshare]'); if (un) { const e = entryOf(IDX.active); if (un.dataset.armed !== '1') { un.dataset.armed = '1'; un.textContent = 'Sure?'; return; } e.share = (e.share || []).filter(q => q.acc !== un.dataset.unshare); logAct(`removed ${acc(un.dataset.unshare).name}`); writeIdx(); syncFaces(); renderSettings(); return; }
+    if (t.id === 'stInvite') {
+      const em = $('stInvEmail').value.trim(), role = $('stInvRole').value, e = entryOf(IDX.active), err = $('stInvErr');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Enter an email like name@example.com.'; return; }
+      let a = IDX.accounts.find(x => (x.email || '').toLowerCase() === em.toLowerCase());
+      if (a && a.id === IDX.me) { err.textContent = "That's you."; return; }
+      if (!a) { const nm = em.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); a = { id: 'a' + Date.now().toString(36), name: nm, email: em, color: FACE_COLS[IDX.accounts.length % FACE_COLS.length] }; IDX.accounts.push(a); }
+      e.share = e.share || [];
+      if (e.share.some(x => x.acc === a.id)) { err.textContent = `${a.name} is already on this house.`; return; }
+      e.share.push({ acc: a.id, role, status: 'invited' }); logAct(`invited ${a.name}`); writeIdx(); renderSettings(); toast(`Invite sent to ${em} (demo)`); return;
+    }
+    if (t.id === 'stIntro') { closeSettings(); openOnb(0); return; }
+    if (t.id === 'stOut') { IDX.profile = null; writeIdx(); closeSettings(); onb.mode = 'signin'; openOnb(1); return; }
+    if (t.id === 'stReset') {
+      if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = 'Tap again: this deletes every house'; return; }
+      try { Object.keys(localStorage).filter(k => k.startsWith('roomwise.')).forEach(k => localStorage.removeItem(k)); } catch (err) {}
+      location.reload();
+    }
+  });
+
+  // ---------------- account (a mock: nothing leaves this device, the password is never kept) ----------------
+  function accountSheet() {
+    const pr = IDX.profile || {};
+    openSheet(`<h2>${pr.email ? esc(pr.name || 'Your account') : 'Using Roomwise without an account'}</h2>
+      ${pr.email ? `<p>${esc(pr.email)}</p>` : '<p>Your plans are saved on this device.</p>'}
+      <label class="switch"><span><b>Budget &amp; costs</b><small>Show money, prices and budgets around the app</small></span><input type="checkbox" id="acBud" ${budgetsOn() ? 'checked' : ''}></label>
+      <div class="menu-list">
+        <button class="mi" id="acIntro"><b>Show the welcome again</b><small>The intro pages and setup</small></button>
+        <button class="mi" id="acOut"><b>${pr.email ? 'Sign out' : 'Sign in or create an account'}</b><small>${pr.email ? 'Your plans stay on this device' : 'A demo account, kept on this device'}</small></button>
+      </div>
+      <p class="onb-note">This is a demo: no email is sent and no password is stored.</p>
+      <button class="btn" id="acDone">Done</button>`);
+    $('acBud').onchange = e => { IDX.prefs = { ...(IDX.prefs || {}), budgets: e.target.checked }; writeIdx(); applyPrefs(); };
+    $('acIntro').onclick = () => { closeSheet(); openOnb(0); };
+    $('acOut').onclick = () => { IDX.profile = null; writeIdx(); closeSheet(); onb.mode = 'signin'; openOnb(1); };
+    $('acDone').onclick = closeSheet;
+  }
+
+
+  // ---------------- welcome pages ----------------
+  const onb = { i: 0, mode: 'signup', budgets: true, start: null, name: '', email: '', house: '', have: '', price: '', deposit: '' };
+  const ART = {
+    welcome: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><path d="M150 18 L270 92 L250 92 L250 205 L50 205 L50 92 L30 92 Z" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="5" stroke-linejoin="round"/><rect x="78" y="112" width="70" height="70" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="112" width="68" height="34" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="150" width="68" height="32" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="88" y="150" width="44" height="22" rx="5" style="fill:var(--c-seat)"/><rect x="164" y="120" width="30" height="20" rx="3" style="fill:var(--c-bed)"/><rect x="200" y="158" width="16" height="16" rx="3" style="fill:var(--c-decor)"/></svg>`,
+    tour1: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="40" y="30" width="220" height="165" rx="4" style="fill:var(--floor);stroke:var(--wall)" stroke-width="8"/><g style="stroke:var(--grid)" stroke-width="1.5">${[80,120,160,200,240].map(x => `<line x1="${x}" y1="34" x2="${x}" y2="191"/>`).join('')}${[70,110,150].map(y => `<line x1="44" y1="${y}" x2="256" y2="${y}"/>`).join('')}</g><rect x="90" y="140" width="120" height="40" rx="7" style="fill:var(--c-seat);stroke:var(--accent)" stroke-width="3"/><rect x="120" y="95" width="60" height="30" rx="4" style="fill:var(--c-table)"/><rect x="110" y="38" width="80" height="20" rx="3" style="fill:var(--c-store)"/><circle cx="90" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><circle cx="210" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><text x="150" y="22" text-anchor="middle" style="fill:var(--muted);font:700 13px Inter,sans-serif">4.50 m</text></svg>`,
+    tour2: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><g style="stroke:var(--wall)" stroke-width="6"><rect x="30" y="25" width="130" height="100" style="fill:var(--floor)"/><rect x="166" y="25" width="104" height="100" style="fill:var(--floor)"/><rect x="30" y="131" width="100" height="70" style="fill:var(--floor)"/><rect x="136" y="131" width="134" height="70" style="fill:var(--accent-soft)"/></g><rect x="50" y="85" width="80" height="24" rx="5" style="fill:var(--c-seat)"/><rect x="186" y="40" width="56" height="66" rx="4" style="fill:var(--c-bed)"/><rect x="40" y="140" width="80" height="16" rx="2" style="fill:var(--c-appl)"/><rect x="170" y="150" width="70" height="36" rx="4" style="fill:var(--c-table)"/></svg>`,
+    tour3: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="30" y="30" width="240" height="165" rx="18" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/><text x="52" y="72" style="fill:var(--ink);font:700 26px 'Space Grotesk',sans-serif">£39,890</text><rect x="52" y="90" width="196" height="12" rx="6" style="fill:var(--surface-2)"/><rect x="52" y="90" width="150" height="12" rx="6" style="fill:var(--accent)"/><rect x="52" y="122" width="80" height="16" rx="3" style="fill:var(--s1)"/><rect x="136" y="122" width="44" height="16" rx="3" style="fill:var(--s2)"/><rect x="184" y="122" width="24" height="16" rx="3" style="fill:var(--s3)"/><rect x="212" y="122" width="36" height="16" rx="3" style="fill:var(--s4)"/><rect x="52" y="154" width="120" height="10" rx="5" style="fill:var(--line)"/><rect x="52" y="172" width="80" height="10" rx="5" style="fill:var(--line)"/></svg>`,
+  };
+  function onbPages() { const p = ['welcome', 'account', 'tour1', 'tour2', 'tour3', 'choose']; if (onb.budgets) p.push('money'); p.push('house', 'done'); return p; }
+  const hasPlan = () => S.rooms.length > 0 && !freshInstall;
+  function onbHTML(k) {
+    const cur = S.currency || '£';
+    switch (k) {
+      case 'welcome': return `${ART.welcome}<h1>Move in with a <span>plan</span></h1><p class="lead">Roomwise helps you plan every room of your new home to scale, before a single box is carried in.</p>`;
+      case 'account': {
+        const up = onb.mode === 'signup';
+        return `<h1>${up ? 'Create your account' : 'Welcome back'}</h1>
+          <div class="seg2" role="tablist"><button class="${up ? 'on' : ''}" data-omode="signup" role="tab" aria-selected="${up}">Create account</button><button class="${up ? '' : 'on'}" data-omode="signin" role="tab" aria-selected="${!up}">Sign in</button></div>
+          ${up ? `<div class="field"><label for="oName">Your name</label><input id="oName" data-o="name" autocomplete="name" value="${esc(onb.name)}" placeholder="Alex"></div>` : ''}
+          <div class="field"><label for="oEmail">Email</label><input id="oEmail" data-o="email" type="email" inputmode="email" autocomplete="email" value="${esc(onb.email)}" placeholder="you@example.com"></div>
+          <div class="field"><label for="oPw">Password</label><div class="pw"><input id="oPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? 'At least 8 characters' : 'Your password'}"><button type="button" id="oPwShow" aria-label="Show password">Show</button></div>
+            ${up ? '<div class="strength" id="oStr"><i></i><i></i><i></i><i></i></div><small id="oStrT" style="color:var(--muted);font-size:12px">Use 8 or more characters with a number and a capital letter.</small>' : ''}</div>
+          ${up ? '' : '<button class="onb-link" id="oForgot">Forgot password?</button>'}
+          <p class="onb-err" id="oErr" role="alert"></p>
+          <button class="onb-link" id="oGuest">Continue without an account</button>
+          <p class="onb-note">Demo only: nothing is sent anywhere. Your name and email stay on this device and your password is never saved.</p>`;
+      }
+      case 'tour1': return `${ART.tour1}<h1>Plan every room <span>to scale</span></h1><p class="lead">Add rooms by their real size, then drag in furniture. Spin pieces by a corner, stretch them by an edge, and they snap neatly to the walls.</p>`;
+      case 'tour2': return `${ART.tour2}<h1>See your <span>whole home</span></h1><p class="lead">Put your rooms together into one house plan. Save different designs for the same room and switch between them.</p>`;
+      case 'tour3': return `${ART.tour3}<h1>Keep costs <span>in check</span></h1><p class="lead">If you like, track the house price, moving costs and furniture in one budget. It's optional, and you choose on the next page.</p>`;
+      case 'choose': return `<h1>What will you use Roomwise for?</h1><p class="lead">You can change this any time from your account.</p>
+          <div class="pick on locked"><span class="ico">⌂</span><span><b>Plan my rooms</b><small>Room sizes, furniture, designs and the whole house plan.</small></span><span class="tick">✓</span></div>
+          <button class="pick ${onb.budgets ? 'on' : ''}" data-obud aria-pressed="${onb.budgets}"><span class="ico">${esc(cur)}</span><span><b>Budget &amp; costs</b><small>House price, deposit, moving costs, furniture prices and savings ideas.</small></span><span class="tick">${onb.budgets ? '✓' : ''}</span></button>`;
+      case 'money': return `<h1>Your money</h1><p class="lead">Rough numbers are fine, and you can skip this and fill it in later.</p>
+          <div class="field"><label for="oHave">Money you have for the move (${esc(cur)})</label><input id="oHave" data-o="have" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.have)}" placeholder="Savings you can put in"></div>
+          <div class="field"><label for="oPrice">House price (${esc(cur)})</label><input id="oPrice" data-o="price" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.price)}" placeholder="0"></div>
+          <div class="field"><label for="oDep">Deposit (${esc(cur)})</label><input id="oDep" data-o="deposit" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.deposit)}" placeholder="0"></div>`;
+      case 'house': {
+        const opts = hasPlan() ? [['keep', 'Keep my current plan', `${S.rooms.length} room${S.rooms.length === 1 ? '' : 's'} already planned`], ['fresh', 'Start a new, empty house', 'Your current plan stays saved too']]
+          : [['example', 'Start with an example home', 'A living room, bedroom and kitchen to play with'], ['empty', 'Start empty', 'Add your own rooms from scratch']];
+        const pick = onb.start || opts[0][0];
+        return `<h1>Your first house</h1><p class="lead">Give it a name. You can add more houses later from the home screen.</p>
+          <div class="field"><label for="oHouse">House name</label><input id="oHouse" data-o="house" value="${esc(onb.house)}" placeholder="e.g. 12 Maple Street"></div>
+          ${opts.map(([v, t, d]) => `<button class="pick ${pick === v ? 'on' : ''}" data-ostart="${v}" aria-pressed="${pick === v}"><span class="ico">${v === 'example' || v === 'keep' ? '▦' : '+'}</span><span><b>${t}</b><small>${d}</small></span><span class="tick">${pick === v ? '✓' : ''}</span></button>`).join('')}`;
+      }
+      case 'done': return `${ART.welcome}<h1>You're all set${onb.name ? ', ' + esc(onb.name.split(' ')[0]) : ''}</h1><p class="lead">Your home screen has shortcuts to everything. Tap <b>Carry on planning</b> to start arranging rooms.</p>`;
+    }
+    return '';
+  }
+  function renderOnb() {
+    const pages = onbPages();
+    $('onbTrack').innerHTML = pages.map(k => `<div class="onb-page ${['welcome', 'tour1', 'tour2', 'tour3', 'done'].includes(k) ? 'center' : ''}" data-k="${k}">${onbHTML(k)}</div>`).join('');
+    $('onbDots').innerHTML = pages.map(() => '<i></i>').join('');
+    onbGo(onb.i, true);
+  }
+  function onbGo(i, instant) {
+    const pages = onbPages();
+    onb.i = Math.max(0, Math.min(pages.length - 1, i));
+    const tr = $('onbTrack');
+    if (instant) tr.style.transition = 'none';
+    tr.style.transform = `translateX(${-onb.i * 100}%)`;
+    if (instant) { void tr.offsetHeight; tr.style.transition = ''; }
+    [...$('onbDots').children].forEach((d, j) => d.classList.toggle('on', j === onb.i));
+    const k = pages[onb.i];
+    $('onbBack').hidden = onb.i === 0;
+    $('onbSkip').hidden = !['tour1', 'tour2', 'tour3', 'money'].includes(k);
+    $('onbNext').textContent = { welcome: 'Get started', account: onb.mode === 'signup' ? 'Create account' : 'Sign in', choose: 'Continue', money: 'Continue', house: 'Continue', done: 'Open Roomwise' }[k] || 'Next';
+    // keep keyboard focus out of off-screen pages
+    $('onbTrack').querySelectorAll('.onb-page').forEach((pg, j) => { pg.inert = j !== onb.i; });
+  }
+  function onbValidate() {
+    const k = onbPages()[onb.i];
+    if (k !== 'account') return true;
+    const em = $('oEmail').value.trim(), pw = $('oPw').value, err = $('oErr');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = 'Enter an email like name@example.com.'; $('oEmail').focus(); return false; }
+    if (onb.mode === 'signup' && pw.length < 8) { err.textContent = 'Use a password of at least 8 characters.'; $('oPw').focus(); return false; }
+    if (onb.mode === 'signin' && !pw) { err.textContent = 'Enter your password.'; $('oPw').focus(); return false; }
+    err.textContent = ''; onb.email = em; $('oPw').value = '';
+    return true;
+  }
+  function onbNext() {
+    const pages = onbPages();
+    if (!onbValidate()) return;
+    if (onb.i >= pages.length - 1) return finishOnb();
+    onbGo(onb.i + 1);
+  }
+  function openOnb(i) {
+    onb.i = i || 0;
+    const pr = IDX.profile || {};
+    onb.name = onb.name || pr.name || ''; onb.email = onb.email || pr.email || '';
+    onb.budgets = budgetsOn(); onb.start = null;
+    const e = IDX.list.find(x => x.id === IDX.active); onb.house = onb.house || (e && e.name !== 'My new home' ? e.name : '');
+    const m = S.move || {}; onb.have = onb.have || (m.have || ''); onb.price = onb.price || (m.price || ''); onb.deposit = onb.deposit || (m.deposit || '');
+    const el = $('onb'); el.hidden = false; el.classList.remove('off'); renderOnb();
+  }
+  function finishOnb() {
+    const n = v => Math.max(0, parseFloat(v) || 0);
+    IDX.profile = onb.email ? { name: onb.name.trim(), email: onb.email } : { name: onb.name.trim(), email: '' };
+    IDX.prefs = { ...(IDX.prefs || {}), budgets: onb.budgets };
+    const name = (onb.house || '').trim() || 'My new home';
+    const start = onb.start || (hasPlan() ? 'keep' : 'example');
+    const money = onb.budgets ? { have: n(onb.have), price: n(onb.price), deposit: n(onb.deposit) } : {};
+    if (start === 'fresh') newHouse(true, { name, ...money });
+    else {
+      if (start === 'empty') { S = { currency: S.currency || '£', budget: 5000, rooms: [], cur: null, uid: 1 }; }
+      if (onb.budgets) S.move = Object.assign({ lines: {}, custom: [], monthly: {} }, S.move, money);
+      const e = IDX.list.find(x => x.id === IDX.active); if (e) e.name = name;
+      if (start === 'empty') normalizeHouse(); else save();
+    }
+    const ma = me(); if (onb.name.trim()) ma.name = onb.name.trim(); if (onb.email) ma.email = onb.email;
+    IDX.onboarded = true; freshInstall = false; writeIdx();
+    syncHouseName(); applyPrefs(); renderHome(); refreshAll();
+    const el = $('onb'); el.classList.add('off'); setTimeout(() => { el.hidden = true; }, calm.matches ? 0 : 360);
+  }
+  $('onbNext').addEventListener('click', onbNext);
+  $('onbBack').addEventListener('click', () => onbGo(onb.i - 1));
+  $('onbSkip').addEventListener('click', () => { const pages = onbPages(), k = pages[onb.i]; onbGo(k === 'money' ? onb.i + 1 : pages.indexOf('choose')); });
+  $('onbTrack').addEventListener('input', e => {
+    const k = e.target.dataset.o; if (k) onb[k] = e.target.value;
+    if (e.target.id === 'oPw' && $('oStr')) {
+      const v = e.target.value, sc = !v ? 0 : (v.length >= 8) + /\d/.test(v) + (/[A-Z]/.test(v) && /[a-z]/.test(v)) + (v.length >= 12 || /[^A-Za-z0-9]/.test(v));
+      $('oStr').className = 'strength s' + Math.max(v ? 1 : 0, sc);
+      $('oStrT').textContent = !v ? 'Use 8 or more characters with a number and a capital letter.' : ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][Math.max(1, sc)] + (v.length < 8 ? ': at least 8 characters' : '');
+    }
+  });
+  $('onbTrack').addEventListener('click', e => {
+    const t = e.target;
+    const md = t.closest('[data-omode]'); if (md && md.dataset.omode !== onb.mode) { onb.mode = md.dataset.omode; renderOnb(); setTimeout(() => $('oEmail') && $('oEmail').focus(), 50); return; }
+    if (t.id === 'oPwShow') { const pw = $('oPw'), show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); return; }
+    if (t.id === 'oForgot') { const em = $('oEmail').value.trim(); $('oErr').textContent = ''; $('oErr').style.color = 'var(--ok)'; $('oErr').textContent = em ? `In the real app we'd email a reset link to ${em}.` : 'Enter your email above and we would send a reset link.'; setTimeout(() => { $('oErr').style.color = ''; }, 4000); return; }
+    if (t.id === 'oGuest') { onb.email = ''; $('oErr').textContent = ''; onbGo(onb.i + 1); return; }
+    if (t.closest('[data-obud]')) { onb.budgets = !onb.budgets; const i = onb.i; renderOnb(); onbGo(i, true); return; }
+    const st = t.closest('[data-ostart]'); if (st) { onb.start = st.dataset.ostart; const i = onb.i; renderOnb(); onbGo(i, true); return; }
+  });
+  $('onbTrack').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); onbNext(); } });
+  // swipe between pages
+  let osw = null;
+  $('onbView').addEventListener('pointerdown', e => { if (e.target.closest('input, button')) return; osw = { x: e.clientX, y: e.clientY }; });
+  $('onbView').addEventListener('pointerup', e => {
+    if (!osw) return; const dx = e.clientX - osw.x, dy = e.clientY - osw.y; osw = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) onbNext(); else onbGo(onb.i - 1);
+  });
+  document.addEventListener('keydown', e => { if ($('onb').hidden || e.target.matches('input')) return; if (e.key === 'ArrowRight') onbNext(); if (e.key === 'ArrowLeft') onbGo(onb.i - 1); });
+
   // ---------------- home screen: houses + shortcuts ----------------
   const SHORTCUTS = {
     continue: { ico: '▶', label: 'Carry on planning', run: () => closeHome() },
@@ -1628,6 +2035,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     list: { ico: '☰', label: 'Shopping list', run: () => { closeHome(); setUI('normal'); setTab('list'); } },
     savings: { ico: '↓', label: 'Ways to save', run: () => { closeHome(); setUI('normal'); setTab('budget'); } },
     budget: { ico: '◎', label: 'Furniture budget', run: () => budgetSheet() },
+    settings: { ico: '⚙', label: 'Settings', run: () => openSettings() },
     designs: { ico: '◧', label: 'Room designs', run: () => { closeHome(); S.view = 'room'; refreshAll(); if (room()) designsSheet(); } },
     newHouse: { ico: '✚', label: 'New house', run: () => newHouse() },
   };
@@ -1643,7 +2051,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const h = $('home'); if (h.hidden) return;
     h.classList.add('off'); setTimeout(() => { if (h.classList.contains('off')) h.hidden = true; }, calm.matches ? 0 : 320);
   }
-  function syncHouseName() { const e = IDX.list.find(h => h.id === IDX.active); $('houseName').textContent = e ? e.name : 'My home'; }
+  function syncHouseName() {
+    if (typeof syncFaces === 'function' && IDX.accounts) try { syncFaces(); } catch (err) {} const e = IDX.list.find(h => h.id === IDX.active); $('houseName').textContent = e ? e.name : 'My home'; }
   function houseThumb(data) {
     readTheme();
     const rooms = clone(data.rooms || []); if (!rooms.length) return '';
@@ -1663,9 +2072,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     syncHouseName();
     $('homeEdit').textContent = homeEditing ? 'Done' : 'Edit shortcuts';
     const ed = homeEditing;
-    const sc = IDX.shortcuts.filter(k => SHORTCUTS[k]);
+    const sc = IDX.shortcuts.filter(k => SHORTCUTS[k] && (budgetsOn() || !MONEY_SC.includes(k)));
     const mb = moveTotals();
-    let h = `<button class="home-budget ${mb.have && mb.cash > mb.have ? 'over' : ''}" id="homeBudget"><span class="k">Budget for ${esc((IDX.list.find(x => x.id === IDX.active) || {}).name || 'this move')}</span>
+    $('acctBtn').textContent = ((IDX.profile && (IDX.profile.name || IDX.profile.email)) || '?').trim().charAt(0).toUpperCase() || '?';
+    let h = budgetsOn() ? '' : '';
+    if (budgetsOn()) h += `<button class="home-budget ${mb.have && mb.cash > mb.have ? 'over' : ''}" id="homeBudget"><span class="k">Budget for ${esc((IDX.list.find(x => x.id === IDX.active) || {}).name || 'this move')}</span>
       ${mb.have ? `<span class="row1"><b>${money(mb.cash)}</b><small>needed of ${money(mb.have)}</small></span><div class="meter ${mb.cash > mb.have ? 'over' : ''}"><span style="width:${Math.min(100, mb.cash / mb.have * 100)}%"></span></div>
       <small>${mb.cash > mb.have ? `${money(mb.cash - mb.have)} short` : `${money(mb.have - mb.cash)} spare`}${mb.monthly ? ` · about ${money(mb.monthly)} a month` : ''}</small>`
         : `<span class="row1"><b>Plan your money</b><small>›</small></span><small>House price, deposit, moving costs, furniture and monthly bills in one place.</small>`}</button>`;
@@ -1673,18 +2084,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico;
       return `<div class="sc" ${ed ? '' : `role="button" tabindex="0" data-sc="${k}"`}><i>${esc(ico)}</i><b>${d.label}</b>${ed ? `<span class="sc-ed"><button data-scmove="${i}:-1" aria-label="Move ${d.label} left" ${i === 0 ? 'disabled' : ''}>‹</button><button data-scmove="${i}:1" aria-label="Move ${d.label} right" ${i === sc.length - 1 ? 'disabled' : ''}>›</button><button class="x" data-scdel="${k}" aria-label="Remove ${d.label}">✕</button></span>` : ''}</div>`;
     }).join('');
-    if (ed) h += Object.keys(SHORTCUTS).filter(k => !sc.includes(k)).map(k => { const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico; return `<button class="sc adder" data-scadd="${k}"><i>${esc(ico)}</i><b>+ ${d.label}</b></button>`; }).join('');
+    if (ed) h += Object.keys(SHORTCUTS).filter(k => !sc.includes(k) && (budgetsOn() || !MONEY_SC.includes(k))).map(k => { const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico; return `<button class="sc adder" data-scadd="${k}"><i>${esc(ico)}</i><b>+ ${d.label}</b></button>`; }).join('');
     if (!sc.length && !ed) h += `<p style="grid-column:1/-1;margin:0;color:var(--muted)">No shortcuts. Tap Edit to add some.</p>`;
     h += `</div></div>`;
-    const list = [...IDX.list].sort((a, b) => (b.id === IDX.active) - (a.id === IDX.active) || b.updated - a.updated);
-    h += `<div class="home-sec"><h2>Houses<small>${IDX.list.length} saved</small></h2><div class="houses">` + list.map(e => {
+    const list = visibleHouses().sort((a, b) => (b.id === IDX.active) - (a.id === IDX.active) || b.updated - a.updated);
+    h += `<div class="home-sec"><h2>Houses<small>${visibleHouses().length} saved</small></h2><div class="houses">` + list.map(e => {
       const d = e.id === IDX.active ? S : readHouse(e.id) || { rooms: [], budget: 0, currency: S.currency };
       const sp = (d.rooms || []).reduce((a, r) => a + (r.items || []).reduce((b, it) => b + costOf(it), 0), 0);
       const cur = d.currency || '£', m = n => cur + Math.round(n).toLocaleString('en-GB'), over = d.budget > 0 && sp > d.budget;
       const img = houseThumb(d);
+      const role = roleIn(e), shared = (e.share || []).filter(x => x.status === 'joined').length;
       return `<div class="hc ${e.id === IDX.active ? 'on' : ''}" role="button" tabindex="0" data-open="${e.id}">
         ${img ? `<img src="${img}" alt="">` : `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}
-        <div class="hc-info"><span class="hc-tag ${over ? 'over' : ''}">${e.id === IDX.active ? 'Open now' : 'Saved'}${over ? ' · Over budget' : ''}</span><b>${esc(e.name)}</b>
+        <div class="hc-info"><span class="hc-tag ${over ? 'over' : ''}">${e.id === IDX.active ? 'Open now' : 'Saved'}${role !== 'owner' ? ` · Shared with you${role === 'view' ? ', view only' : ''}` : shared ? ` · Shared with ${shared}` : ''}${over ? ' · Over budget' : ''}</span><b>${esc(e.name)}</b>
           <small>${(d.rooms || []).length} room${(d.rooms || []).length === 1 ? '' : 's'} · ${m(sp)} of ${m(d.budget || 0)}</small>
           <div class="meter ${over ? 'over' : ''}"><span style="width:${d.budget ? Math.min(100, sp / d.budget * 100) : 0}%"></span></div></div>
         <button class="btn sm hc-edit" data-hedit="${e.id}" aria-label="Edit ${esc(e.name)}">Edit</button>
@@ -1704,7 +2116,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const cp = t.closest('[data-copy]'); if (cp) {
       const src = cp.dataset.copy === IDX.active ? S : readHouse(cp.dataset.copy); if (!src) return;
       const id = 'h' + Date.now().toString(36), name = IDX.list.find(x => x.id === cp.dataset.copy).name + ' copy';
-      writeHouse(id, clone(src)); IDX.list.push({ id, name, updated: Date.now() }); writeIdx(); renderHome(); toast(`Copied as ${name}`); return;
+      writeHouse(id, clone(src)); IDX.list.push({ id, name, updated: Date.now(), owner: IDX.me }); writeIdx(); renderHome(); toast(`Copied as ${name}`); return;
     }
   });
   function deleteHouse(id) {
@@ -1751,7 +2163,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('hAddRoom').onclick = () => { goRoom(null); setTimeout(() => roomSheet(null), 60); };
     $('hCopy').onclick = () => {
       apply(); const nid = 'h' + Date.now().toString(36), name = e.name + ' copy';
-      writeHouse(nid, clone(d)); IDX.list.push({ id: nid, name, updated: Date.now() }); writeIdx(); closeSheet(); renderHome(); toast(`Copied as ${name}`);
+      writeHouse(nid, clone(d)); IDX.list.push({ id: nid, name, updated: Date.now(), owner: IDX.me }); writeIdx(); closeSheet(); renderHome(); toast(`Copied as ${name}`);
     };
     $('hDel').onclick = () => {
       const b = $('hDel'); if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to delete the house'; return; }
@@ -1779,7 +2191,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     let name = opts.name;
     if (!name) { let n = 1; name = 'New house'; while (IDX.list.some(h => h.name === name)) name = `New house ${++n}`; }
     const id = 'h' + Date.now().toString(36);
-    IDX.list.push({ id, name, updated: Date.now() }); IDX.active = id;
+    IDX.list.push({ id, name, updated: Date.now(), owner: IDX.me }); IDX.active = id;
     S = { currency: S ? S.currency : '£', budget: opts.furniture || 5000, rooms: [], cur: null, uid: 1, move: { have: opts.have || 0, price: opts.price || 0, deposit: opts.deposit || 0, lines: {}, custom: [], monthly: {} } };
     writeCur(); normalizeHouse();
   }
@@ -1852,7 +2264,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
@@ -1911,5 +2323,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   if (S.example) { S.example = false; save(); }
   syncHouseName();
   openHome(true);
+  applyPrefs();
+  if (!IDX.onboarded) openOnb(0);
 })();
 </script>
