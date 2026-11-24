@@ -364,6 +364,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .draw-bar .dd { background: var(--bg); color: var(--ink); }
 #app.readonly #roomDraw { display: none; }
 #app.drawing #plan { cursor: crosshair; }
+.shape-btn { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 8px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+#app.drawing .shape-btn, #app.expanded .shape-btn, #app.bare .shape-btn, #app.readonly .shape-btn { display: none; }
+#app.leaving .shape-btn { opacity: 0; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -467,6 +470,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomDraw" aria-label="Draw boxes, lines and sketches">✎ Draw</button><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
+    <button class="shape-btn" id="shapeBtn" aria-label="Edit room shape">⬠ Edit room shape</button>
     <div class="draw-bar" id="drawBar" hidden role="toolbar" aria-label="Drawing tools"><button data-dt="box" aria-pressed="true">▭ Box</button><button data-dt="line" aria-pressed="false">╱ Line</button><button data-dt="pen" aria-pressed="false">✎ Pen</button><button id="drawDone" class="dd">Done</button></div>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
@@ -501,7 +505,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="mtip" id="mtip" hidden></div>
   <section class="money" id="shaper" aria-label="Shape a room" hidden>
     <div class="money-grab" id="shGrab" role="button" tabindex="0" aria-label="Close room shapes"><span></span></div>
-    <div class="money-bar"><button class="btn sm" id="shBack">‹ Done</button><b>Shape rooms</b><div class="hist"><button class="hbtn" id="shUndo" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="shRedo" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div><button class="btn sm" id="shFit">Fit</button></div>
+    <div class="money-bar"><button class="btn sm" id="shBack">‹ Done</button><b id="shTitle">Shape rooms</b><div class="hist"><button class="hbtn" id="shUndo" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="shRedo" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div><button class="btn sm" id="shFit">Fit</button></div>
     <div class="sh-rooms" id="shRooms"></div>
     <div class="sh-stage"><canvas id="shCanvas" aria-label="Room outline. Drag corners to move walls, pull the round middle handles to curve a wall, tap one to add a corner."></canvas><div class="sh-info" id="shInfo"></div></div>
     <div class="sh-tools" id="shTools"></div>
@@ -935,7 +939,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function drawHouse() {
     packHouse();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true;
+    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true; $('shapeBtn').hidden = true;
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
     for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
@@ -1049,7 +1053,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
     $('noRoomsText').textContent = houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
+    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; $('shapeBtn').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm), walls
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -1839,7 +1843,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const el = $('shaper'); el.hidden = false; el.classList.add('off');
     renderShaperUI(); requestAnimationFrame(() => { shResize(true); requestAnimationFrame(() => el.classList.remove('off')); });
   }
-  function closeShaper() { shMode = 'edit'; draft = []; preview = null; const el = $('shaper'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); refreshAll(); }
+  function closeShaper() { shMode = 'edit'; draft = []; preview = null; if (shRoomId && S.rooms.some(q => q.id === shRoomId)) { S.view = 'room'; S.cur = shRoomId; } const el = $('shaper'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); refreshAll(); }
   $('shBack').addEventListener('click', closeShaper); $('shGrab').addEventListener('click', closeShaper);
   $('shFit').addEventListener('click', () => shResize(true));
   function shUndo() {
@@ -1850,6 +1854,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('shUndo').addEventListener('click', shUndo); $('shRedo').addEventListener('click', shRedo);
   function renderShaperUI() {
     const rm = shRoom(); if (!rm) return; syncHist();
+    $('shTitle').textContent = `Shape: ${rm.name}`;
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
@@ -2073,6 +2078,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   $('roomNotes').addEventListener('click', () => { if (room()) notesSheet(room()); });
   $('roomDraw').addEventListener('click', () => setDrawTool(drawTool ? null : 'box'));
+  $('shapeBtn').addEventListener('click', () => { if (room()) openShaper(room().id); });
   $('drawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b) setDrawTool(b.dataset.dt); if (e.target.id === 'drawDone') setDrawTool(null); });
   $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
