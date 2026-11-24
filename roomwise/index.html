@@ -54,7 +54,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(60px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .status .schip { pointer-events: auto; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -173,6 +173,49 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .cmp span { font-weight: 600; font-size: 13px; }
 .cmp span small { display: block; color: var(--muted); font-weight: 500; font-size: 11.5px; }
 .cmp em { font-style: normal; color: var(--ok); font-size: 12px; font-weight: 600; text-align: right; }
+.home-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; text-align: left; }
+.hb-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-size: 18px; }
+.hb-name { font: 700 18px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-menu { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 4px; width: 36px; height: 30px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 18px; line-height: 1; cursor: pointer; z-index: 2; }
+.plan-tools, .snap-toggle { display: none !important; }
+#app.expanded .room-menu, #app.bare .room-menu { display: none; }
+#app.leaving .room-menu { opacity: 0; }
+.menu-list { display: flex; flex-direction: column; gap: 8px; }
+.mi { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 11px 12px; cursor: pointer; }
+.mi b { font-weight: 600; } .mi small { color: var(--muted); }
+.home { position: absolute; inset: 0; z-index: 6; background: var(--bg); display: flex; flex-direction: column; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
+.home.off { transform: translateY(24px); opacity: 0; }
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+.home-head small { font: 700 13px var(--display); color: var(--muted); letter-spacing: .02em; }
+.home-head small span { color: var(--accent); }
+.home-head h1 { margin: 2px 0 0; font: 700 28px var(--display); letter-spacing: -.01em; }
+.home-body { flex: 1; overflow-y: auto; padding: 4px max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.home-sec { display: flex; flex-direction: column; gap: 10px; }
+.home-sec h2 { margin: 0; font: 700 16px var(--display); display: flex; justify-content: space-between; align-items: baseline; }
+.home-sec h2 small { font: 500 13px var(--ui); color: var(--muted); }
+.shorts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sc { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px; cursor: pointer; text-align: left; min-width: 0; }
+.sc i { font-style: normal; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 16px; }
+.sc b { font-weight: 600; font-size: 13px; line-height: 1.2; }
+.sc-ed { display: flex; gap: 4px; margin-top: -2px; }
+.sc-ed button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 2px 7px; font-size: 13px; cursor: pointer; }
+.sc-ed button.x { color: var(--danger); }
+.sc.adder { border-style: dashed; color: var(--accent); }
+.houses { display: flex; flex-direction: column; gap: 10px; }
+.hc, .sc, .rbar, .mi { box-sizing: border-box; }
+.hc { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 10px; cursor: pointer; text-align: left; width: 100%; }
+.hc.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.hc img { width: 96px; height: 72px; border-radius: 10px; background: var(--surface-2); object-fit: contain; }
+.hc-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hc-info b { font: 700 16px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-info small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hc-info .meter { height: 6px; }
+.hc-tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.hc-tag.over { color: var(--danger); }
+.hc-ed { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.hc-ed input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; font-weight: 600; }
+.hc.new { grid-template-columns: 1fr; justify-items: center; border-style: dashed; color: var(--accent); font-weight: 700; padding: 16px; }
+@media (prefers-reduced-motion: reduce) { .home { transition: none; } }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: 10px; max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 5; }
@@ -257,7 +300,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 <div id="app">
   <header class="bar">
-    <div class="brand">Room<span>wise</span></div>
+    <button class="home-btn" id="homeBtn" aria-label="Home: all your houses and shortcuts"><span class="hb-ico">⌂</span><span class="hb-name" id="houseName">My home</span></button>
     <div class="hist"><button class="hbtn" id="undoBtn" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="redoBtn" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div>
     <button class="budget-pill" id="budgetPill">Budget</button>
   </header>
@@ -270,6 +313,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
+    <button class="room-menu" id="roomMenu" aria-label="Room options">⋯</button>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b>No rooms yet</b><span>Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
@@ -289,6 +333,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="pane" id="pane"></div>
   </section>
 
+  <section class="home" id="home" aria-label="Home" hidden>
+    <div class="home-head"><div><small>Room<span>wise</span></small><h1>Your homes</h1></div><button class="btn sm" id="homeEdit">Edit</button></div>
+    <div class="home-body" id="homeBody"></div>
+  </section>
   <section class="money" id="money" aria-label="Money" hidden>
     <div class="money-grab" id="moneyGrab" role="button" tabindex="0" aria-label="Swipe down to close Money"><span></span></div>
     <div class="money-bar" id="moneyBarEl"><button class="btn sm" id="moneyBack">‹ Back</button><b id="moneyTitle">Money</b><button class="btn sm" id="moneyEdit">Edit budget</button></div>
@@ -383,9 +431,28 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     ];
     return { currency: '£', budget: 4500, rooms, cur: 'r1', uid, example: true };
   }
-  let S;
-  try { S = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) { S = null; }
-  if (!S || !Array.isArray(S.rooms)) S = example();
+  // every house is stored on its own; an index lists them, which is open, and the home-screen shortcuts
+  const IDX_KEY = 'roomwise.homes', hKey = id => 'roomwise.house.' + id;
+  const DEFAULT_SC = ['continue', 'house', 'money', 'addRoom', 'list', 'newHouse'];
+  const memHouses = {};
+  const writeIdx = () => { try { localStorage.setItem(IDX_KEY, JSON.stringify(IDX)); } catch (e) {} };
+  function writeHouse(id, data) { memHouses[id] = data; try { localStorage.setItem(hKey(id), JSON.stringify(data)); } catch (e) {} }
+  function readHouse(id) {
+    if (memHouses[id]) return memHouses[id];
+    try { const d = JSON.parse(localStorage.getItem(hKey(id)) || 'null'); if (d && Array.isArray(d.rooms)) return (memHouses[id] = d); } catch (e) {}
+    return null;
+  }
+  let IDX;
+  try { IDX = JSON.parse(localStorage.getItem(IDX_KEY) || 'null'); } catch (e) { IDX = null; }
+  if (!IDX || !Array.isArray(IDX.list) || !IDX.list.length) {
+    let old = null; try { old = JSON.parse(localStorage.getItem('roomwise.plan') || 'null'); } catch (e) {}
+    const id = 'h' + Date.now().toString(36);
+    IDX = { list: [{ id, name: 'My new home', updated: Date.now() }], active: id, shortcuts: DEFAULT_SC.slice() };
+    writeHouse(id, old && Array.isArray(old.rooms) ? old : example()); writeIdx();
+  }
+  if (!Array.isArray(IDX.shortcuts)) IDX.shortcuts = DEFAULT_SC.slice();
+  if (!IDX.list.some(h => h.id === IDX.active)) IDX.active = IDX.list[0].id;
+  let S = readHouse(IDX.active) || example();
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const clone = o => JSON.parse(JSON.stringify(o));
   function ensureDesigns(rm) {
@@ -405,9 +472,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       lastPush = Date.now(); redoStack = [];
     }
     lastSnap = now;
-    try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {}
+    writeCur();
     syncHist();
   };
+  function writeCur() { writeHouse(IDX.active, S); const e = IDX.list.find(h => h.id === IDX.active); if (e) e.updated = Date.now(); writeIdx(); }
   function syncHist() { const u = document.getElementById('undoBtn'), rd = document.getElementById('redoBtn'); if (u) { u.disabled = !undoStack.length; rd.disabled = !redoStack.length; } }
   function restore(json) {
     const cur = S.cur, view = S.view;
@@ -415,7 +483,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     S.cur = S.rooms.some(x => x.id === cur) ? cur : (S.rooms[0] || {}).id || null;
     S.rooms.forEach(ensureDesigns);
     lastSnap = json; lastPush = 0; sel = null; drag = null;
-    try { localStorage.setItem('roomwise.plan', JSON.stringify(S)); } catch (e) {}
+    writeCur();
     syncHist(); refreshAll();
   }
   function undo() { if (!undoStack.length) return; redoStack.push(lastSnap); restore(undoStack.pop()); toast('Undone'); }
@@ -591,7 +659,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function drawHouse() {
     packHouse();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true;
+    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomMenu').hidden = true;
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
     for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
@@ -699,7 +767,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (S.view === 'house' && S.rooms.length) return drawHouse();
     const r = room();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r;
+    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomMenu').hidden = !r;
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -781,7 +849,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const rank = it => { const sh = C[it.id]?.shape; return sh === 'rug' ? 0 : sh === 'door' ? 1 : TUCKS.has(it.id) ? 2 : it.id === 'window' ? 4 : 3; };
 
   function renderStatus(pr) {
-    let h = `<span>Floor free ${Math.round(pr.free * 100)}%</span>`;
+    let h = '';
     const rm = room();
     if (rm) { const sp = roomSpent(rm); h += rm.budget > 0 ? `<button class="schip ${sp > rm.budget ? 'bad' : ''}" id="roomSpend">${money(sp)} of ${money(rm.budget)} ›</button>` : `<button class="schip" id="roomSpend">${money(sp)} spent ›</button>`; }
     if (pr.clashes) h += `<span class="bad">${pr.clashes} overlap${pr.clashes > 1 ? 's' : ''}</span>`;
@@ -872,13 +940,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy };
       draw(); return;
     }
-    if (it.uid !== sel) {
-      // first tap only selects, so nothing gets knocked out of place by accident
-      sel = it.uid; drag = null;
-      if (tab !== 'item') setTab('item'); else renderPane();
-      if (selectHints < 2) { selectHints++; toast(`${it.name} selected. Now drag it to move`); }
-      draw(); return;
-    }
     const [wx, wy] = toWorld(px, py);
     const prevSel = sel; sel = it.uid; drag = { mode: 'move', prevSel, uid: it.uid, dx: wx - it.x, dy: wy - it.y, moved: false, x0: it.x, y0: it.y, a0: it.a };
     if (tab !== 'item') setTab('item'); else renderPane();
@@ -897,8 +958,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     if (S.view === 'house' && (!drag || drag.mode === 'hroom')) {
       if (!drag) return;
-      // only a room that's already selected can be dragged, so nothing moves by accident
-      if (!drag.wasSel || (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 8)) return;
+      if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 8) return;
       drag.moved = true;
       const rm = S.rooms.find(q => q.id === drag.rid), [wx, wy] = toWorld(px, py);
       snapRoom(rm, Math.round((wx - drag.dx) / 5) * 5, Math.round((wy - drag.dy) / 5) * 5);
@@ -951,10 +1011,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (mode === 'pan') { draw(); return; }
     if (mode === 'hroom') {
       if (d0.moved) { save(); draw(); return; }
-      if (d0.wasSel) { S.view = 'room'; S.cur = d0.rid; sel = null; houseSel = null; save(); renderRooms(); fit(); draw(); renderPane(); return; }
-      houseSel = d0.rid; draw();
-      toast(`${S.rooms.find(q => q.id === d0.rid).name}: tap again to open it, or drag to move it`);
-      return;
+      S.view = 'room'; S.cur = d0.rid; sel = null; houseSel = null; save(); renderRooms(); fit(); draw(); renderPane(); return;
     }
     save(); draw(); renderPane();
   }
@@ -1022,6 +1079,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // ---------------- budget pill ----------------
   function renderBudget() {
     if (!$('money').hidden) renderMoney();
+    if (!$('home').hidden) renderHome();
     if (S.rooms.some(r => r.budget > 0)) renderRooms();
     const sp = spent(), over = sp > S.budget;
     const p = $('budgetPill');
@@ -1188,7 +1246,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <button class="cat-item custom" data-add="__custom"><b>+ Custom item</b><small>Your own size and price</small></button></div>`;
     } else if (tab === 'item') {
       const it = room()?.items.find(i => i.uid === sel);
-      if (!it) { P.innerHTML = `<div class="empty">Tap a piece once to select it, then drag it to move.<br>Move the plan with two fingers. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
+      if (!it) { P.innerHTML = `<div class="empty">Drag any piece to move it, or tap it to edit it.<br>Move the plan with two fingers. Spin a round corner handle to rotate.<br>Drag a side bar out or in to resize.</div>`; return; }
       if (isWallItem(it)) { wallPanel(P, it); return; }
       const tiers = tiersFor(it);
       P.innerHTML = `<div class="field"><label for="iname">Name</label><input id="iname" value="${esc(it.name)}" maxlength="40"></div>
@@ -1402,7 +1460,138 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if ($('rsFix')) $('rsFix').onclick = () => { fixRoom(rm); roomSpendSheet(rm, keepOrder); };
     $('rsDone').onclick = closeSheet;
   }
+  function roomMenu() {
+    const rm = room(); if (!rm) return; ensureDesigns(rm);
+    openSheet(`<h2>${esc(rm.name)}</h2>
+      <p>${(rm.w / 100).toFixed(2)} × ${(rm.l / 100).toFixed(2)} m · ${(rm.w * rm.l / 10000).toFixed(1)} m² · ${Math.round(problems(rm).free * 100)}% of the floor free</p>
+      <div class="menu-list">
+        <button class="mi" data-m="edit"><b>Name, size and room budget</b><small>Change or delete this room</small></button>
+        <button class="mi" data-m="designs"><b>Designs</b><small>${esc(activeDesign(rm).name)} open · ${rm.designs.length} saved</small></button>
+        <button class="mi" data-m="money"><b>Room money</b><small>${money(roomSpent(rm))}${rm.budget > 0 ? ' of ' + money(rm.budget) : ' spent'}</small></button>
+        <label class="switch"><span><b>Snap to walls</b><small>Furniture lines up against walls as you drag</small></span><input type="checkbox" id="mSnap" ${S.snap !== false ? 'checked' : ''}></label>
+      </div>
+      <button class="btn" id="mClose">Done</button>`);
+    $('sheet').querySelectorAll('[data-m]').forEach(b => (b.onclick = () => { const m = b.dataset.m; if (m === 'edit') roomSheet(rm); else if (m === 'designs') designsSheet(); else roomSpendSheet(rm); }));
+    $('mSnap').onchange = e => { S.snap = e.target.checked; save(); syncSnap(); };
+    $('mClose').onclick = closeSheet;
+  }
+  $('roomMenu').addEventListener('click', roomMenu);
   $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
+
+  // ---------------- home screen: houses + shortcuts ----------------
+  const SHORTCUTS = {
+    continue: { ico: '▶', label: 'Carry on planning', run: () => closeHome() },
+    house: { ico: '⌂', label: 'Whole house plan', run: () => { closeHome(); if (S.rooms.length > 1) { S.view = 'house'; packHouse(); save(); } else toast('Add a second room to see the whole house'); refreshAll(); } },
+    money: { ico: () => S.currency, label: 'Money', run: () => openMoney() },
+    addRoom: { ico: '+', label: 'Add a room', run: () => { closeHome(); roomSheet(null); } },
+    add: { ico: '▦', label: 'Add furniture', run: () => { closeHome(); S.view = 'room'; setUI('normal'); setTab('add'); refreshAll(); } },
+    list: { ico: '☰', label: 'Shopping list', run: () => { closeHome(); setUI('normal'); setTab('list'); } },
+    savings: { ico: '↓', label: 'Ways to save', run: () => { closeHome(); setUI('normal'); setTab('budget'); } },
+    budget: { ico: '◎', label: 'Set my budget', run: () => budgetSheet() },
+    designs: { ico: '◧', label: 'Room designs', run: () => { closeHome(); S.view = 'room'; refreshAll(); if (room()) designsSheet(); } },
+    newHouse: { ico: '✚', label: 'New house', run: () => newHouse() },
+  };
+  let homeEditing = false;
+  const homeOpen = () => !$('home').hidden;
+  function openHome(instant) {
+    save(); homeEditing = false; renderHome();
+    const h = $('home'); h.hidden = false;
+    if (instant || calm.matches) { h.classList.remove('off'); return; }
+    h.classList.add('off'); requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove('off')));
+  }
+  function closeHome() {
+    const h = $('home'); if (h.hidden) return;
+    h.classList.add('off'); setTimeout(() => { if (h.classList.contains('off')) h.hidden = true; }, calm.matches ? 0 : 320);
+  }
+  function syncHouseName() { const e = IDX.list.find(h => h.id === IDX.active); $('houseName').textContent = e ? e.name : 'My home'; }
+  function houseThumb(data) {
+    readTheme();
+    const rooms = clone(data.rooms || []); if (!rooms.length) return '';
+    if (rooms.some(r => typeof r.hx !== 'number')) { let x = 0, y = 0, rowH = 0; const rowW = Math.max(Math.sqrt(rooms.reduce((a, r) => a + r.w * r.l, 0)) * 1.4, ...rooms.map(r => r.w)); for (const r of rooms) { if (x > 0 && x + r.w > rowW) { x = 0; y += rowH + 10; rowH = 0; } r.hx = x; r.hy = y; x += r.w + 10; rowH = Math.max(rowH, r.l); } }
+    const x0 = Math.min(...rooms.map(r => r.hx)), y0 = Math.min(...rooms.map(r => r.hy)), x1 = Math.max(...rooms.map(r => r.hx + r.w)), y1 = Math.max(...rooms.map(r => r.hy + r.l));
+    const c = document.createElement('canvas'); c.width = 192; c.height = 144; const g = c.getContext('2d');
+    const k = Math.min(172 / (x1 - x0), 124 / (y1 - y0)), ox0 = (192 - (x1 - x0) * k) / 2, oy0 = (144 - (y1 - y0) * k) / 2;
+    for (const r of rooms) {
+      const x = ox0 + (r.hx - x0) * k, y = oy0 + (r.hy - y0) * k;
+      g.fillStyle = T.floor; g.fillRect(x, y, r.w * k, r.l * k);
+      for (const it of r.items || []) { if (isFixture(it)) continue; g.fillStyle = T['c-' + ((C[it.id] && C[it.id].col) || 'store')] || T['c-store']; g.save(); g.translate(x + it.x * k, y + it.y * k); g.rotate(rad(it.a)); g.fillRect(-it.w * k / 2, -it.d * k / 2, it.w * k, it.d * k); g.restore(); }
+      g.strokeStyle = T.wall; g.lineWidth = 3; g.strokeRect(x - 1.5, y - 1.5, r.w * k + 3, r.l * k + 3);
+    }
+    return c.toDataURL();
+  }
+  function renderHome() {
+    syncHouseName();
+    $('homeEdit').textContent = homeEditing ? 'Done' : 'Edit';
+    const ed = homeEditing;
+    const sc = IDX.shortcuts.filter(k => SHORTCUTS[k]);
+    let h = `<div class="home-sec"><h2>Shortcuts${ed ? '<small>Arrange or remove</small>' : ''}</h2><div class="shorts">` + sc.map((k, i) => {
+      const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico;
+      return `<div class="sc" ${ed ? '' : `role="button" tabindex="0" data-sc="${k}"`}><i>${esc(ico)}</i><b>${d.label}</b>${ed ? `<span class="sc-ed"><button data-scmove="${i}:-1" aria-label="Move ${d.label} left" ${i === 0 ? 'disabled' : ''}>‹</button><button data-scmove="${i}:1" aria-label="Move ${d.label} right" ${i === sc.length - 1 ? 'disabled' : ''}>›</button><button class="x" data-scdel="${k}" aria-label="Remove ${d.label}">✕</button></span>` : ''}</div>`;
+    }).join('');
+    if (ed) h += Object.keys(SHORTCUTS).filter(k => !sc.includes(k)).map(k => { const d = SHORTCUTS[k], ico = typeof d.ico === 'function' ? d.ico() : d.ico; return `<button class="sc adder" data-scadd="${k}"><i>${esc(ico)}</i><b>+ ${d.label}</b></button>`; }).join('');
+    if (!sc.length && !ed) h += `<p style="grid-column:1/-1;margin:0;color:var(--muted)">No shortcuts. Tap Edit to add some.</p>`;
+    h += `</div></div>`;
+    const list = [...IDX.list].sort((a, b) => (b.id === IDX.active) - (a.id === IDX.active) || b.updated - a.updated);
+    h += `<div class="home-sec"><h2>Houses<small>${IDX.list.length} saved</small></h2><div class="houses">` + list.map(e => {
+      const d = e.id === IDX.active ? S : readHouse(e.id) || { rooms: [], budget: 0, currency: S.currency };
+      const sp = (d.rooms || []).reduce((a, r) => a + (r.items || []).reduce((b, it) => b + costOf(it), 0), 0);
+      const cur = d.currency || '£', m = n => cur + Math.round(n).toLocaleString('en-GB'), over = d.budget > 0 && sp > d.budget;
+      const img = houseThumb(d);
+      return `<div class="hc ${e.id === IDX.active ? 'on' : ''}" ${ed ? '' : `role="button" tabindex="0" data-open="${e.id}"`}>
+        ${img ? `<img src="${img}" alt="">` : `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}
+        <div class="hc-info"><span class="hc-tag ${over ? 'over' : ''}">${e.id === IDX.active ? 'Open now' : 'Saved'}${over ? ' · Over budget' : ''}</span><b>${esc(e.name)}</b>
+          <small>${(d.rooms || []).length} room${(d.rooms || []).length === 1 ? '' : 's'} · ${m(sp)} of ${m(d.budget || 0)}</small>
+          <div class="meter ${over ? 'over' : ''}"><span style="width:${d.budget ? Math.min(100, sp / d.budget * 100) : 0}%"></span></div></div>
+        ${ed ? `<div class="hc-ed"><input value="${esc(e.name)}" data-rename="${e.id}" maxlength="40" aria-label="House name"><button class="btn sm" data-copy="${e.id}">Copy</button><button class="btn sm danger" data-del="${e.id}">Delete</button></div>` : ''}
+      </div>`;
+    }).join('') + `<button class="hc new" id="newHouseCard">+ New house</button></div></div>`;
+    $('homeBody').innerHTML = h;
+  }
+  $('homeBody').addEventListener('click', e => {
+    const t = e.target;
+    const scb = t.closest('[data-sc]'); if (scb) { SHORTCUTS[scb.dataset.sc].run(); return; }
+    const op = t.closest('[data-open]'); if (op) { if (op.dataset.open !== IDX.active) switchHouse(op.dataset.open); closeHome(); return; }
+    if (t.closest('#newHouseCard')) { newHouse(); return; }
+    const mv = t.closest('[data-scmove]'); if (mv) { const [i, d] = mv.dataset.scmove.split(':').map(Number), a = IDX.shortcuts, j = i + d; if (j >= 0 && j < a.length) { [a[i], a[j]] = [a[j], a[i]]; writeIdx(); renderHome(); } return; }
+    const dl = t.closest('[data-scdel]'); if (dl) { IDX.shortcuts = IDX.shortcuts.filter(k => k !== dl.dataset.scdel); writeIdx(); renderHome(); return; }
+    const ad = t.closest('[data-scadd]'); if (ad) { IDX.shortcuts.push(ad.dataset.scadd); writeIdx(); renderHome(); return; }
+    const cp = t.closest('[data-copy]'); if (cp) {
+      const src = cp.dataset.copy === IDX.active ? S : readHouse(cp.dataset.copy); if (!src) return;
+      const id = 'h' + Date.now().toString(36), name = IDX.list.find(x => x.id === cp.dataset.copy).name + ' copy';
+      writeHouse(id, clone(src)); IDX.list.push({ id, name, updated: Date.now() }); writeIdx(); renderHome(); toast(`Copied as ${name}`); return;
+    }
+    const del = t.closest('[data-del]'); if (del) {
+      if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Tap again'; return; }
+      const id = del.dataset.del;
+      IDX.list = IDX.list.filter(x => x.id !== id); delete memHouses[id]; try { localStorage.removeItem(hKey(id)); } catch (err) {}
+      if (!IDX.list.length) { newHouse(true); }
+      else if (id === IDX.active) { IDX.active = IDX.list[0].id; S = readHouse(IDX.active) || { currency: '£', budget: 5000, rooms: [], cur: null, uid: 1 }; normalizeHouse(); }
+      writeIdx(); renderHome(); return;
+    }
+  });
+  $('homeBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-sc], [data-open]')) { e.preventDefault(); e.target.click(); } });
+  $('homeBody').addEventListener('change', e => {
+    const rn = e.target.closest('[data-rename]'); if (!rn) return;
+    const entry = IDX.list.find(x => x.id === rn.dataset.rename); if (entry) { entry.name = rn.value.trim() || entry.name; writeIdx(); syncHouseName(); }
+  });
+  $('homeEdit').addEventListener('click', () => { homeEditing = !homeEditing; renderHome(); });
+  $('homeBtn').addEventListener('click', () => openHome());
+  function normalizeHouse() {
+    S.rooms.forEach(ensureDesigns); settleWallItems();
+    if (!S.cur || !S.rooms.some(r => r.id === S.cur)) S.cur = (S.rooms[0] || {}).id || null;
+    undoStack = []; redoStack = []; lastSnap = snap(); lastPush = 0; sel = null; drag = null; houseSel = null;
+    syncHist(); syncHouseName(); refreshAll();
+  }
+  function switchHouse(id) { save(); const d = readHouse(id); if (!d) return; IDX.active = id; writeIdx(); S = d; normalizeHouse(); }
+  function newHouse(quiet) {
+    if (IDX.list.length) save();
+    let n = 1, name = 'New house'; while (IDX.list.some(h => h.name === name)) name = `New house ${++n}`;
+    const id = 'h' + Date.now().toString(36);
+    IDX.list.push({ id, name, updated: Date.now() }); IDX.active = id;
+    S = { currency: S ? S.currency : '£', budget: 5000, rooms: [], cur: null, uid: 1 }; writeCur(); normalizeHouse();
+    if (quiet) return;
+    closeHome(); roomSheet(null); toast(`${name} made. Add its first room`);
+  }
 
   // ---- tools drawer: normal → tucked → bare (just the room). Swipe down to hide, up to show ----
   let uiMode = 'normal';
@@ -1508,6 +1697,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
   });
   renderRooms(); resize(); renderPane();
-  if (S.example) { S.example = false; save(); setTimeout(() => toast('Example plan: edit it, or start fresh from the budget button'), 300); }
+  if (S.example) { S.example = false; save(); }
+  syncHouseName();
+  openHome(true);
 })();
 </script>
