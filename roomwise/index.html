@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(210px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .status .schip { pointer-events: auto; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -358,6 +358,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sh-presets button { flex: none; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sh-presets svg { width: 40px; height: 30px; }
 .sh-help { margin: 0; font-size: 12.5px; color: var(--muted); }
+.draw-bar { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4px; background: var(--ink); padding: 5px; border-radius: 14px; z-index: 4; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.draw-bar button { border: 0; background: transparent; color: var(--bg); font-weight: 700; font-size: 13px; padding: 8px 11px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.draw-bar button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.draw-bar .dd { background: var(--bg); color: var(--ink); }
+#app.readonly #roomDraw { display: none; }
+#app.drawing #plan { cursor: crosshair; }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -458,9 +464,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
-    <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
+    <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomDraw" aria-label="Draw boxes, lines and sketches">✎ Draw</button><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
+    <div class="draw-bar" id="drawBar" hidden role="toolbar" aria-label="Drawing tools"><button data-dt="box" aria-pressed="true">▭ Box</button><button data-dt="line" aria-pressed="false">╱ Line</button><button data-dt="pen" aria-pressed="false">✎ Pen</button><button id="drawDone" class="dd">Done</button></div>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
     <button class="show-ui" id="showUI" hidden>Show tools</button>
   </div>
@@ -563,7 +570,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   ].map(([id, name, group, w, d, prices, essential, shape, col]) => ({ id, name, group, w, d, prices, essential: !!essential, shape, col }));
   const C = Object.fromEntries(CAT.map(c => [c.id, c]));
   const GROUPS = ['Living', 'Bedroom', 'Kitchen & dining', 'Other', 'Fixtures'];
-  const SOFT = new Set(['rug', 'window', 'rad']); // can sit under or against other things without counting as a clash
+  const SOFT = new Set(['rug', 'window', 'rad', 'sketch']); // can sit under or against other things without counting as a clash
   const TUCKS = new Set(['dchair', 'deskchair', 'stool']);            // seats that slide under a table top
   const TABLES = new Set(['desk', 'dtable4', 'dtable6', 'roundtable', 'island', 'coffee', 'sidetable']);
   const tucked = (a, b) => (TUCKS.has(a.id) && TABLES.has(b.id)) || (TUCKS.has(b.id) && TABLES.has(a.id));
@@ -1014,6 +1021,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       case 'shower': base(2); ctx.globalAlpha = .4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke(); break;
       case 'toilet': ctx.fillStyle = T.surface; ctx.globalAlpha = 1; rr(x + w * .1, y, w * .8, h * .3, 3); ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(0, y + h * .62, w * .42, h * .36, 0, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); break;
       case 'basin': base(3); ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(0, h * .05, w * .32, h * .3, 0, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.fill(); ctx.globalAlpha = .5; ctx.stroke(); break;
+      case 'drawnbox': {
+        rr(x, y, w, h, 2); ctx.fillStyle = T['c-fix']; ctx.fill();
+        ctx.save(); ctx.clip(); ctx.globalAlpha = .35; ctx.strokeStyle = T.wall; ctx.lineWidth = 1;
+        for (let k = -h; k < w + h; k += 8) { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + k - h, y + h); ctx.stroke(); }
+        ctx.restore(); ctx.globalAlpha = 1; ctx.strokeStyle = T.wall; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); break; }
+      case 'drawnline': rr(x, y, w, h, Math.min(h, 4)); ctx.fillStyle = T.wall; ctx.fill(); break;
+      case 'sketch': {
+        const P = it.pts || []; if (P.length < 2) break;
+        ctx.strokeStyle = T.ink; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = .85;
+        ctx.beginPath(); P.forEach(([u, v], i) => (i ? ctx.lineTo(u * w, v * h) : ctx.moveTo(u * w, v * h))); ctx.stroke(); break; }
       default: base(4);
     }
     ctx.restore();
@@ -1022,7 +1039,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function draw() {
     if (W < 60 || H < 60) { ctx.clearRect(0, 0, cvs.width, cvs.height); return; } // squeezed while the drawer animates
     readTheme();
-    if (S.view === 'house' && S.rooms.length) return drawHouse();
+    if (S.view === 'house' && S.rooms.length) { if (drawTool) setDrawTool(null); return drawHouse(); }
     const r = room();
     const houseEmpty = S.view === 'house';
     $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
@@ -1075,6 +1092,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       }
     }
 
+    if (drag && drag.mode === 'draw') drawPreview(drag);
     // selection: outline, size, rotate handles on every corner
     const s = r.items.find(i => i.uid === sel);
     if (s) {
@@ -1133,6 +1151,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   // ---- view: pinch zoom, two-finger pan, one-finger pan on empty floor, wheel zoom ----
   const ptrs = new Map(); let pinch = null, selectHints = 0;
+  let drawTool = null, drawHinted = false;
+  function setDrawTool(t) {
+    drawTool = t; $('drawBar').hidden = !t; $('app').classList.toggle('drawing', !!t);
+    $('drawBar').querySelectorAll('[data-dt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dt === t));
+    $('roomDraw').setAttribute('aria-pressed', !!t);
+    if (t && !drawHinted) { drawHinted = true; toast({ box: 'Drag to draw a box, like an alcove or chimney breast', line: 'Drag to draw a straight line. It snaps to 90° and 45°', pen: 'Draw freely with your finger or mouse' }[t]); }
+  }
+  // snapping that relaxes when zoomed in or moving slowly, like the wall drawer
+  const planZoom = () => sc / fitSc;
+  function drawSnapStep(d) { return d.speed < 0.1 || planZoom() >= 3 ? 1 : 5; }
+  function updateDraw(d, px, py) {
+    const now = performance.now(), dt = Math.max(1, now - d.t), v = Math.hypot(px - d.lx, py - d.ly) / dt;
+    d.speed = d.speed * 0.6 + v * 0.4; d.t = now; d.lx = px; d.ly = py;
+    const [wx, wy] = toWorld(px, py), g = drawSnapStep(d), r = room();
+    if (d.tool === 'pen') { const [lx, ly] = d.pts[d.pts.length - 1]; if (Math.hypot(wx - lx, wy - ly) >= 1.5) d.pts.push([wx, wy]); return; }
+    if (d.tool === 'box') {
+      let x = Math.round(wx / g) * g, y = Math.round(wy / g) * g;
+      if (r && !r.shape && d.speed >= 0.1) { const th = Math.max(12, 14 / sc); if (Math.abs(x) < th) x = 0; if (Math.abs(y) < th) y = 0; if (Math.abs(r.w - x) < th) x = r.w; if (Math.abs(r.l - y) < th) y = r.l; }
+      d.x1 = x; d.y1 = y; return;
+    }
+    let ang = Math.atan2(wy - d.y0, wx - d.x0) * 180 / Math.PI, len = Math.hypot(wx - d.x0, wy - d.y0);
+    const tol = d.speed < 0.1 ? 0 : 8 / Math.max(1, planZoom()), near = Math.round(ang / 45) * 45;
+    d.snapped = Math.abs(ang - near) <= tol; if (d.snapped) ang = near;
+    len = Math.round(len / g) * g; d.ang = ang; d.len = len;
+    d.x1 = d.x0 + Math.cos(rad(ang)) * len; d.y1 = d.y0 + Math.sin(rad(ang)) * len;
+  }
+  function finishDrawn(d) {
+    const r = room(); if (!r) return;
+    let it = null;
+    if (d.tool === 'box') {
+      const w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+      if (w < 8 && h < 8) return;
+      it = { uid: S.uid++, id: 'box', name: 'Box', w: Math.max(5, Math.round(w)), d: Math.max(5, Math.round(h)), x: (d.x0 + d.x1) / 2, y: (d.y0 + d.y1) / 2, a: 0, tier: 'standard', later: false };
+    } else if (d.tool === 'line') {
+      if ((d.len || 0) < 10) return;
+      it = { uid: S.uid++, id: 'line', name: 'Line', w: Math.round(d.len), d: 8, x: (d.x0 + d.x1) / 2, y: (d.y0 + d.y1) / 2, a: ((Math.round(d.ang) % 360) + 360) % 360, tier: 'standard', later: false };
+    } else {
+      if (d.pts.length < 3) return;
+      const xs = d.pts.map(p => p[0]), ys = d.pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(5, Math.max(...xs) - x0), h = Math.max(5, Math.max(...ys) - y0);
+      const cx = x0 + w / 2, cy = y0 + h / 2;
+      it = { uid: S.uid++, id: 'sketch', name: 'Sketch', w: Math.round(w), d: Math.round(h), x: cx, y: cy, a: 0, tier: 'standard', later: false, pts: d.pts.map(([px, py]) => [+((px - cx) / w).toFixed(3), +((py - cy) / h).toFixed(3)]) };
+    }
+    if (d.tool === 'box' && S.snap !== false) snapToWalls(it, r);
+    r.items.push(it); sel = it.uid; save(); draw(); renderPane();
+  }
+  function drawPreview(d) {
+    ctx.save(); ctx.strokeStyle = T.accent; ctx.fillStyle = T.accent; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    let label = '';
+    if (d.tool === 'box') {
+      const [ax, ay] = toScreen(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1)), [bx, by] = toScreen(Math.max(d.x0, d.x1), Math.max(d.y0, d.y1));
+      ctx.globalAlpha = .18; ctx.fillRect(ax, ay, bx - ax, by - ay); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(ax, ay, bx - ax, by - ay); ctx.setLineDash([]);
+      label = `${Math.round(Math.abs(d.x1 - d.x0))} × ${Math.round(Math.abs(d.y1 - d.y0))} cm`;
+    } else if (d.tool === 'line') {
+      const [ax, ay] = toScreen(d.x0, d.y0), [bx, by] = toScreen(d.x1, d.y1);
+      ctx.lineWidth = Math.max(3, 8 * sc); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      label = `${((d.len || 0) / 100).toFixed(2)} m · ${Math.round((((d.ang || 0) % 360) + 360) % 360)}°${d.snapped ? ' ✓' : ''}`;
+    } else {
+      ctx.strokeStyle = T.ink; ctx.lineWidth = 2.5; ctx.beginPath(); d.pts.forEach(([x, y], i) => { const [a, b] = toScreen(x, y); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke();
+    }
+    if (label) {
+      const [lx, ly] = toScreen((d.x0 + d.x1) / 2, Math.min(d.y0, d.y1));
+      ctx.font = '700 12px Inter, sans-serif'; const tw = ctx.measureText(label).width + 14;
+      rr(lx - tw / 2, ly - 30, tw, 22, 11); ctx.fillStyle = T.ink; ctx.fill(); ctx.fillStyle = T.surface; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, lx, ly - 19);
+    }
+    ctx.restore();
+  }
   const MIN_Z = 0.6, MAX_Z = 8;
   function setView(nsc, px, py, wx, wy) {
     sc = Math.min(fitSc * MAX_Z, Math.max(fitSc * MIN_Z, nsc));
@@ -1160,6 +1244,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (ptrs.size === 2) { startPinch(); return; }
     if (ptrs.size > 2 || pinch) return;
     if (readOnly()) { if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy }; return; }
+    if (drawTool && S.view !== 'house') { const [wx, wy] = toWorld(px, py), g = planZoom() >= 3 ? 1 : 5, x = drawTool === 'pen' ? wx : Math.round(wx / g) * g, y = drawTool === 'pen' ? wy : Math.round(wy / g) * g; drag = { mode: 'draw', tool: drawTool, x0: x, y0: y, x1: x, y1: y, pts: [[wx, wy]], t: performance.now(), lx: px, ly: py, speed: 1 }; draw(); return; }
     if (S.view === 'house') {
       const [wx, wy] = toWorld(px, py);
       const hr = [...S.rooms].reverse().find(q => wx >= q.hx && wx <= q.hx + q.w && wy >= q.hy && wy <= q.hy + q.l);
@@ -1225,6 +1310,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       snapRoom(rm, Math.round((wx - drag.dx) / 5) * 5, Math.round((wy - drag.dy) / 5) * 5);
       draw(); return;
     }
+    if (drag && drag.mode === 'draw') { updateDraw(drag, px, py); draw(); return; }
     if (!drag) { const s = room().items.find(i => i.uid === sel); cvs.style.cursor = s && corners(s).map(([x, y]) => toScreen(x, y)).some(([x, y]) => Math.hypot(px - x, py - y) < 18) ? 'grab' : hitItem(px, py) ? 'move' : 'default'; return; }
     if (drag.mode === 'pan') {
       if (Math.hypot(px - drag.sx, py - drag.sy) < 4 && !drag.panned) return;
@@ -1269,6 +1355,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
     if (!drag) return;
     const d0 = drag, mode = drag.mode; drag = null;
+    if (mode === 'draw') { finishDrawn(d0); draw(); return; }
     if (mode === 'pan') { draw(); return; }
     if (mode === 'hroom') {
       if (d0.moved) { save(); draw(); return; }
@@ -1531,7 +1618,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         <p style="margin:-4px 0 0;color:var(--muted);font-size:12.5px">Or drag the bars on its sides on the plan. Check the real size before you buy.</p>
         <div class="field"><span class="lbl">Rotation</span><div class="angle"><button class="btn sm" id="rl" aria-label="Rotate 90 degrees left">↺ 90°</button><input type="range" id="ia" min="0" max="359" value="${Math.round(it.a)}" aria-label="Angle"><output id="iao">${Math.round(it.a)}°</output><button class="btn sm" id="rr" aria-label="Rotate 90 degrees right">↻ 90°</button></div></div>
         ${tiers.length ? `<div class="field"><span class="lbl">How you'll get it</span><div class="seg">${tiers.map(t => `<button class="opt ${it.tier === t ? 'on' : ''}" data-tier="${t}"><b>${TIERS[t].name}</b><small>${money(priceOf(it, t))}</small></button>`).join('')}</div></div>
-        <label class="switch"><span><b>Buy it later</b><small>Keep it on the plan but leave it out of the budget</small></span><input type="checkbox" id="later" ${it.later ? 'checked' : ''}></label>` : `<p class="empty" style="padding:4px">Fixtures are already in the home, so they don't count towards your budget.</p>`}
+        <label class="switch"><span><b>Buy it later</b><small>Keep it on the plan but leave it out of the budget</small></span><input type="checkbox" id="later" ${it.later ? 'checked' : ''}></label>` : `<p class="empty" style="padding:4px">${C[it.id] && C[it.id].drawn ? 'Drawn shapes don’t cost anything. Give it a name above, like “Chimney breast” or “Built-in cupboard”.' : "Fixtures are already in the home, so they don't count towards your budget."}</p>`}
         <div class="row"><button class="btn" id="dup">Duplicate</button><button class="btn danger" id="rm">Remove</button></div>
         ${uiMode === 'expanded' ? moreDetail(it) : ''}`;
       const upd = () => { save(); draw(); renderBudget(); };
@@ -1669,6 +1756,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     };
   }
   C.custom = { id: 'custom', name: 'Custom', shape: 'box', col: 'store', prices: null, essential: true };
+  C.box = { id: 'box', name: 'Box', shape: 'drawnbox', col: 'fix', prices: null, essential: true, drawn: true };
+  C.line = { id: 'line', name: 'Line', shape: 'drawnline', col: 'fix', prices: null, essential: true, drawn: true };
+  C.sketch = { id: 'sketch', name: 'Sketch', shape: 'sketch', col: 'fix', prices: null, essential: true, drawn: true };
 
   // ---------------- sheets & toast ----------------
   function openSheet(html) { $('sheet').innerHTML = html; $('sheetWrap').hidden = false; const f = $('sheet').querySelector('input'); if (f) setTimeout(() => f.focus(), 50); }
@@ -1753,7 +1843,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
-      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Drag or tap to place the next corner. Tap the first corner to finish the room.' : 'Tap where the first corner goes.'} Walls snap to 90° and 45°: zoom in or move slowly to set any angle.</p>
+      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Press and hold, then drag to draw the next wall. Let go where it ends. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} Walls snap to 90° and 45°: zoom in or move slowly to set any angle.</p>
         <div class="row"><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
       return;
     }
@@ -1886,7 +1976,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shPtrs.size === 2) { const [a, b] = [...shPtrs.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; shPinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k0: shK, wx: (mx - shOX) / shK, wy: (my - shOY) / shK }; shDrag = null; preview = null; return; }
     if (shPtrs.size > 2) return;
     shSpeed = 1; shLast = { t: performance.now(), x: px, y: py };
-    if (shMode === 'draw') { shDrag = { kind: 'draw' }; preview = draftPoint(px, py); shDraw(); return; }
+    if (shMode === 'draw') {
+      // press and hold: the wall starts where you press (or at the last corner) and follows your finger until you let go
+      let started = false;
+      if (!draft.length) { const q = draftPoint(px, py); draft.push({ x: q.x, y: q.y }); started = true; renderShaperUI(); }
+      shDrag = { kind: 'draw', started, moved: false, sx: px, sy: py }; preview = started ? null : draftPoint(px, py); shDraw(); return;
+    }
     const pts = ptsOf(rm);
     const ci = pts.findIndex(q => { const [x, y] = shS(q.x, q.y); return Math.hypot(px - x, py - y) < 16; });
     if (ci >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'pt', i: ci, moved: false, sx: px, sy: py }; shSel = ci; renderShaperUI(); shDraw(); return; }
@@ -1899,7 +1994,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shPtrs.has(e.pointerId)) shPtrs.set(e.pointerId, [px, py]);
     if (shPinch) { if (shPtrs.size < 2) return; const [a, b] = [...shPtrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); shK = Math.max(shFitK * .5, Math.min(shFitK * 12, shPinch.k0 * d / shPinch.d0)); shOX = (a[0] + b[0]) / 2 - shPinch.wx * shK; shOY = (a[1] + b[1]) / 2 - shPinch.wy * shK; shDraw(); return; }
     trackSpeed(e);
-    if (shMode === 'draw') { if (draft.length && (shDrag || e.pointerType === 'mouse')) { preview = draftPoint(px, py); shDraw(); } return; }
+    if (shMode === 'draw') { if (shDrag && Math.hypot(px - shDrag.sx, py - shDrag.sy) > 6) shDrag.moved = true; if (draft.length && (shDrag || e.pointerType === 'mouse')) { preview = draftPoint(px, py); shDraw(); } return; }
     if (!shDrag) return; const rm = shRoom(); if (!rm || !rm.shape) return;
     if (!shDrag.moved && Math.hypot(px - shDrag.sx, py - shDrag.sy) < 5) return;
     shDrag.moved = true;
@@ -1921,6 +2016,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shPinch) { if (shPtrs.size < 2) shPinch = null; return; }
     if (!shDrag) return; const d = shDrag, rm = shRoom(); shDrag = null; if (!rm) return;
     if (d.kind === 'draw') {
+      if (d.started && !d.moved) { preview = null; shDraw(); return; } // a tap that just placed the first corner
       const q = preview || (e ? draftPoint(...shPos(e)) : null); preview = null; if (!q) return;
       if (q.close) { finishDraw(); return; }
       const last = draft[draft.length - 1];
@@ -1966,6 +2062,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (!ro && !rm.notes) setTimeout(() => $('noteText').focus(), 80);
   }
   $('roomNotes').addEventListener('click', () => { if (room()) notesSheet(room()); });
+  $('roomDraw').addEventListener('click', () => setDrawTool(drawTool ? null : 'box'));
+  $('drawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b) setDrawTool(b.dataset.dt); if (e.target.id === 'drawDone') setDrawTool(null); });
   $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---------------- Budget & costs: the whole move, kept off the planning screens ----------------
@@ -2656,7 +2754,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (!$('shaper').hidden) { closeShaper(); return; } if (uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (drawTool) { setDrawTool(null); return; } if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (!$('shaper').hidden) { closeShaper(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
