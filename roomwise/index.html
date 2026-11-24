@@ -1,7 +1,7 @@
 <title>Roomwise</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 <style>
 /* Layout: one column — app bar with budget pill, room tabs, scale floor plan, tabbed tool drawer (Add / Item / Budget / List). */
 :root {
@@ -1726,16 +1726,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     classic: { name: 'Classic', ui: "'Source Sans 3', system-ui, sans-serif", display: "'Fraunces', Georgia, serif", load: 'Source+Sans+3:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700' },
     simple: { name: 'Phone default', ui: "system-ui, -apple-system, 'Segoe UI', sans-serif", display: "system-ui, -apple-system, 'Segoe UI', sans-serif", load: '' },
   };
-  const loadedFonts = new Set();
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  function applyColours() {
+    const pf = (IDX && IDX.prefs) || {}, a = ACCENTS[pf.accent] || ACCENTS.teal, f = FONTS[pf.font] || FONTS.clean, root = document.documentElement;
+    const th = root.dataset.theme, dark = th === 'dark' || (th !== 'light' && darkMQ.matches);
+    const [accent, soft] = dark ? a.d : a.l;
+    root.style.setProperty('--accent', accent); root.style.setProperty('--accent-soft', soft);
+    root.style.setProperty('--ui', f.ui); root.style.setProperty('--display', f.display);
+  }
   function applyLook() {
-    const pf = IDX.prefs || {}, a = ACCENTS[pf.accent] || ACCENTS.teal, f = FONTS[pf.font] || FONTS.clean;
-    if (f.load && !loadedFonts.has(f.load)) { loadedFonts.add(f.load); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${f.load}&display=swap`; document.head.appendChild(l); }
-    let st = document.getElementById('userLook'); if (!st) { st = document.createElement('style'); st.id = 'userLook'; document.head.appendChild(st); }
-    st.textContent = `:root { --accent: ${a.l[0]}; --accent-soft: ${a.l[1]}; --ui: ${f.ui}; --display: ${f.display}; }
-      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: ${a.d[0]}; --accent-soft: ${a.d[1]}; } }
-      :root[data-theme="dark"] { --accent: ${a.d[0]}; --accent-soft: ${a.d[1]}; }`;
-    const root = document.documentElement;
-    if (pf.theme === 'light' || pf.theme === 'dark') root.dataset.theme = pf.theme; else if (pf.theme === 'system') delete root.dataset.theme;
+    const pf = IDX.prefs || {}, root = document.documentElement;
+    if (pf.theme === 'light' || pf.theme === 'dark') { if (root.dataset.theme !== pf.theme) root.dataset.theme = pf.theme; }
+    else if (pf.theme === 'system' && root.dataset.theme) delete root.dataset.theme;
+    applyColours();
     $('app').classList.toggle('big', pf.size === 'big');
   }
   function applyPrefs() {
@@ -1883,16 +1886,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const onb = { i: 0, mode: 'signup', budgets: true, start: null, name: '', email: '', house: '', have: '', price: '', deposit: '' };
   const ART = {
     welcome: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><path d="M150 18 L270 92 L250 92 L250 205 L50 205 L50 92 L30 92 Z" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="5" stroke-linejoin="round"/><rect x="78" y="112" width="70" height="70" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="112" width="68" height="34" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="150" width="68" height="32" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="88" y="150" width="44" height="22" rx="5" style="fill:var(--c-seat)"/><rect x="164" y="120" width="30" height="20" rx="3" style="fill:var(--c-bed)"/><rect x="200" y="158" width="16" height="16" rx="3" style="fill:var(--c-decor)"/></svg>`,
+    tour0: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="70" y="20" width="160" height="190" rx="16" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/><rect x="120" y="10" width="60" height="22" rx="8" style="fill:var(--accent)"/>${[['⌂', 'House details', 54], [S.currency || '£', 'Money', 92], ['▦', 'Rooms & furniture', 130], ['☰', 'Shopping list', 168]].map(([i, t, y]) => `<rect x="88" y="${y}" width="124" height="30" rx="8" style="fill:var(--accent-soft)"/><text x="104" y="${y + 20}" text-anchor="middle" style="fill:var(--accent);font:700 14px Inter,sans-serif">${i}</text><text x="118" y="${y + 19}" style="fill:var(--ink);font:600 11.5px Inter,sans-serif">${t}</text>`).join('')}<circle cx="236" cy="190" r="16" style="fill:var(--s2)"/><circle cx="256" cy="190" r="16" style="fill:var(--s1)"/><text x="236" y="195" text-anchor="middle" style="fill:#fff;font:700 13px Inter,sans-serif">S</text><text x="256" y="195" text-anchor="middle" style="fill:#fff;font:700 13px Inter,sans-serif">A</text></svg>`,
     tour1: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="40" y="30" width="220" height="165" rx="4" style="fill:var(--floor);stroke:var(--wall)" stroke-width="8"/><g style="stroke:var(--grid)" stroke-width="1.5">${[80,120,160,200,240].map(x => `<line x1="${x}" y1="34" x2="${x}" y2="191"/>`).join('')}${[70,110,150].map(y => `<line x1="44" y1="${y}" x2="256" y2="${y}"/>`).join('')}</g><rect x="90" y="140" width="120" height="40" rx="7" style="fill:var(--c-seat);stroke:var(--accent)" stroke-width="3"/><rect x="120" y="95" width="60" height="30" rx="4" style="fill:var(--c-table)"/><rect x="110" y="38" width="80" height="20" rx="3" style="fill:var(--c-store)"/><circle cx="90" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><circle cx="210" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><text x="150" y="22" text-anchor="middle" style="fill:var(--muted);font:700 13px Inter,sans-serif">4.50 m</text></svg>`,
     tour2: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><g style="stroke:var(--wall)" stroke-width="6"><rect x="30" y="25" width="130" height="100" style="fill:var(--floor)"/><rect x="166" y="25" width="104" height="100" style="fill:var(--floor)"/><rect x="30" y="131" width="100" height="70" style="fill:var(--floor)"/><rect x="136" y="131" width="134" height="70" style="fill:var(--accent-soft)"/></g><rect x="50" y="85" width="80" height="24" rx="5" style="fill:var(--c-seat)"/><rect x="186" y="40" width="56" height="66" rx="4" style="fill:var(--c-bed)"/><rect x="40" y="140" width="80" height="16" rx="2" style="fill:var(--c-appl)"/><rect x="170" y="150" width="70" height="36" rx="4" style="fill:var(--c-table)"/></svg>`,
     tour3: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="30" y="30" width="240" height="165" rx="18" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/><text x="52" y="72" style="fill:var(--ink);font:700 26px 'Space Grotesk',sans-serif">£39,890</text><rect x="52" y="90" width="196" height="12" rx="6" style="fill:var(--surface-2)"/><rect x="52" y="90" width="150" height="12" rx="6" style="fill:var(--accent)"/><rect x="52" y="122" width="80" height="16" rx="3" style="fill:var(--s1)"/><rect x="136" y="122" width="44" height="16" rx="3" style="fill:var(--s2)"/><rect x="184" y="122" width="24" height="16" rx="3" style="fill:var(--s3)"/><rect x="212" y="122" width="36" height="16" rx="3" style="fill:var(--s4)"/><rect x="52" y="154" width="120" height="10" rx="5" style="fill:var(--line)"/><rect x="52" y="172" width="80" height="10" rx="5" style="fill:var(--line)"/></svg>`,
   };
-  function onbPages() { const p = ['welcome', 'account', 'tour1', 'tour2', 'tour3', 'choose']; if (onb.budgets) p.push('money'); p.push('house', 'done'); return p; }
+  function onbPages() { const p = ['welcome', 'account', 'tour0', 'tour1', 'tour2', 'tour3', 'choose']; if (onb.budgets) p.push('money'); p.push('house', 'done'); return p; }
   const hasPlan = () => S.rooms.length > 0 && !freshInstall;
   function onbHTML(k) {
     const cur = S.currency || '£';
     switch (k) {
-      case 'welcome': return `${ART.welcome}<h1>Move in with a <span>plan</span></h1><p class="lead">Roomwise helps you plan every room of your new home to scale, before a single box is carried in.</p>`;
+      case 'welcome': return `${ART.welcome}<h1>Move in with a <span>plan</span></h1><p class="lead">Roomwise keeps everything about moving house together in one place, and helps you plan every room of your new home before a single box is carried in.</p>`;
       case 'account': {
         const up = onb.mode === 'signup';
         return `<h1>${up ? 'Create your account' : 'Welcome back'}</h1>
@@ -1906,6 +1910,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
           <button class="onb-link" id="oGuest">Continue without an account</button>
           <p class="onb-note">Demo only: nothing is sent anywhere. Your name and email stay on this device and your password is never saved.</p>`;
       }
+      case 'tour0': return `${ART.tour0}<h1>All your moving info <span>in one place</span></h1><p class="lead">No more notes spread across your phone. Keep your house details, money, room sizes, furniture, shopping list and the people helping you together, so you can find anything in seconds.</p>`;
       case 'tour1': return `${ART.tour1}<h1>Plan every room <span>to scale</span></h1><p class="lead">Add rooms by their real size, then drag in furniture. Spin pieces by a corner, stretch them by an edge, and they snap neatly to the walls.</p>`;
       case 'tour2': return `${ART.tour2}<h1>See your <span>whole home</span></h1><p class="lead">Put your rooms together into one house plan. Save different designs for the same room and switch between them.</p>`;
       case 'tour3': return `${ART.tour3}<h1>Keep costs <span>in check</span></h1><p class="lead">If you like, track the house price, moving costs and furniture in one budget. It's optional, and you choose on the next page.</p>`;
@@ -1930,7 +1935,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   function renderOnb() {
     const pages = onbPages();
-    $('onbTrack').innerHTML = pages.map(k => `<div class="onb-page ${['welcome', 'tour1', 'tour2', 'tour3', 'done'].includes(k) ? 'center' : ''}" data-k="${k}">${onbHTML(k)}</div>`).join('');
+    $('onbTrack').innerHTML = pages.map(k => `<div class="onb-page ${['welcome', 'tour0', 'tour1', 'tour2', 'tour3', 'done'].includes(k) ? 'center' : ''}" data-k="${k}">${onbHTML(k)}</div>`).join('');
     $('onbDots').innerHTML = pages.map(() => '<i></i>').join('');
     onbGo(onb.i, true);
   }
@@ -1944,7 +1949,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     [...$('onbDots').children].forEach((d, j) => d.classList.toggle('on', j === onb.i));
     const k = pages[onb.i];
     $('onbBack').hidden = onb.i === 0;
-    $('onbSkip').hidden = !['tour1', 'tour2', 'tour3', 'money'].includes(k);
+    $('onbSkip').hidden = !['tour0', 'tour1', 'tour2', 'tour3', 'money'].includes(k);
     $('onbNext').textContent = { welcome: 'Get started', account: onb.mode === 'signup' ? 'Create account' : 'Sign in', choose: 'Continue', money: 'Continue', house: 'Continue', done: 'Open Roomwise' }[k] || 'Next';
     // keep keyboard focus out of off-screen pages
     $('onbTrack').querySelectorAll('.onb-page').forEach((pg, j) => { pg.inert = j !== onb.i; });
@@ -2306,8 +2311,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('designBtn').addEventListener('click', designsSheet);
   window.addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cvs);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
-  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyColours(); draw(); });
+  new MutationObserver(() => { applyColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   S.rooms.forEach(ensureDesigns);
   settleWallItems();
   lastSnap = snap();
