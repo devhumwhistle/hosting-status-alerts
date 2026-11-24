@@ -349,6 +349,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .invite input, .invite select { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px 10px; min-width: 0; }
 #app.big { zoom: 1.12; }
+.sh-rooms { display: flex; gap: 6px; overflow-x: auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: none; flex: none; }
+.sh-stage { position: relative; flex: 1; min-height: 220px; }
+#shCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.sh-info { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--muted); pointer-events: none; font-variant-numeric: tabular-nums; }
+.sh-tools { flex: none; background: var(--surface); border-top: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.sh-presets { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sh-presets button { flex: none; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sh-presets svg { width: 40px; height: 30px; }
+.sh-help { margin: 0; font-size: 12.5px; color: var(--muted); }
 .no-rooms { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px)); color: var(--muted); }
 .no-rooms b { font: 700 19px var(--display); color: var(--ink); }
 .toast { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: min(320px, calc(100% - 32px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; z-index: 30; }
@@ -483,6 +492,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     <div class="money-body" id="moneyBody"></div>
   </section>
   <div class="mtip" id="mtip" hidden></div>
+  <section class="money" id="shaper" aria-label="Shape a room" hidden>
+    <div class="money-grab" id="shGrab" role="button" tabindex="0" aria-label="Close room shapes"><span></span></div>
+    <div class="money-bar"><button class="btn sm" id="shBack">‹ Done</button><b>Shape rooms</b><button class="btn sm" id="shFit">Fit</button></div>
+    <div class="sh-rooms" id="shRooms"></div>
+    <div class="sh-stage"><canvas id="shCanvas" aria-label="Room outline. Drag corners to move walls, pull the round middle handles to curve a wall, tap one to add a corner."></canvas><div class="sh-info" id="shInfo"></div></div>
+    <div class="sh-tools" id="shTools"></div>
+  </section>
   <section class="money" id="settings" aria-label="Settings" hidden>
     <div class="money-grab" id="stGrab" role="button" tabindex="0" aria-label="Close settings"><span></span></div>
     <div class="money-bar"><button class="btn sm" id="stBack">‹ Back</button><b>Settings</b><span style="min-width:60px"></span></div>
@@ -584,7 +600,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   // every house is stored on its own; an index lists them, which is open, and the home-screen shortcuts
   const IDX_KEY = 'roomwise.homes', hKey = id => 'roomwise.house.' + id;
-  const DEFAULT_SC = ['continue', 'house', 'allBudget', 'money', 'addRoom', 'list', 'newHouse'];
+  const DEFAULT_SC = ['continue', 'house', 'shape', 'allBudget', 'money', 'addRoom', 'list', 'newHouse'];
   const memHouses = {};
   const writeIdx = () => { try { localStorage.setItem(IDX_KEY, JSON.stringify(IDX)); } catch (e) {} };
   function writeHouse(id, data) { memHouses[id] = data; try { localStorage.setItem(hKey(id), JSON.stringify(data)); } catch (e) {} }
@@ -603,6 +619,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     writeHouse(id, old && Array.isArray(old.rooms) ? old : example()); writeIdx();
   }
   if (!Array.isArray(IDX.shortcuts)) IDX.shortcuts = DEFAULT_SC.slice();
+  if (!IDX.shAdded) { IDX.shAdded = true; if (!IDX.shortcuts.includes('shape')) IDX.shortcuts.splice(Math.min(2, IDX.shortcuts.length), 0, 'shape'); }
   if (!IDX.mbAdded) { IDX.mbAdded = true; if (!IDX.shortcuts.includes('allBudget')) IDX.shortcuts.splice(2, 0, 'allBudget'); }
   if (!IDX.list.some(h => h.id === IDX.active)) IDX.active = IDX.list[0].id;
   let S = readHouse(IDX.active) || example();
@@ -642,6 +659,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   function undo() { if (!undoStack.length) return; redoStack.push(lastSnap); restore(undoStack.pop()); toast('Undone'); }
   function redo() { if (!redoStack.length) return; undoStack.push(lastSnap); restore(redoStack.pop()); toast('Redone'); }
+  function settleRoomWallItems(rm) { for (const it of rm.items) if (it.id === 'door' || it.id === 'window') attachToWall(it, rm, it.wall); }
   function settleWallItems() { for (const rm of S.rooms) for (const it of rm.items) if (it.id === 'door' || it.id === 'window') { if (it.id === 'window' && it.d > 10) it.d = 10; attachToWall(it, rm, it.wall); } }
   const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
 
@@ -707,7 +725,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     return true;
   }
-  const outside = (it, r) => corners(it).some(([x, y]) => x < -1 || y < -1 || x > r.w + 1 || y > r.l + 1);
+  // ---- shaped rooms: room.shape = [{x, y, c}] in cm; c bends the wall from that corner to the next (0 = straight) ----
+  const hitCtx = document.createElement('canvas').getContext('2d');
+  function curveCtrl(A, B) { const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; return [(A.x + B.x) / 2 + nx * 2 * A.c, (A.y + B.y) / 2 + ny * 2 * A.c]; }
+  function curveMid(A, B) { const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1; return [(A.x + B.x) / 2 - dy / L * (A.c || 0), (A.y + B.y) / 2 + dx / L * (A.c || 0)]; }
+  function shapePath(pts, X, Y, k) {
+    const p = new Path2D(); p.moveTo(X + pts[0].x * k, Y + pts[0].y * k);
+    for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length]; if (A.c) { const [qx, qy] = curveCtrl(A, B); p.quadraticCurveTo(X + qx * k, Y + qy * k, X + B.x * k, Y + B.y * k); } else p.lineTo(X + B.x * k, Y + B.y * k); }
+    p.closePath(); return p;
+  }
+  const inShape = (pts, x, y) => hitCtx.isPointInPath(shapePath(pts, 0, 0, 1), x, y);
+  function shapeEdges(pts) {
+    const P = shapePath(pts, 0, 0, 1);
+    return pts.map((A, i) => {
+      const B = pts[(i + 1) % pts.length], len = Math.hypot(B.x - A.x, B.y - A.y) || 1, ux = (B.x - A.x) / len, uy = (B.y - A.y) / len;
+      let nx = -uy, ny = ux; const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+      if (!hitCtx.isPointInPath(P, mx + nx * 3, my + ny * 3)) { nx = -nx; ny = -ny; }
+      return { i, A, B, len, ux, uy, nx, ny, curved: !!A.c };
+    });
+  }
+  function shapeArea(pts) {
+    let a = 0; for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length]; a += A.x * B.y - B.x * A.y; }
+    a = Math.abs(a) / 2;
+    for (const e of shapeEdges(pts)) if (e.curved) a += (2 / 3) * e.len * (-e.A.c * (-e.uy * e.nx + e.ux * e.ny));
+    return Math.max(1, a);
+  }
+  const roomArea = r => (r.shape ? shapeArea(r.shape) : r.w * r.l);
+  const outside = (it, r) => {
+    if (!r.shape) return corners(it).some(([x, y]) => x < -1 || y < -1 || x > r.w + 1 || y > r.l + 1);
+    const P = shapePath(r.shape, 0, 0, 1);
+    return corners(it).some(([x, y]) => { const dx = it.x - x, dy = it.y - y, L = Math.hypot(dx, dy) || 1; return !hitCtx.isPointInPath(P, x + dx / L * 2, y + dy / L * 2); });
+  };
+  // snap to the nearest straight walls of a shaped room, turning wall-backed furniture to face the room
+  function snapShaped(it, r) {
+    const th = Math.max(20, 16 / sc), cands = [];
+    const extOf = e => { const c = Math.cos(rad(it.a)), s2 = Math.sin(rad(it.a)); return Math.abs(it.w / 2 * (c * e.nx + s2 * e.ny)) + Math.abs(it.d / 2 * (-s2 * e.nx + c * e.ny)); };
+    for (const e of shapeEdges(r.shape)) {
+      if (e.curved) continue;
+      const ext = extOf(e), dist = (it.x - e.A.x) * e.nx + (it.y - e.A.y) * e.ny, t = (it.x - e.A.x) * e.ux + (it.y - e.A.y) * e.uy;
+      const gap = dist - ext;
+      if (gap < th && gap > -ext - 10 && t > -20 && t < e.len + 20) cands.push({ e, gap });
+    }
+    if (!cands.length) return [];
+    cands.sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap));
+    const first = cands[0].e, out = [first.i];
+    if (BACK_TO_WALL.has(C[it.id]?.shape) && Math.round(it.a) % 90 === 0) it.a = ((Math.round(Math.atan2(-first.nx, first.ny) * 180 / Math.PI)) + 360) % 360;
+    const push = e => { const gap = (it.x - e.A.x) * e.nx + (it.y - e.A.y) * e.ny - extOf(e); it.x -= e.nx * gap; it.y -= e.ny * gap; };
+    push(first);
+    const second = cands.slice(1).find(c => Math.abs(c.e.ux * first.ux + c.e.uy * first.uy) < 0.5);
+    if (second) { push(second.e); out.push(second.e.i); }
+    return out;
+  }
+  // doors and windows on a shaped room's straight walls
+  function attachShaped(it, r, prefer) {
+    const E = shapeEdges(r.shape).filter(e => !e.curved && e.len >= 40);
+    if (!E.length) return;
+    let e = typeof prefer === 'number' ? E.find(x => x.i === prefer) : null;
+    if (!e) {
+      const dSeg = x => { const t = Math.max(0, Math.min(x.len, (it.x - x.A.x) * x.ux + (it.y - x.A.y) * x.uy)); return Math.hypot(it.x - (x.A.x + x.ux * t), it.y - (x.A.y + x.uy * t)); };
+      e = E.reduce((a, b) => (dSeg(b) < dSeg(a) ? b : a));
+    }
+    it.w = Math.max(30, Math.min(it.w, e.len)); if (it.id === 'door') it.d = it.w;
+    const t = Math.min(e.len - it.w / 2, Math.max(it.w / 2, Math.round(((it.x - e.A.x) * e.ux + (it.y - e.A.y) * e.uy) / 5) * 5));
+    const off = it.id === 'window' ? -it.d / 2 : it.d / 2;
+    it.x = e.A.x + e.ux * t + e.nx * off; it.y = e.A.y + e.uy * t + e.ny * off;
+    it.a = (Math.round(Math.atan2(-e.nx, e.ny) * 180 / Math.PI) + 360) % 360; it.wall = e.i;
+  }
   function problems(r) {
     const bad = new Set(); let clashes = 0, out = 0, doorsBlocked = 0;
     const solid = r.items.filter(it => !isSoft(it) && !it.later);
@@ -719,7 +802,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     for (const it of r.items) if (!isWallItem(it) && outside(it, r)) { bad.add(it.uid); out++; }
     const used = r.items.filter(it => !SOFT.has(C[it.id] ? C[it.id].shape : '') && !it.later && C[it.id]?.shape !== 'door').reduce((a, it) => a + it.w * it.d, 0);
-    return { bad, clashes, out, doorsBlocked, free: Math.max(0, 1 - used / (r.w * r.l)) };
+    return { bad, clashes, out, doorsBlocked, free: Math.max(0, 1 - used / roomArea(r)) };
   }
 
   // ---------------- wall snapping ----------------
@@ -731,6 +814,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     return [it.w / 2 * c + it.d / 2 * s, it.w / 2 * s + it.d / 2 * c];
   }
   function snapToWalls(it, r) {
+    if (r.shape) return snapShaped(it, r);
     const th = Math.max(20, 16 / sc);
     const gaps = () => { const [hx, hy] = halfExtents(it); return { L: it.x - hx, R: r.w - (it.x + hx), T: it.y - hy, B: r.l - (it.y + hy) }; };
     let g = gaps();
@@ -755,6 +839,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
   // doors and windows always sit on the nearest wall and slide along it
   function attachToWall(it, r, prefer) {
+    if (r.shape) return attachShaped(it, r, prefer);
     const d = { T: it.y, B: r.l - it.y, L: it.x, R: r.w - it.x };
     const k = prefer || Object.keys(d).sort((a, b) => d[a] - d[b])[0];
     it.a = WALL_ANGLE[k]; it.wall = k;
@@ -814,6 +899,28 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     rm.hx = bx ?? nx; rm.hy = by ?? ny;
   }
+  // floor, grid and walls for one room drawn at screen offset (X, Y) and scale k
+  function drawRoomFloor(r, X, Y, k) {
+    const fw = r.w * k, fh = r.l * k;
+    ctx.save();
+    if (r.shape) { const P = shapePath(r.shape, X, Y, k); ctx.fillStyle = T.floor; ctx.fill(P); ctx.clip(P); }
+    else { ctx.fillStyle = T.floor; ctx.fillRect(X, Y, fw, fh); }
+    ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
+    for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(X + x * k + .5, Y); ctx.lineTo(X + x * k + .5, Y + fh); ctx.stroke(); }
+    for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(X, Y + y * k + .5); ctx.lineTo(X + fw, Y + y * k + .5); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawRoomBody(r, X, Y, k) {
+    const wp = Math.max(3, 10 * k);
+    if (r.shape) {
+      // a thick stroke centred on the outline, then the floor over its inner half, leaves the wall outside the floor
+      ctx.save(); ctx.strokeStyle = T.wall; ctx.lineWidth = wp * 2; ctx.lineJoin = 'round'; ctx.stroke(shapePath(r.shape, X, Y, k)); ctx.restore();
+      drawRoomFloor(r, X, Y, k);
+    } else {
+      drawRoomFloor(r, X, Y, k);
+      ctx.strokeStyle = T.wall; ctx.lineWidth = wp; ctx.strokeRect(X - wp / 2, Y - wp / 2, r.w * k + wp, r.l * k + wp);
+    }
+  }
   function drawHouse() {
     packHouse();
     ctx.clearRect(0, 0, W, H);
@@ -821,14 +928,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
     for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
-    for (const r of S.rooms) {
-      const [fx, fy] = toScreen(r.hx, r.hy), fw = r.w * sc, fh = r.l * sc;
-      ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
-      ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
-      for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(fx + x * sc + .5, fy); ctx.lineTo(fx + x * sc + .5, fy + fh); ctx.stroke(); }
-      for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
-    }
-    for (const r of S.rooms) { const [fx, fy] = toScreen(r.hx, r.hy); ctx.strokeStyle = T.wall; ctx.lineWidth = wallPx; ctx.strokeRect(fx - wallPx / 2, fy - wallPx / 2, r.w * sc + wallPx, r.l * sc + wallPx); }
+    for (const r of S.rooms) { const [fx, fy] = toScreen(r.hx, r.hy); drawRoomBody(r, fx, fy, sc); }
     for (const r of S.rooms) {
       for (const it of [...r.items].sort((a, b) => rank(a) - rank(b))) {
         const [sx, sy] = toScreen(r.hx + it.x, r.hy + it.y);
@@ -930,16 +1030,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
-    // floor + grid (50 cm)
+    // floor + grid (50 cm), walls
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
-    ctx.fillStyle = T.floor; ctx.fillRect(fx, fy, fw, fh);
-    ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
-    for (let x = 50; x < r.w; x += 50) { ctx.beginPath(); ctx.moveTo(fx + x * sc + .5, fy); ctx.lineTo(fx + x * sc + .5, fy + fh); ctx.stroke(); }
-    for (let y = 50; y < r.l; y += 50) { ctx.beginPath(); ctx.moveTo(fx, fy + y * sc + .5); ctx.lineTo(fx + fw, fy + y * sc + .5); ctx.stroke(); }
-    // walls
     wallPx = Math.max(4, 10 * sc);
-    ctx.strokeStyle = T.wall; ctx.lineWidth = wallPx; ctx.strokeRect(fx - ctx.lineWidth / 2, fy - ctx.lineWidth / 2, fw + ctx.lineWidth, fh + ctx.lineWidth);
-    if (drag && drag.walls && drag.walls.length) {
+    drawRoomBody(r, fx, fy, sc);
+    if (drag && drag.walls && drag.walls.length && r.shape) {
+      ctx.strokeStyle = T.accent; ctx.lineWidth = wallPx * 2; ctx.lineCap = 'round';
+      for (const k of drag.walls) { const e = shapeEdges(r.shape)[k]; if (!e) continue; ctx.beginPath(); ctx.moveTo(fx + e.A.x * sc, fy + e.A.y * sc); ctx.lineTo(fx + e.B.x * sc, fy + e.B.y * sc); ctx.stroke(); }
+      ctx.lineCap = 'butt'; drawRoomFloor(r, fx, fy, sc);
+    } else if (drag && drag.walls && drag.walls.length) {
       ctx.strokeStyle = T.accent; ctx.lineWidth = Math.max(4, 10 * sc); ctx.lineCap = 'round';
       const t = ctx.lineWidth / 2;
       for (const k of drag.walls) {
@@ -1215,10 +1314,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">${isNew ? 'Add room' : 'Save'}</button></div>
       ${isNew ? '' : `<div class="menu-list">
         <button class="mi" id="rDesigns"><b>Designs</b><small>${esc((activeDesign(r) || { name: 'Design 1' }).name)} open · ${(r.designs || []).length || 1} saved</small></button>
+        <button class="mi" id="rShape"><b>Room shape</b><small>${r.shape ? `${r.shape.length} corners${r.shape.some(q => q.c) ? ', curved walls' : ''}` : 'Rectangle'} · drag walls, add corners and curves</small></button>
         <button class="mi" id="rMoney"><b>Room money</b><small>${money(roomSpent(r))}${r.budget > 0 ? ' of ' + money(r.budget) : ' spent'}</small></button>
         <label class="switch"><span><b>Snap to walls</b><small>Furniture lines up against walls as you drag</small></span><input type="checkbox" id="rSnap" ${S.snap !== false ? 'checked' : ''}></label></div>
       <div class="row"><button class="btn danger" id="clear">Empty this room</button><button class="btn danger" id="del">Delete room</button></div>`}`);
     if (!isNew) {
+      $('rShape').onclick = () => { closeSheet(); openShaper(r.id); };
       $('rDesigns').onclick = () => { if (S.cur !== r.id) { S.cur = r.id; refreshAll(); } designsSheet(); };
       $('rMoney').onclick = () => roomSpendSheet(r);
       $('rSnap').onchange = e => { S.snap = e.target.checked; save(); syncSnap(); };
@@ -1230,7 +1331,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const name = $('rn').value.trim() || 'Room';
       const budget = Math.max(0, Math.round(parseFloat($('rb').value) || 0)) || null;
       if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [] }; ensureDesigns(nr); S.rooms.push(nr); S.cur = id; S.view = 'room'; }
-      else Object.assign(r, { name, w, l, budget });
+      else {
+        if (r.shape && (w !== r.w || l !== r.l)) { const kx = w / r.w, ky = l / r.l; r.shape = r.shape.map(q => ({ x: q.x * kx, y: q.y * ky, c: (q.c || 0) * (kx + ky) / 2 })); }
+        Object.assign(r, { name, w, l, budget });
+        if (r.shape) settleRoomWallItems(r);
+      }
       save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
     };
     if (!isNew) {
@@ -1613,6 +1718,226 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('rsb').onchange = e => { rm.budget = Math.max(0, Math.round(parseFloat(e.target.value) || 0)) || null; refresh(); };
     $('rsDone').onclick = closeSheet;
   }
+  // ---------------- Shape rooms page ----------------
+  const shc = $('shCanvas'), sx = shc.getContext('2d');
+  let shRoomId = null, shSel = null, shDrag = null, shK = 1, shFitK = 1, shOX = 0, shOY = 0, shW = 300, shH = 300;
+  let shMode = 'edit', draft = [], preview = null, shSpeed = 1, shLast = null;
+  const shPtrs = new Map(); let shPinch = null;
+  const shRoom = () => S.rooms.find(q => q.id === shRoomId);
+  const ptsOf = rm => rm.shape || [{ x: 0, y: 0, c: 0 }, { x: rm.w, y: 0, c: 0 }, { x: rm.w, y: rm.l, c: 0 }, { x: 0, y: rm.l, c: 0 }];
+  const PRESETS = {
+    rect: { name: 'Rectangle', pts: (w, l) => null },
+    lshape: { name: 'L-shape', pts: (w, l) => [[0, 0], [w, 0], [w, l * .55], [w * .55, l * .55], [w * .55, l], [0, l]] },
+    angled: { name: 'Angled corner', pts: (w, l) => [[0, 0], [w * .7, 0], [w, l * .3], [w, l], [0, l]] },
+    bay: { name: 'Bay window', pts: (w, l) => [[0, 0, -Math.min(90, w * .2)], [w, 0], [w, l], [0, l]] },
+    rounded: { name: 'Rounded end', pts: (w, l) => [[0, 0], [w, 0, -Math.min(l * .45, w * .3)], [w, l], [0, l]] },
+    tshape: { name: 'T-shape', pts: (w, l) => [[0, 0], [w, 0], [w, l * .45], [w * .7, l * .45], [w * .7, l], [w * .3, l], [w * .3, l * .45], [0, l * .45]] },
+  };
+  function presetIcon(k) {
+    const P = PRESETS[k].pts(36, 26), pts = (P || [[0, 0], [36, 0], [36, 26], [0, 26]]).map(([x, y, c]) => ({ x: x + 2, y: y + 2, c: c || 0 }));
+    let d = `M${pts[0].x},${pts[0].y}`;
+    pts.forEach((A, i) => { const B = pts[(i + 1) % pts.length]; if (A.c) { const [qx, qy] = curveCtrl(A, B); d += ` Q${qx.toFixed(1)},${qy.toFixed(1)} ${B.x},${B.y}`; } else d += ` L${B.x},${B.y}`; });
+    return `<svg viewBox="-4 -6 48 40" aria-hidden="true"><path d="${d} Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  }
+  function openShaper(rid) {
+    if (!S.rooms.length) { toast('Add a room first'); return; }
+    shRoomId = rid || (room() || S.rooms[0]).id; shSel = null;
+    const el = $('shaper'); el.hidden = false; el.classList.add('off');
+    renderShaperUI(); requestAnimationFrame(() => { shResize(true); requestAnimationFrame(() => el.classList.remove('off')); });
+  }
+  function closeShaper() { shMode = 'edit'; draft = []; preview = null; const el = $('shaper'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); refreshAll(); }
+  $('shBack').addEventListener('click', closeShaper); $('shGrab').addEventListener('click', closeShaper);
+  $('shFit').addEventListener('click', () => shResize(true));
+  function renderShaperUI() {
+    const rm = shRoom(); if (!rm) return;
+    $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
+    const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
+    if (shMode === 'draw') {
+      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Drag or tap to place the next corner. Tap the first corner to finish the room.' : 'Tap where the first corner goes.'} Walls snap to 90° and 45°: zoom in or move slowly to set any angle.</p>
+        <div class="row"><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
+      return;
+    }
+    $('shTools').innerHTML = `<button class="btn primary" id="shDraw">✎ Draw walls</button><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
+      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. Drag it to move the walls.` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
+      <div class="row">${shSel != null ? `<button class="btn danger" id="shDel" ${canDel ? '' : 'disabled'}>Delete corner</button>` : ''}<button class="btn" id="shStraight" ${pts.some(q => q.c) ? '' : 'disabled'}>Straighten all walls</button></div>`;
+  }
+  $('shRooms').addEventListener('click', e => { const b = e.target.closest('[data-shr]'); if (!b) return; shRoomId = b.dataset.shr; shSel = null; shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shResize(true); });
+  $('shTools').addEventListener('click', e => {
+    const rm = shRoom(); if (!rm) return;
+    const pb = e.target.closest('[data-preset]');
+    if (pb) {
+      const pts = PRESETS[pb.dataset.preset].pts(rm.w, rm.l);
+      rm.shape = pts ? pts.map(([x, y, c]) => ({ x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5, c: Math.round((c || 0) / 5) * 5 })) : null;
+      shSel = null; commitShape(rm, true); toast(`${rm.name}: ${PRESETS[pb.dataset.preset].name.toLowerCase()}`); return;
+    }
+    if (e.target.id === 'shDel' && shSel != null) { const pts = ptsOf(rm).slice(); if (pts.length <= 3) return; pts.splice(shSel, 1); rm.shape = pts; shSel = null; commitShape(rm, true); return; }
+    if (e.target.id === 'shDraw') { shMode = 'draw'; draft = []; preview = null; shSel = null; renderShaperUI(); shDraw(); return; }
+    if (e.target.id === 'shCancelDraw') { shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shDraw(); return; }
+    if (e.target.id === 'shUndoPt') { draft.pop(); preview = null; renderShaperUI(); shDraw(); return; }
+    if (e.target.id === 'shFinish') { finishDraw(); return; }
+    if (e.target.id === 'shStraight') { rm.shape = ptsOf(rm).map(q => ({ ...q, c: 0 })); commitShape(rm, true); }
+  });
+  // keep the outline's top-left at 0,0, update the room size, and keep furniture where it was on the floor
+  function commitShape(rm, refit) {
+    if (rm.shape) {
+      const pts = rm.shape, ext = [];
+      pts.forEach((A, i) => { ext.push([A.x, A.y]); if (A.c) ext.push(curveMid(A, pts[(i + 1) % pts.length])); });
+      const minX = Math.min(...ext.map(p => p[0])), minY = Math.min(...ext.map(p => p[1])), maxX = Math.max(...ext.map(p => p[0])), maxY = Math.max(...ext.map(p => p[1]));
+      if (minX || minY) { pts.forEach(q => { q.x -= minX; q.y -= minY; }); rm.items.forEach(it => { it.x -= minX; it.y -= minY; }); }
+      rm.w = Math.max(100, Math.round(maxX - minX)); rm.l = Math.max(100, Math.round(maxY - minY));
+      // a plain axis-aligned rectangle needs no outline
+      if (pts.length === 4 && !pts.some(q => q.c) && pts.every(q => (q.x === 0 || q.x === rm.w) && (q.y === 0 || q.y === rm.l))) rm.shape = null;
+    }
+    settleRoomWallItems(rm);
+    save(); renderShaperUI(); if (refit) shResize(true); else shDraw();
+  }
+  function shResize(refit) {
+    const r0 = shc.getBoundingClientRect(); shW = r0.width; shH = r0.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1); shc.width = Math.round(shW * dpr); shc.height = Math.round(shH * dpr); sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rm = shRoom(); if (!rm) return;
+    if (refit) { shK = shFitK = Math.max(0.05, Math.min((shW - 90) / rm.w, (shH - 90) / rm.l)); shOX = (shW - rm.w * shK) / 2; shOY = (shH - rm.l * shK) / 2 + 10; }
+    shDraw();
+  }
+  const shS = (x, y) => [shOX + x * shK, shOY + y * shK];
+  function shDraw() {
+    const rm = shRoom(); if (!rm) return; readTheme();
+    sx.clearRect(0, 0, shW, shH);
+    // background grid every 50 cm
+    sx.strokeStyle = T.grid; sx.lineWidth = 1;
+    const step = 50 * shK; if (step > 6) { for (let x = shOX % step; x < shW; x += step) { sx.beginPath(); sx.moveTo(x, 0); sx.lineTo(x, shH); sx.stroke(); } for (let y = shOY % step; y < shH; y += step) { sx.beginPath(); sx.moveTo(0, y); sx.lineTo(shW, y); sx.stroke(); } }
+    const pts = ptsOf(rm), P = shapePath(pts, shOX, shOY, shK);
+    sx.save(); sx.strokeStyle = T.wall; sx.lineWidth = Math.max(6, 20 * shK); sx.lineJoin = 'round'; sx.stroke(P); sx.restore();
+    sx.fillStyle = T.floor; sx.fill(P);
+    // furniture, faintly, so you can see what fits
+    sx.save(); sx.globalAlpha = .35;
+    for (const it of rm.items) { if (it.id === 'window') continue; const [cx, cy] = shS(it.x, it.y); sx.save(); sx.translate(cx, cy); sx.rotate(rad(it.a)); sx.fillStyle = T['c-' + ((C[it.id] && C[it.id].col) || 'store')] || T['c-store']; sx.fillRect(-it.w * shK / 2, -it.d * shK / 2, it.w * shK, it.d * shK); sx.restore(); }
+    sx.restore();
+    // wall lengths
+    sx.font = '700 11px Inter, sans-serif'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
+    for (const e of shapeEdges(pts)) {
+      const [mx, my] = curveMid(e.A, e.B), [lx, ly] = shS(mx - e.nx * 26 / shK, my - e.ny * 26 / shK);
+      const label = e.curved ? 'Curved' : `${(e.len / 100).toFixed(2)} m`;
+      const tw = sx.measureText(label).width + 10; sx.fillStyle = T.surface; sx.beginPath(); sx.roundRect ? sx.roundRect(lx - tw / 2, ly - 9, tw, 18, 9) : sx.rect(lx - tw / 2, ly - 9, tw, 18); sx.fill();
+      sx.fillStyle = T.muted; sx.fillText(label, lx, ly);
+    }
+    // handles: round mids (curve / add corner), square corners
+    pts.forEach((A, i) => {
+      const B = pts[(i + 1) % pts.length], [mx, my] = shS(...curveMid(A, B));
+      sx.beginPath(); sx.arc(mx, my, 8, 0, Math.PI * 2); sx.fillStyle = T.surface; sx.fill(); sx.strokeStyle = T.accent; sx.lineWidth = 2; sx.stroke();
+      sx.beginPath(); sx.moveTo(mx - 3.5, my); sx.lineTo(mx + 3.5, my); sx.moveTo(mx, my - 3.5); sx.lineTo(mx, my + 3.5); sx.lineWidth = 1.5; sx.stroke();
+    });
+    pts.forEach((A, i) => { const [x, y] = shS(A.x, A.y); sx.fillStyle = shSel === i ? T.accent : T.surface; sx.strokeStyle = T.accent; sx.lineWidth = 2.5; sx.beginPath(); sx.rect(x - 8, y - 8, 16, 16); sx.fill(); sx.stroke(); });
+    $('shInfo').textContent = `${rm.name} · ${(rm.w / 100).toFixed(2)} × ${(rm.l / 100).toFixed(2)} m · ${(shapeArea(pts) / 10000).toFixed(1)} m²`;
+    if (shMode === 'draw') drawDraft();
+  }
+  function drawDraft() {
+    sx.fillStyle = 'rgba(0,0,0,0)';
+    const all = preview ? [...draft, preview] : draft;
+    if (all.length) {
+      sx.strokeStyle = T.accent; sx.lineWidth = Math.max(4, 10 * shK); sx.lineCap = 'round'; sx.lineJoin = 'round';
+      sx.beginPath(); all.forEach((q, i) => { const [x, y] = shS(q.x, q.y); i ? sx.lineTo(x, y) : sx.moveTo(x, y); }); sx.stroke();
+      draft.forEach((q, i) => { const [x, y] = shS(q.x, q.y); sx.beginPath(); sx.arc(x, y, i === 0 ? 11 : 7, 0, Math.PI * 2); sx.fillStyle = i === 0 ? T.accent : T.surface; sx.fill(); sx.strokeStyle = T.accent; sx.lineWidth = 2.5; sx.stroke(); });
+    }
+    if (preview && draft.length) {
+      const a = draft[draft.length - 1], [x, y] = shS((a.x + preview.x) / 2, (a.y + preview.y) / 2);
+      const label = `${(preview.len / 100).toFixed(2)} m · ${Math.round(((preview.ang % 360) + 360) % 360)}°${preview.snapped ? ' ✓' : ''}`;
+      sx.font = '700 12px Inter, sans-serif'; const tw = sx.measureText(label).width + 14;
+      sx.fillStyle = T.ink; sx.beginPath(); sx.roundRect ? sx.roundRect(x - tw / 2, y - 30, tw, 22, 11) : sx.rect(x - tw / 2, y - 30, tw, 22); sx.fill();
+      sx.fillStyle = T.surface; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(label, x, y - 19);
+    }
+  }
+  // snapping that gets gentler as you zoom in, and switches off when you move slowly
+  const shZoom = () => shK / shFitK;
+  const slowNow = () => shSpeed < 0.1;
+  function snapDraw(last, wx, wy) {
+    const slow = slowNow(), z = shZoom();
+    let ang = Math.atan2(wy - last.y, wx - last.x) * 180 / Math.PI, len = Math.hypot(wx - last.x, wy - last.y), snapped = false;
+    const tol = slow ? 0 : 8 / Math.max(1, z), near = Math.round(ang / 45) * 45;
+    if (Math.abs(ang - near) <= tol) { ang = near; snapped = true; }
+    const g = slow || z >= 3 ? 1 : 5;
+    len = Math.max(g, Math.round(len / g) * g);
+    return { x: +(last.x + Math.cos(rad(ang)) * len).toFixed(1), y: +(last.y + Math.sin(rad(ang)) * len).toFixed(1), ang, len, snapped };
+  }
+  function draftPoint(px, py) {
+    const wx = (px - shOX) / shK, wy = (py - shOY) / shK;
+    if (!draft.length) { const g = slowNow() || shZoom() >= 3 ? 1 : 5; return { x: Math.round(wx / g) * g, y: Math.round(wy / g) * g, ang: 0, len: 0 }; }
+    const f = draft[0], [fx, fy] = shS(f.x, f.y);
+    if (draft.length >= 3 && Math.hypot(px - fx, py - fy) < 16) { const a = draft[draft.length - 1]; return { x: f.x, y: f.y, close: true, len: Math.hypot(f.x - a.x, f.y - a.y), ang: Math.atan2(f.y - a.y, f.x - a.x) * 180 / Math.PI }; }
+    return snapDraw(draft[draft.length - 1], wx, wy);
+  }
+  function finishDraw() {
+    const rm = shRoom(); if (!rm || draft.length < 3) return;
+    rm.shape = draft.map(q => ({ x: q.x, y: q.y, c: 0 }));
+    shMode = 'edit'; draft = []; preview = null; shSel = null;
+    commitShape(rm, true); toast(`${rm.name}: new walls drawn`);
+  }
+  const shPos = e => { const b = shc.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  function shZoomAt(nk, px, py) { const wx = (px - shOX) / shK, wy = (py - shOY) / shK; shK = Math.max(shFitK * .5, Math.min(shFitK * 12, nk)); shOX = px - wx * shK; shOY = py - wy * shK; shDraw(); }
+  shc.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = shPos(e); shZoomAt(shK * Math.exp(-e.deltaY * 0.0015), px, py); }, { passive: false });
+  function trackSpeed(e) {
+    const now = performance.now(), [px, py] = shPos(e);
+    if (shLast) { const dt = Math.max(1, now - shLast.t), v = Math.hypot(px - shLast.x, py - shLast.y) / dt; shSpeed = shSpeed * 0.6 + v * 0.4; }
+    shLast = { t: now, x: px, y: py };
+  }
+  shc.addEventListener('pointerdown', e => {
+    const rm = shRoom(); if (!rm) return;
+    const [px, py] = shPos(e);
+    shPtrs.set(e.pointerId, [px, py]); try { shc.setPointerCapture(e.pointerId); } catch (err) {}
+    if (shPtrs.size === 2) { const [a, b] = [...shPtrs.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; shPinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k0: shK, wx: (mx - shOX) / shK, wy: (my - shOY) / shK }; shDrag = null; preview = null; return; }
+    if (shPtrs.size > 2) return;
+    shSpeed = 1; shLast = { t: performance.now(), x: px, y: py };
+    if (shMode === 'draw') { shDrag = { kind: 'draw' }; preview = draftPoint(px, py); shDraw(); return; }
+    const pts = ptsOf(rm);
+    const ci = pts.findIndex(q => { const [x, y] = shS(q.x, q.y); return Math.hypot(px - x, py - y) < 16; });
+    if (ci >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'pt', i: ci, moved: false, sx: px, sy: py }; shSel = ci; renderShaperUI(); shDraw(); return; }
+    const mi = pts.findIndex((A, i) => { const [x, y] = shS(...curveMid(A, pts[(i + 1) % pts.length])); return Math.hypot(px - x, py - y) < 14; });
+    if (mi >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'mid', i: mi, moved: false, sx: px, sy: py }; return; }
+    shSel = null; renderShaperUI(); shDraw();
+  });
+  shc.addEventListener('pointermove', e => {
+    const [px, py] = shPos(e);
+    if (shPtrs.has(e.pointerId)) shPtrs.set(e.pointerId, [px, py]);
+    if (shPinch) { if (shPtrs.size < 2) return; const [a, b] = [...shPtrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); shK = Math.max(shFitK * .5, Math.min(shFitK * 12, shPinch.k0 * d / shPinch.d0)); shOX = (a[0] + b[0]) / 2 - shPinch.wx * shK; shOY = (a[1] + b[1]) / 2 - shPinch.wy * shK; shDraw(); return; }
+    trackSpeed(e);
+    if (shMode === 'draw') { if (draft.length && (shDrag || e.pointerType === 'mouse')) { preview = draftPoint(px, py); shDraw(); } return; }
+    if (!shDrag) return; const rm = shRoom(); if (!rm || !rm.shape) return;
+    if (!shDrag.moved && Math.hypot(px - shDrag.sx, py - shDrag.sy) < 5) return;
+    shDrag.moved = true;
+    const wx = (px - shOX) / shK, wy = (py - shOY) / shK, pts = rm.shape, n = pts.length, slow = slowNow(), g = slow || shZoom() >= 3 ? 1 : 5;
+    if (shDrag.kind === 'pt') {
+      let x = Math.round(wx / g) * g, y = Math.round(wy / g) * g;
+      // line up with neighbouring corners to keep walls square, unless you're moving slowly to be exact
+      if (!slow) { const tol = 12 / Math.max(1, shZoom()); for (const j of [(shDrag.i + n - 1) % n, (shDrag.i + 1) % n]) { if (Math.abs(pts[j].x - x) < tol) x = pts[j].x; if (Math.abs(pts[j].y - y) < tol) y = pts[j].y; } }
+      pts[shDrag.i].x = x; pts[shDrag.i].y = y;
+    } else {
+      const A = pts[shDrag.i], B = pts[(shDrag.i + 1) % n], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
+      let c = (wx - (A.x + B.x) / 2) * (-dy / L) + (wy - (A.y + B.y) / 2) * (dx / L);
+      c = Math.abs(c) < (slow ? 2 : 10) ? 0 : Math.round(c / g) * g; A.c = Math.max(-L * .6, Math.min(L * .6, c));
+    }
+    shDraw();
+  });
+  const shEnd = e => {
+    if (e) shPtrs.delete(e.pointerId);
+    if (shPinch) { if (shPtrs.size < 2) shPinch = null; return; }
+    if (!shDrag) return; const d = shDrag, rm = shRoom(); shDrag = null; if (!rm) return;
+    if (d.kind === 'draw') {
+      const q = preview || (e ? draftPoint(...shPos(e)) : null); preview = null; if (!q) return;
+      if (q.close) { finishDraw(); return; }
+      const last = draft[draft.length - 1];
+      if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 10) draft.push({ x: q.x, y: q.y });
+      renderShaperUI(); shDraw(); return;
+    }
+    if (d.kind === 'mid' && !d.moved) {
+      // tapping a wall's middle handle adds a corner there
+      const pts = rm.shape, A = pts[d.i], B = pts[(d.i + 1) % pts.length], [mx, my] = curveMid(A, B);
+      pts.splice(d.i + 1, 0, { x: Math.round(mx / 5) * 5, y: Math.round(my / 5) * 5, c: 0 }); A.c = 0; shSel = d.i + 1;
+      commitShape(rm, false); toast('Corner added. Drag it to change the shape'); return;
+    }
+    if (d.moved) commitShape(rm, false); else { renderShaperUI(); shDraw(); }
+  };
+  shc.addEventListener('pointerup', shEnd); shc.addEventListener('pointercancel', shEnd);
+  window.addEventListener('resize', () => { if (!$('shaper').hidden) shResize(false); });
+
   function roomMenu() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     openSheet(`<h2>${esc(rm.name)}</h2>
@@ -2046,7 +2371,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const e = IDX.list.find(x => x.id === IDX.active); if (e) e.name = name;
       if (start === 'empty') normalizeHouse(); else save();
     }
-    const u = onb.uses, sc = ['continue', 'house'];
+    const u = onb.uses, sc = ['continue', 'house', 'shape'];
     if (onb.budgets) sc.push('allBudget', 'money');
     if (u.decor) sc.push('designs', 'add');
     if (u.list) sc.push('list');
@@ -2101,6 +2426,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     list: { ico: '☰', label: 'Shopping list', run: () => { closeHome(); setUI('normal'); setTab('list'); } },
     savings: { ico: '↓', label: 'Ways to save', run: () => { closeHome(); setUI('normal'); setTab('budget'); } },
     budget: { ico: '◎', label: 'Interior budget', run: () => budgetSheet() },
+    shape: { ico: '⬠', label: 'Shape rooms', run: () => { S.view = 'room'; openShaper(); } },
     settings: { ico: '⚙', label: 'Settings', run: () => openSettings() },
     designs: { ico: '◧', label: 'Room designs', run: () => { closeHome(); S.view = 'room'; refreshAll(); if (room()) designsSheet(); } },
     newHouse: { ico: '✚', label: 'New house', run: () => newHouse() },
@@ -2330,7 +2656,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('tuckOpen').addEventListener('click', up);
   $('hideAll').addEventListener('click', () => setUI('bare'));
   $('showUI').addEventListener('click', up);
-  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (uiMode !== 'normal') setUI('normal'); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('money').hidden) { closeMoney(); return; } if (!$('mbudget').hidden) { closeBudget(); return; } if (!$('settings').hidden) { closeSettings(); return; } if (!$('shaper').hidden) { closeShaper(); return; } if (uiMode !== 'normal') setUI('normal'); });
   function syncDesignBtn() {
     const rm = room(); if (!rm) return; ensureDesigns(rm);
     const i = rm.designs.findIndex(d => d.id === rm.design);
