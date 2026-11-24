@@ -1312,7 +1312,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     drawTool = t; $('drawBar').hidden = !t; $('app').classList.toggle('drawing', !!t);
     $('drawBar').querySelectorAll('[data-dt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dt === t));
     $('roomDraw').setAttribute('aria-pressed', !!t);
-    if (t && !drawHinted) { drawHinted = true; toast({ box: 'Drag to draw a box, like an alcove or chimney breast', line: 'Drag to draw a straight line. It snaps to 90° and 45°', pen: 'Draw freely with your finger or mouse' }[t]); }
+    if (t && !drawHinted) { drawHinted = true; toast({ box: 'Drag to draw a box, like an alcove or chimney breast', line: 'Drag to draw a straight line. It snaps in 5° steps', pen: 'Draw freely with your finger or mouse' }[t]); }
   }
   // snapping that relaxes when zoomed in or moving slowly, like the wall drawer
   const planZoom = () => sc / fitSc;
@@ -2072,12 +2072,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
-      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Press and hold, then drag to draw the next wall. Let go where it ends. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} ${S.snap !== false ? 'Snap is on, so walls go at 90° or 45°. Turn Snap off for any angle.' : 'Snap is off: any angle.'}</p>
+      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Hold your finger down and drag to draw the next wall from the last corner. Let go where it ends. A tap on its own does nothing. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} ${S.snap !== false ? 'Snap is on, so walls go in 5° steps (0°, 5°, 10° … 45°, 50° … 90°). Turn Snap off for any angle.' : 'Snap is off: any angle.'}</p>
         <div class="row"><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
       return;
     }
     $('shTools').innerHTML = `<div class="row"><button class="btn primary" id="shDraw">✎ Draw walls</button><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button></div><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
-      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. ${S.snap !== false ? 'With Snap on its walls stay at 90° or 45°.' : 'Snap is off, so drag it anywhere.'}` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
+      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. ${S.snap !== false ? 'With Snap on its walls go in 5° steps.' : 'Snap is off, so drag it anywhere.'}` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
       <div class="row">${shSel != null ? `<button class="btn danger" id="shDel" ${canDel ? '' : 'disabled'}>Delete corner</button>` : ''}<button class="btn" id="shStraight" ${pts.some(q => q.c) ? '' : 'disabled'}>Straighten all walls</button></div>`;
   }
   $('shRooms').addEventListener('click', e => { const b = e.target.closest('[data-shr]'); if (!b) return; shRoomId = b.dataset.shr; shSel = null; shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shResize(true); });
@@ -2090,7 +2090,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       shSel = null; commitShape(rm, true); toast(`${rm.name}: ${PRESETS[pb.dataset.preset].name.toLowerCase()}`); return;
     }
     if (e.target.id === 'shDel' && shSel != null) { const pts = ptsOf(rm).slice(); if (pts.length <= 3) return; pts.splice(shSel, 1); rm.shape = pts; shSel = null; commitShape(rm, true); return; }
-    if (e.target.id === 'shSnap') { S.snap = S.snap === false; save(); syncSnap(); renderShaperUI(); toast(S.snap ? 'Snap on: walls go at 90° and 45°' : 'Snap off: draw walls at any angle'); return; }
+    if (e.target.id === 'shSnap') { S.snap = S.snap === false; save(); syncSnap(); renderShaperUI(); toast(S.snap ? 'Snap on: walls go in 5° steps' : 'Snap off: draw walls at any angle'); return; }
     if (e.target.id === 'shDraw') { shMode = 'draw'; draft = []; preview = null; shSel = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shCancelDraw') { shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shUndoPt') { draft.pop(); preview = null; renderShaperUI(); shDraw(); return; }
@@ -2169,7 +2169,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     if (preview && draft.length) {
       const a = draft[draft.length - 1], [x, y] = shS((a.x + preview.x) / 2, (a.y + preview.y) / 2);
-      const label = `${(preview.len / 100).toFixed(2)} m · ${Math.round(((preview.ang % 360) + 360) % 360)}°${preview.snapped ? ' ✓' : ''}`;
+      const label = `${(preview.len / 100).toFixed(2)} m · ${signedAng(preview.ang)}°${preview.snapped ? ' ✓' : ''}`;
       sx.font = '700 12px Inter, sans-serif'; const tw = sx.measureText(label).width + 14;
       sx.fillStyle = T.ink; sx.beginPath(); sx.roundRect ? sx.roundRect(x - tw / 2, y - 30, tw, 22, 11) : sx.rect(x - tw / 2, y - 30, tw, 22); sx.fill();
       sx.fillStyle = T.surface; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(label, x, y - 19);
@@ -2177,13 +2177,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   // snapping that gets gentler as you zoom in, and switches off when you move slowly
   const shZoom = () => shK / shFitK;
-  // Snap on: walls only go at 90° or 45°. 90° wins anywhere within 30°, and once snapped it holds until you move well away.
+  // Snap on: walls go in 5° steps (… -25°, 0°, 5° … 45°, 50° … 90° …). Straight 0°/90° walls pull a little harder
+  // and hold on until you move clearly away; every other step changes as soon as you pass halfway.
   function angDiff(a, b) { return ((a - b) % 360 + 540) % 360 - 180; }
   function hardSnap(ang, prev) {
-    if (prev != null && Math.abs(angDiff(ang, prev)) <= 32) return prev;
     const n90 = Math.round(ang / 90) * 90;
-    return Math.abs(angDiff(ang, n90)) <= 30 ? n90 : Math.round(ang / 45) * 45;
+    if (prev != null && Math.round(prev) % 90 === 0 && Math.abs(angDiff(ang, prev)) <= 6) return prev;
+    if (Math.abs(angDiff(ang, n90)) <= 4) return n90;
+    return Math.round(ang / 5) * 5;
   }
+  const signedAng = a => { let m = Math.round(((a % 360) + 360) % 360); if (m > 180) m -= 360; return m; };
   const slowNow = () => shSpeed < 0.1;
   function snapDraw(last, wx, wy) {
     const raw = Math.atan2(wy - last.y, wx - last.x) * 180 / Math.PI;
@@ -2231,7 +2234,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       // press and hold: the wall starts where you press (or at the last corner) and follows your finger until you let go
       let started = false;
       if (!draft.length) { const q = draftPoint(px, py); draft.push({ x: q.x, y: q.y }); started = true; renderShaperUI(); }
-      shDrag = { kind: 'draw', started, moved: false, sx: px, sy: py }; preview = started ? null : draftPoint(px, py); shDraw(); return;
+      shDrag = { kind: 'draw', started, moved: false, sx: px, sy: py }; preview = null; shDraw(); return;
     }
     const pts = ptsOf(rm);
     const ci = pts.findIndex(q => { const [x, y] = shS(q.x, q.y); return Math.hypot(px - x, py - y) < 16; });
@@ -2246,7 +2249,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shPtrs.has(e.pointerId)) shPtrs.set(e.pointerId, [px, py]);
     if (shPinch) { if (shPtrs.size < 2) return; const [a, b] = [...shPtrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); shK = Math.max(shFitK * .5, Math.min(shFitK * 12, shPinch.k0 * d / shPinch.d0)); shOX = (a[0] + b[0]) / 2 - shPinch.wx * shK; shOY = (a[1] + b[1]) / 2 - shPinch.wy * shK; shDraw(); return; }
     trackSpeed(e);
-    if (shMode === 'draw') { if (shDrag && Math.hypot(px - shDrag.sx, py - shDrag.sy) > 6) shDrag.moved = true; if (draft.length && (shDrag || e.pointerType === 'mouse')) { preview = draftPoint(px, py); shDraw(); } return; }
+    if (shMode === 'draw') { if (shDrag && Math.hypot(px - shDrag.sx, py - shDrag.sy) > 6) shDrag.moved = true; if (draft.length && shDrag && shDrag.moved) { preview = draftPoint(px, py); shDraw(); } return; }
     if (!shDrag) return; const rm = shRoom(); if (!rm || !rm.shape) return;
     if (!shDrag.moved && Math.hypot(px - shDrag.sx, py - shDrag.sy) < 5) return;
     { const now = performance.now();
@@ -2293,7 +2296,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shPinch) { if (shPtrs.size < 2) shPinch = null; return; }
     if (!shDrag) return; const d = shDrag, rm = shRoom(); shDrag = null; if (!rm) return;
     if (d.kind === 'draw') {
-      if (d.started && !d.moved) { preview = null; shDraw(); return; } // a tap that just placed the first corner
+      if (!d.moved) { preview = null; if (d.started) { draft = []; renderShaperUI(); } shDraw(); toast('Hold and drag to draw a wall'); return; } // taps never add a wall
       const q = preview || (e ? draftPoint(...shPos(e)) : null); preview = null; if (!q) return;
       if (q.close) { finishDraw(); return; }
       const last = draft[draft.length - 1];
