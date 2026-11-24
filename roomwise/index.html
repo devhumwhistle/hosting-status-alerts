@@ -55,7 +55,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(76px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.status { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(140px + env(safe-area-inset-right, 0px)); top: 6px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
 .status span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .status span.bad { color: var(--danger); border-color: var(--danger); }
 .status .schip { pointer-events: auto; background: var(--surface); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -180,7 +180,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .home-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; text-align: left; }
 .hb-ico { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-size: 18px; }
 .hb-name { font: 700 18px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.room-menu { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 4px; padding: 0 12px; height: 30px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; }
+.room-btns { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 4px; display: flex; gap: 6px; z-index: 2; }
+#app.expanded .room-btns, #app.bare .room-btns { display: none; }
+#app.leaving .room-btns { opacity: 0; }
+.room-menu.has-note::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: 1px; }
+.note-area { width: 100%; box-sizing: border-box; min-height: 180px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font: inherit; line-height: 1.5; resize: vertical; }
+.room-menu { padding: 0 12px; height: 30px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; }
 .plan-tools, .snap-toggle { display: none !important; }
 #app.expanded .room-menu, #app.bare .room-menu { display: none; }
 #app.leaving .room-menu { opacity: 0; }
@@ -284,6 +289,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .pw button { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0 12px; cursor: pointer; }
 .strength { display: flex; gap: 4px; } .strength i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .strength.s1 i:nth-child(-n+1) { background: var(--danger); } .strength.s2 i:nth-child(-n+2) { background: var(--warn); } .strength.s3 i:nth-child(-n+3) { background: var(--ok); } .strength.s4 i { background: var(--ok); }
+.onb-foot-note { margin: 0; text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; }
 .onb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .onb-tags span { background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; }
 .onb-err { margin: 0; color: var(--danger); font-weight: 600; font-size: 13px; min-height: 18px; }
@@ -392,6 +398,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
 .tag.keep { background: var(--ok-soft); color: var(--ok); }
 .tag.trade { background: var(--surface); color: var(--warn); border: 1px solid var(--line); }
+.pricey { display: flex; justify-content: space-between; gap: 10px; align-items: center; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
+.pricey b { font-weight: 600; display: block; } .pricey small { display: block; color: var(--muted); font-size: 12px; }
+.pricey .pc { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rooms-b { display: flex; flex-direction: column; gap: 8px; }
 .rb { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
 .rb.over { border-color: var(--danger); }
@@ -429,7 +438,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="plan-wrap" id="planWrap">
     <canvas id="plan" aria-label="Scale floor plan. Drag furniture to move it; drag a corner handle to rotate it."></canvas>
     <div class="status" id="status"></div>
-    <button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button>
+    <div class="room-btns" id="roomBtns"><button class="room-menu" id="roomNotes" aria-label="Notes for this room">Notes</button><button class="room-menu" id="roomMenu" aria-label="Edit this room">Edit</button></div>
     <button class="snap-toggle" id="snapBtn" aria-pressed="true">Wall snap on</button>
     <button class="fit-btn" id="fitBtn" hidden>Fit room</button>
     <div class="no-rooms" id="noRooms" hidden><b id="noRoomsTitle">No rooms yet</b><span id="noRoomsText">Add a room with its width and length to start planning.</span><button class="btn primary" id="firstRoom">+ Add your first room</button></div>
@@ -472,7 +481,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <section class="onb" id="onb" hidden aria-label="Welcome to Roomwise">
     <div class="onb-top"><button class="onb-back" id="onbBack" aria-label="Back">‹</button><div class="dots" id="onbDots" aria-hidden="true"></div><button class="onb-skip" id="onbSkip">Skip</button></div>
     <div class="onb-view" id="onbView"><div class="onb-track" id="onbTrack"></div></div>
-    <div class="onb-foot"><button class="btn primary onb-next" id="onbNext">Next</button></div>
+    <div class="onb-foot"><p class="onb-foot-note" id="onbNote" hidden>This page is optional. Leave it blank and tap Continue, and you can add it later.</p><button class="btn primary onb-next" id="onbNext">Next</button></div>
   </section>
   <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
 </div>
@@ -538,7 +547,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     own: { name: 'Bringing it', note: 'Already own' },
     used: { name: 'Second-hand', note: '≈45% of new' },
     budget: { name: 'Budget', note: 'New, basic' },
-    standard: { name: 'Standard', note: 'New, mid-range' },
+    standard: { name: 'Buy new', note: 'New from a shop' },
     premium: { name: 'Premium', note: 'New, high-end' },
   };
 
@@ -641,20 +650,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const roomSpent = r => r.items.reduce((a, it) => a + costOf(it), 0);
   const roomOver = r => (r.budget > 0 ? roomSpent(r) - r.budget : -Infinity);
   const isFixture = it => C[it.id] && !C[it.id].prices && !it.custom;
-  const tiersFor = it => (isFixture(it) ? [] : it.custom ? ['own', 'used', 'standard'] : ['own', 'used', 'budget', 'standard', 'premium']);
+  const tiersFor = it => (isFixture(it) ? [] : ['own', 'used', 'standard']);
+  // older plans used budget / premium: treat both as buying new
+  function simplifyTiers(data) { for (const rm of data.rooms || []) for (const d of rm.designs || [{ items: rm.items }]) for (const it of d.items || []) if (it.tier === 'budget' || it.tier === 'premium') it.tier = 'standard'; }
 
   // ---------------- saving ideas ----------------
   function ideas() {
     const out = [];
     for (const { it, r } of allItems()) {
       if (it.later || isFixture(it) || it.tier === 'own') continue;
-      const now = priceOf(it), c = C[it.id];
-      const cand = [];
-      const add = (tier, keep, why, weight) => { const s = now - priceOf(it, tier); if (s > 0) cand.push({ kind: 'tier', tier, save: s, keep, why, weight }); };
-      if (it.tier === 'premium') { add('used', true, 'Look for the same quality second-hand', 1); add('standard', false, 'A mid-range one does the job for most people', 0.8); }
-      if (it.tier === 'standard') { add('used', true, 'Same kind of piece, bought second-hand', 1); if (!it.custom) add('budget', false, 'A cheaper new model', 0.55); }
-      if (it.tier === 'budget') add('used', true, 'Second-hand often beats budget-new on quality', 1);
-      if (!it.custom && c && !c.essential) cand.push({ kind: 'later', save: now, keep: true, why: 'Nice to have — buy it after you move in', weight: 0.85 });
+      const now = priceOf(it), c = C[it.id], cand = [];
+      if (it.tier !== 'used' && now - priceOf(it, 'used') > 0) cand.push({ kind: 'tier', tier: 'used', save: now - priceOf(it, 'used'), keep: true, why: 'Look for the same thing second-hand: charity shops, local selling sites and friends moving out are good places.', weight: 1 });
+      if (c && !c.essential) cand.push({ kind: 'later', save: now, keep: true, why: "It's a nice-to-have, so it can wait until after you've moved in.", weight: 0.85 });
       if (!cand.length) continue;
       cand.sort((a, b) => b.save * b.weight - a.save * a.weight);
       out.push({ ...cand[0], it, r });
@@ -664,8 +671,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function applyIdea(x) {
     if (x.kind === 'later') x.it.later = true; else x.it.tier = x.tier;
   }
-  const ideaLabel = x => (x.kind === 'later' ? `Buy ${x.it.name.toLowerCase()} later` : `${x.it.name}: ${TIERS[x.it.tier].name} → ${TIERS[x.tier].name}`);
+  const ideaLabel = x => (x.kind === 'later' ? `Buy the ${x.it.name.toLowerCase()} later` : `Get the ${x.it.name.toLowerCase()} second-hand`);
+  const ideaBtn = x => (x.kind === 'later' ? 'Buy later' : 'Switch to second-hand');
 
+  function priceyHTML(items, total, showRoom) {
+    const top = items.filter(x => costOf(x.it) > 0).sort((a, b) => costOf(b.it) - costOf(a.it)).slice(0, 3);
+    if (!top.length) return '<p class="hint-sm">Nothing costs anything yet.</p>';
+    return top.map(({ it, r }) => `<div class="pricey"><span><b>${esc(it.name)}</b><small>${showRoom ? esc(r.name) + ' · ' : ''}${TIERS[it.tier].name}</small></span><span class="pc">${money(costOf(it))}<small>${total ? Math.round(costOf(it) / total * 100) : 0}% of the cost</small></span></div>`).join('');
+  }
   // ---------------- geometry ----------------
   const rad = a => a * Math.PI / 180;
   function corners(it) {
@@ -793,7 +806,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function drawHouse() {
     packHouse();
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomMenu').hidden = true;
+    $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true;
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
     for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
@@ -904,7 +917,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
     $('noRoomsText').textContent = houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
     ctx.clearRect(0, 0, W, H);
-    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomMenu').hidden = !r;
+    $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
     // floor + grid (50 cm)
     const [fx, fy] = toScreen(0, 0), fw = r.w * sc, fh = r.l * sc;
@@ -1257,8 +1270,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // ---------------- Money screen ----------------
   const GET = [ // how you're getting things, in fixed series order
     { key: 'own', name: 'Bringing it', c: 'var(--s1)' }, { key: 'used', name: 'Second-hand', c: 'var(--s2)' },
-    { key: 'budget', name: 'Budget', c: 'var(--s3)' }, { key: 'standard', name: 'Standard', c: 'var(--s4)' },
-    { key: 'premium', name: 'Premium', c: 'var(--s5)' }, { key: 'later', name: 'Buy later', c: 'var(--s6)' },
+    { key: 'standard', name: 'Buy new', c: 'var(--s3)' }, { key: 'later', name: 'Buy later', c: 'var(--s4)' },
   ];
   let moneyRoom = null;
   function openMoney(rid) {
@@ -1423,38 +1435,27 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const possible = list.reduce((a, x) => a + x.save, 0);
       let h = `<div class="sum"><span class="lbl">Spending on new things</span><div class="big ${over ? 'over' : ''}">${money(sp)} <span style="font-size:15px;color:var(--muted);font-family:var(--ui);font-weight:500">of ${money(S.budget)}</span></div>
         <div class="meter ${over ? 'over' : ''}"><span style="width:${pct}%"></span></div></div>`;
-      h += over ? `<div class="callout over"><b>${money(sp - S.budget)} over budget.</b> You can still plan it all. Here's how to get back under, starting with changes that keep the home just as good.</div>`
-        : `<div class="callout ok"><b>${money(S.budget - sp)} under budget.</b> Nice. These ideas could free up even more.</div>`;
-      if (over && possible > 0) h += `<button class="btn primary" id="fix">Get me under budget</button>`;
+      h += over ? `<div class="callout over"><b>${money(sp - S.budget)} over budget.</b> You can still plan it all. Below is what's costing the most, and what you could change.</div>`
+        : `<div class="callout ok"><b>${money(S.budget - sp)} under budget.</b> Nice.</div>`;
+      h += `<span class="lbl" style="margin-top:4px">What's making it pricey</span>` + priceyHTML(allItems(), sp, true);
       h += `<span class="lbl" style="margin-top:4px">By room</span><div class="rooms-b">` + S.rooms.map(rm => {
         const rs = roomSpent(rm), has = rm.budget > 0, ro = has && rs > rm.budget;
         return `<div class="rb ${ro ? 'over' : ''}"><div class="rb-top"><b>${esc(rm.name)}</b><span>${money(rs)}${has ? ` of ${money(rm.budget)}` : ''}</span></div>
           ${has ? `<div class="meter ${ro ? 'over' : ''}"><span style="width:${Math.min(100, rs / rm.budget * 100)}%"></span></div>` : ''}
-          <div class="rb-act">${ro ? `<span class="rb-note">${money(rs - rm.budget)} over</span><button class="btn sm primary" data-fixroom="${rm.id}">Fix this room</button>` : has ? `<span class="rb-note ok">${money(rm.budget - rs)} left</span>` : '<span class="rb-note">No room budget</span>'}<button class="btn sm" data-setroom="${rm.id}">${has ? 'Change' : 'Set budget'}</button></div></div>`;
+          <div class="rb-act">${ro ? `<span class="rb-note">${money(rs - rm.budget)} over</span>` : has ? `<span class="rb-note ok">${money(rm.budget - rs)} left</span>` : '<span class="rb-note">No room budget</span>'}<button class="btn sm" data-setroom="${rm.id}">${has ? 'Change' : 'Set budget'}</button></div></div>`;
       }).join('') + `</div>`;
       const sumRooms = S.rooms.reduce((a, rm) => a + (rm.budget > 0 ? rm.budget : 0), 0);
       if (sumRooms > S.budget) h += `<p style="margin:0;color:var(--warn);font-size:13px">Your room budgets add up to ${money(sumRooms)}, more than your total of ${money(S.budget)}.</p>`;
-      if (list.length) h += `<span class="lbl" style="margin-top:4px">Ways to save</span>`;
-      if (!list.length) h += `<div class="empty">No savings left to suggest. Everything is already second-hand, budget, or something you're bringing.</div>`;
+      h += `<span class="lbl" style="margin-top:4px">What you could change to make it cheaper</span>`;
+      if (!list.length) h += `<div class="empty">Nothing more to suggest. Everything is already second-hand, something you're bringing, or bought later.</div>`;
       list.slice(0, 12).forEach((x, i) => {
-        h += `<div class="tip"><b>${esc(ideaLabel(x))}<span class="tag ${x.keep ? 'keep' : 'trade'}">${x.keep ? 'Keeps quality' : 'Small trade-off'}</span></b><span class="save">−${money(x.save)}</span>
-          <p>${esc(x.r.name)}${roomOver(x.r) > 0 ? ' (over its budget)' : ''} · ${esc(x.why)}</p><button class="btn sm" data-idea="${i}">Apply</button></div>`;
+        h += `<div class="tip"><b>${esc(ideaLabel(x))}</b><span class="save">save ${money(x.save)}</span>
+          <p>${esc(x.r.name)}${roomOver(x.r) > 0 ? ' (over its budget)' : ''} · ${esc(x.why)}</p><button class="btn sm" data-idea="${i}">${ideaBtn(x)}</button></div>`;
       });
       h += `<p style="margin:2px 0 0;color:var(--muted);font-size:13px">Tip: mark anything you're taking from your old home as “Bringing it”. It's free.</p>`;
       P.innerHTML = h;
       P.querySelectorAll('[data-setroom]').forEach(b => (b.onclick = () => roomSheet(S.rooms.find(x => x.id === b.dataset.setroom))));
-      P.querySelectorAll('[data-fixroom]').forEach(b => (b.onclick = () => fixRoom(S.rooms.find(x => x.id === b.dataset.fixroom))));
       P.querySelectorAll('[data-idea]').forEach(b => (b.onclick = () => { const x = list[+b.dataset.idea]; applyIdea(x); save(); toast(`Saved ${money(x.save)}`); draw(); renderPane(); }));
-      if ($('fix')) $('fix').onclick = () => {
-        let sp2 = spent(), n = 0, saved = 0;
-        // apply the gentlest ideas first, one per item, until under budget
-        for (const x of ideas().sort((a, b) => (b.keep - a.keep) || (b.save * b.weight - a.save * a.weight))) {
-          if (sp2 <= S.budget) break;
-          applyIdea(x); sp2 -= x.save; saved += x.save; n++;
-        }
-        save(); draw(); renderPane();
-        toast(sp2 <= S.budget ? `${n} change${n > 1 ? 's' : ''} saved ${money(saved)} — you're under budget` : `Saved ${money(saved)}, still ${money(sp2 - S.budget)} over`);
-      };
     } else {
       let h = '', total = 0;
       for (const r of S.rooms) {
@@ -1561,16 +1562,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
   function refreshAll() { renderRooms(); fit(); draw(); renderPane(); }
-  function fixRoom(rm) {
-    let n = 0, saved = 0;
-    for (const x of ideas().filter(x => x.r === rm).sort((a, b) => (b.keep - a.keep) || (b.save * b.weight - a.save * a.weight))) {
-      if (roomSpent(rm) <= rm.budget) break;
-      applyIdea(x); saved += x.save; n++;
-    }
-    save(); draw(); renderRooms(); renderPane();
-    toast(roomSpent(rm) <= rm.budget ? `${rm.name}: ${n} change${n > 1 ? 's' : ''} saved ${money(saved)}` : `${rm.name}: saved ${money(saved)}, still ${money(roomSpent(rm) - rm.budget)} over`);
-  }
-
   // ---- room spending sheet: what's costing what, what's over, change how you get each thing ----
   function roomSpendSheet(rm, order) {
     const keepScroll = !$('sheetWrap').hidden ? $('sheet').scrollTop : 0;
@@ -1583,9 +1574,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <h2>${esc(rm.name)}</h2>
       <div class="sum"><div class="big ${gap > 0 ? 'over' : ''}">${money(sp)}${has ? ` <span style="font-size:15px;color:var(--muted);font-family:var(--ui);font-weight:500">of ${money(rm.budget)}</span>` : ''}</div>
       ${has ? `<div class="meter ${gap > 0 ? 'over' : ''}"><span style="width:${Math.min(100, sp / rm.budget * 100)}%"></span></div>` : ''}</div>`;
-    if (has) h += gap > 0 ? `<div class="callout over"><b>${money(gap)} over this room's budget.</b> The most expensive things are at the top. Change how you'll get them below, or let me fix it.</div>`
+    if (has) h += gap > 0 ? `<div class="callout over"><b>${money(gap)} over this room's budget.</b> Here's what's costing the most, and what you could change.</div>`
       : `<div class="callout ok"><b>${money(-gap)} left in this room's budget.</b></div>`;
-    h += `<div class="row"><div class="field"><label for="rsb">Room budget (${S.currency})</label><input id="rsb" type="number" min="0" step="50" inputmode="numeric" placeholder="No room budget" value="${has ? rm.budget : ''}"></div>${gap > 0 ? `<button class="btn primary" id="rsFix" style="flex:0 0 auto">Fix this room</button>` : ''}</div>`;
+    h += `<div class="field"><label for="rsb">Room budget (${S.currency})</label><input id="rsb" type="number" min="0" step="50" inputmode="numeric" placeholder="No room budget" value="${has ? rm.budget : ''}"></div>`;
+    const roomIdeas = ideas().filter(x => x.r === rm);
+    h += `<span class="lbl">What's making it pricey</span>` + priceyHTML(rm.items.filter(it => !isFixture(it)).map(it => ({ it, r: rm })), sp, false);
+    if (roomIdeas.length) h += `<span class="lbl">What you could change to make it cheaper</span>` + roomIdeas.slice(0, 4).map(x => `<div class="tip"><b>${esc(ideaLabel(x))}</b><span class="save">save ${money(x.save)}</span><p>${esc(x.why)}</p></div>`).join('');
+    h += `<span class="lbl">Everything in the room</span>`;
     if (!its.length) h += `<div class="empty">Nothing to buy in this room yet.</div>`;
     for (const it of its) {
       const now = costOf(it), tiers = tiersFor(it);
@@ -1605,7 +1600,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       refresh();
     }));
     $('rsb').onchange = e => { rm.budget = Math.max(0, Math.round(parseFloat(e.target.value) || 0)) || null; refresh(); };
-    if ($('rsFix')) $('rsFix').onclick = () => { fixRoom(rm); roomSpendSheet(rm, keepOrder); };
     $('rsDone').onclick = closeSheet;
   }
   function roomMenu() {
@@ -1624,6 +1618,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('mClose').onclick = closeSheet;
   }
   $('roomMenu').addEventListener('click', () => { if (room()) roomSheet(room()); });
+  function notesSheet(rm) {
+    const ro = readOnly();
+    openSheet(`<h2>Notes · ${esc(rm.name)}</h2>
+      <p>Measurements, ideas, things to fix, what to ask the landlord or seller: anything about this room.</p>
+      <textarea class="note-area" id="noteText" ${ro ? 'readonly' : ''} placeholder="e.g. Radiator under the window is 60 cm high. Paint colour: soft sage. Ask about the loose skirting board." aria-label="Notes for ${esc(rm.name)}">${esc(rm.notes || '')}</textarea>
+      <small style="color:var(--muted)" id="noteSaved">${rm.notesAt ? 'Saved ' + ago(rm.notesAt) : 'Saves as you type'}</small>
+      <button class="btn primary" id="noteDone">Done</button>`);
+    $('noteText').addEventListener('input', e => { rm.notes = e.target.value; rm.notesAt = Date.now(); save(); $('noteSaved').textContent = 'Saved'; draw(); });
+    $('noteDone').onclick = closeSheet;
+    if (!ro && !rm.notes) setTimeout(() => $('noteText').focus(), 80);
+  }
+  $('roomNotes').addEventListener('click', () => { if (room()) notesSheet(room()); });
   $('status').addEventListener('click', e => { if (e.target.closest('#houseMoney')) { openMoney(); return; } if (e.target.closest('#roomSpend') && room()) roomSpendSheet(room()); });
 
   // ---------------- Budget & costs: the whole move, kept off the planning screens ----------------
@@ -1885,14 +1891,25 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 
   // ---------------- welcome pages ----------------
-  const onb = { i: 0, mode: 'signup', budgets: true, start: null, name: '', email: '', house: '', have: '', price: '', deposit: '' };
+  const onb = { i: 0, mode: 'signup', budgets: true, uses: { decor: true, list: true, share: false, info: true }, start: null, name: '', email: '', house: '', have: '', price: '', deposit: '' };
   const ART = {
     welcome: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><path d="M150 18 L270 92 L250 92 L250 205 L50 205 L50 92 L30 92 Z" style="fill:var(--accent-soft);stroke:var(--accent)" stroke-width="5" stroke-linejoin="round"/><rect x="78" y="112" width="70" height="70" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="112" width="68" height="34" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="156" y="150" width="68" height="32" rx="4" style="fill:var(--surface);stroke:var(--wall)" stroke-width="4"/><rect x="88" y="150" width="44" height="22" rx="5" style="fill:var(--c-seat)"/><rect x="164" y="120" width="30" height="20" rx="3" style="fill:var(--c-bed)"/><rect x="200" y="158" width="16" height="16" rx="3" style="fill:var(--c-decor)"/></svg>`,
     tour0: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="70" y="20" width="160" height="190" rx="16" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/><rect x="120" y="10" width="60" height="22" rx="8" style="fill:var(--accent)"/>${[['⌂', 'House details', 54], [S.currency || '£', 'Money', 92], ['▦', 'Rooms & furniture', 130], ['☰', 'Shopping list', 168]].map(([i, t, y]) => `<rect x="88" y="${y}" width="124" height="30" rx="8" style="fill:var(--accent-soft)"/><text x="104" y="${y + 20}" text-anchor="middle" style="fill:var(--accent);font:700 14px Inter,sans-serif">${i}</text><text x="118" y="${y + 19}" style="fill:var(--ink);font:600 11.5px Inter,sans-serif">${t}</text>`).join('')}<circle cx="236" cy="190" r="16" style="fill:var(--s2)"/><circle cx="256" cy="190" r="16" style="fill:var(--s1)"/><text x="236" y="195" text-anchor="middle" style="fill:#fff;font:700 13px Inter,sans-serif">S</text><text x="256" y="195" text-anchor="middle" style="fill:#fff;font:700 13px Inter,sans-serif">A</text></svg>`,
     tour1: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="40" y="30" width="220" height="165" rx="4" style="fill:var(--floor);stroke:var(--wall)" stroke-width="8"/><g style="stroke:var(--grid)" stroke-width="1.5">${[80,120,160,200,240].map(x => `<line x1="${x}" y1="34" x2="${x}" y2="191"/>`).join('')}${[70,110,150].map(y => `<line x1="44" y1="${y}" x2="256" y2="${y}"/>`).join('')}</g><rect x="90" y="140" width="120" height="40" rx="7" style="fill:var(--c-seat);stroke:var(--accent)" stroke-width="3"/><rect x="120" y="95" width="60" height="30" rx="4" style="fill:var(--c-table)"/><rect x="110" y="38" width="80" height="20" rx="3" style="fill:var(--c-store)"/><circle cx="90" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><circle cx="210" cy="140" r="8" style="fill:var(--surface);stroke:var(--accent)" stroke-width="3"/><text x="150" y="22" text-anchor="middle" style="fill:var(--muted);font:700 13px Inter,sans-serif">4.50 m</text></svg>`,
     tour2: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><g style="stroke:var(--wall)" stroke-width="6"><rect x="30" y="25" width="130" height="100" style="fill:var(--floor)"/><rect x="166" y="25" width="104" height="100" style="fill:var(--floor)"/><rect x="30" y="131" width="100" height="70" style="fill:var(--floor)"/><rect x="136" y="131" width="134" height="70" style="fill:var(--accent-soft)"/></g><rect x="50" y="85" width="80" height="24" rx="5" style="fill:var(--c-seat)"/><rect x="186" y="40" width="56" height="66" rx="4" style="fill:var(--c-bed)"/><rect x="40" y="140" width="80" height="16" rx="2" style="fill:var(--c-appl)"/><rect x="170" y="150" width="70" height="36" rx="4" style="fill:var(--c-table)"/></svg>`,
-    tour3: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="30" y="30" width="240" height="165" rx="18" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/><text x="52" y="72" style="fill:var(--ink);font:700 26px 'Space Grotesk',sans-serif">£39,890</text><rect x="52" y="90" width="196" height="12" rx="6" style="fill:var(--surface-2)"/><rect x="52" y="90" width="150" height="12" rx="6" style="fill:var(--accent)"/><rect x="52" y="122" width="80" height="16" rx="3" style="fill:var(--s1)"/><rect x="136" y="122" width="44" height="16" rx="3" style="fill:var(--s2)"/><rect x="184" y="122" width="24" height="16" rx="3" style="fill:var(--s3)"/><rect x="212" y="122" width="36" height="16" rx="3" style="fill:var(--s4)"/><rect x="52" y="154" width="120" height="10" rx="5" style="fill:var(--line)"/><rect x="52" y="172" width="80" height="10" rx="5" style="fill:var(--line)"/></svg>`,
+    tour3: `<svg class="onb-art" viewBox="0 0 300 225" aria-hidden="true"><rect x="24" y="14" width="252" height="200" rx="18" style="fill:var(--surface);stroke:var(--line)" stroke-width="3"/>${[['Deposit', '£25,000', 'var(--s1)', 40], ['Moving costs', '£1,900', 'var(--s3)', 76], ['Furniture', '£3,400', 'var(--s4)', 112]].map(([t, v, c, y]) => `<circle cx="48" cy="${y + 9}" r="7" style="fill:${c}"/><text x="62" y="${y + 14}" style="fill:var(--ink);font:600 13px Inter,sans-serif">${t}</text><text x="252" y="${y + 14}" text-anchor="end" style="fill:var(--ink);font:700 13px Inter,sans-serif">${v}</text>`).join('')}<line x1="42" y1="146" x2="258" y2="146" style="stroke:var(--line)" stroke-width="2"/><text x="42" y="172" style="fill:var(--muted);font:600 12px Inter,sans-serif">Total you need</text><text x="258" y="172" text-anchor="end" style="fill:var(--ink);font:700 18px 'Space Grotesk',sans-serif">£30,300</text><rect x="42" y="184" width="216" height="10" rx="5" style="fill:var(--surface-2)"/><rect x="42" y="184" width="164" height="10" rx="5" style="fill:var(--accent)"/></svg>`,
   };
+  const TEMPLATES = {
+    studio: { name: 'Studio flat', rooms: [['Studio room', 520, 400], ['Bathroom', 200, 180]] },
+    flat1: { name: '1-bedroom flat', rooms: [['Living room', 450, 380], ['Kitchen', 300, 260], ['Bedroom', 360, 320], ['Bathroom', 220, 190]] },
+    house2: { name: '2-bedroom house', rooms: [['Living room', 480, 390], ['Kitchen and dining', 420, 320], ['Bedroom 1', 380, 340], ['Bedroom 2', 300, 280], ['Bathroom', 230, 200]] },
+    house3: { name: '3-bedroom family house', rooms: [['Living room', 500, 400], ['Kitchen and dining', 480, 340], ['Bedroom 1', 400, 360], ['Bedroom 2', 340, 300], ['Bedroom 3', 270, 240], ['Bathroom', 240, 210], ['Hallway', 400, 120]] },
+  };
+  function templateRooms(k) {
+    let uid = 1;
+    const rooms = TEMPLATES[k].rooms.map(([name, w, l], i) => ({ id: 'r' + Date.now().toString(36) + i, name, w, l, items: [{ uid: uid++, id: 'door', name: 'Door (swing)', w: 80, d: 80, x: 60, y: l - 40, a: 180, tier: 'standard', later: false, hinge: 'L', swing: 'in' }] }));
+    return { rooms, uid };
+  }
   function onbPages() { const p = ['welcome', 'account', 'tour0', 'tour1', 'tour2', 'tour3', 'choose']; if (onb.budgets) p.push('money'); p.push('house', 'done'); return p; }
   const hasPlan = () => S.rooms.length > 0 && !freshInstall;
   function onbHTML(k) {
@@ -1917,21 +1934,27 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       case 'tour0': return `${ART.tour0}<h1>All your moving info <span>in one place</span></h1><p class="lead">No more notes spread across your phone. Keep your house details, money, room sizes, furniture, shopping list and the people helping you together, so you can find anything in seconds.</p>`;
       case 'tour1': return `${ART.tour1}<h1>Plan every room <span>to scale</span></h1><p class="lead">Add rooms by their real size, then drag in furniture. Spin pieces by a corner, stretch them by an edge, and they snap neatly to the walls.</p>`;
       case 'tour2': return `${ART.tour2}<h1>See your <span>whole home</span></h1><p class="lead">Put your rooms together into one house plan. Save different designs for the same room and switch between them.</p>`;
-      case 'tour3': return `${ART.tour3}<h1>Keep costs <span>in check</span></h1><p class="lead">If you like, track the house price, moving costs and furniture in one budget. It's optional, and you choose on the next page.</p>`;
+      case 'tour3': return `${ART.tour3}<h1>See what your move <span>costs</span></h1><p class="lead">Add up your deposit, moving costs and furniture in one place. Roomwise shows the total, how much money you have left, and ideas to spend less.</p><p class="onb-note">This part is optional. You choose whether to use it on the next page.</p>`;
       case 'choose': return `<h1>What will you use Roomwise for?</h1><p class="lead">You can change this any time from your account.</p>
           <div class="pick on locked"><span class="ico">⌂</span><span><b>Plan my rooms</b><small>Room sizes, furniture, designs and the whole house plan.</small></span><span class="tick">✓</span></div>
-          <button class="pick ${onb.budgets ? 'on' : ''}" data-obud aria-pressed="${onb.budgets}"><span class="ico">${esc(cur)}</span><span><b>Budget &amp; costs</b><small>House price, deposit, moving costs, furniture prices and savings ideas.</small></span><span class="tick">${onb.budgets ? '✓' : ''}</span></button>`;
-      case 'money': return `<h1>Your money</h1><p class="lead">Rough numbers are fine, and you can skip this and fill it in later.</p>
+          <button class="pick ${onb.budgets ? 'on' : ''}" data-obud aria-pressed="${onb.budgets}"><span class="ico">${esc(cur)}</span><span><b>Budget &amp; costs</b><small>House price, deposit, moving costs, furniture prices and savings ideas.</small></span><span class="tick">${onb.budgets ? '✓' : ''}</span></button>
+          ${[['decor', '◧', 'Redecorating ideas', 'Try different layouts and save more than one design for each room.'],
+             ['list', '☰', 'Shopping list', 'A list of everything you still need to buy, room by room.'],
+             ['share', '⚇', 'Planning with others', 'Invite a partner, family or friends to see or change your plans.'],
+             ['info', '▤', 'All my moving info in one place', 'Keep house details, money and room sizes together so they are easy to find.']]
+            .map(([k, ico, t, d]) => `<button class="pick ${onb.uses[k] ? 'on' : ''}" data-ouse="${k}" aria-pressed="${!!onb.uses[k]}"><span class="ico">${ico}</span><span><b>${t}</b><small>${d}</small></span><span class="tick">${onb.uses[k] ? '✓' : ''}</span></button>`).join('')}`;
+      case 'money': return `<div class="onb-tags"><span>Optional</span></div><h1>Your money</h1><p class="lead">Rough numbers are fine. You can leave this blank and fill it in later.</p>
           <div class="field"><label for="oHave">Money you have for the move (${esc(cur)})</label><input id="oHave" data-o="have" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.have)}" placeholder="Savings you can put in"></div>
           <div class="field"><label for="oPrice">House price (${esc(cur)})</label><input id="oPrice" data-o="price" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.price)}" placeholder="0"></div>
           <div class="field"><label for="oDep">Deposit (${esc(cur)})</label><input id="oDep" data-o="deposit" type="number" min="0" step="any" inputmode="decimal" value="${esc(onb.deposit)}" placeholder="0"></div>`;
       case 'house': {
-        const opts = hasPlan() ? [['keep', 'Keep my current plan', `${S.rooms.length} room${S.rooms.length === 1 ? '' : 's'} already planned`], ['fresh', 'Start a new, empty house', 'Your current plan stays saved too']]
-          : [['example', 'Start with an example home', 'A living room, bedroom and kitchen to play with'], ['empty', 'Start empty', 'Add your own rooms from scratch']];
+        const tpls = Object.entries(TEMPLATES).map(([k, t]) => ['tpl:' + k, t.name, t.rooms.map(x => x[0]).join(', ')]);
+        const opts = hasPlan() ? [['keep', 'Keep my current plan', `${S.rooms.length} room${S.rooms.length === 1 ? '' : 's'} already planned`], ['fresh', 'Start a new, empty house', 'Your current plan stays saved too'], ...tpls]
+          : [['example', 'Start with an example home', 'A furnished living room, bedroom and kitchen to play with'], ['empty', 'Start empty', 'Add your own rooms from scratch'], ...tpls];
         const pick = onb.start || opts[0][0];
-        return `<h1>Your first house</h1><p class="lead">Give it a name. You can add more houses later from the home screen.</p>
+        return `<h1>Your first house</h1><p class="lead">Give it a name and choose how to start. Ready-made house types come with their rooms already sized, which you can change.</p>
           <div class="field"><label for="oHouse">House name</label><input id="oHouse" data-o="house" value="${esc(onb.house)}" placeholder="e.g. 12 Maple Street"></div>
-          ${opts.map(([v, t, d]) => `<button class="pick ${pick === v ? 'on' : ''}" data-ostart="${v}" aria-pressed="${pick === v}"><span class="ico">${v === 'example' || v === 'keep' ? '▦' : '+'}</span><span><b>${t}</b><small>${d}</small></span><span class="tick">${pick === v ? '✓' : ''}</span></button>`).join('')}`;
+          ${opts.map(([v, t, d]) => `<button class="pick ${pick === v ? 'on' : ''}" data-ostart="${v}" aria-pressed="${pick === v}"><span class="ico">${v === 'example' || v === 'keep' ? '▦' : v.startsWith('tpl:') ? '⌂' : '+'}</span><span><b>${t}</b><small>${d}</small></span><span class="tick">${pick === v ? '✓' : ''}</span></button>`).join('')}`;
       }
       case 'done': return `${ART.welcome}<h1>You're all set${onb.name ? ', ' + esc(onb.name.split(' ')[0]) : ''}</h1><p class="lead">Your home screen has shortcuts to everything. Tap <b>Carry on planning</b> to start arranging rooms.</p>`;
     }
@@ -1954,6 +1977,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const k = pages[onb.i];
     $('onbBack').hidden = onb.i === 0;
     $('onbSkip').hidden = !['tour0', 'tour1', 'tour2', 'tour3', 'money'].includes(k);
+    $('onbNote').hidden = k !== 'money';
     $('onbNext').textContent = { welcome: 'Get started', account: onb.mode === 'signup' ? 'Create account' : 'Sign in', choose: 'Continue', money: 'Continue', house: 'Continue', done: 'Open Roomwise' }[k] || 'Next';
     // keep keyboard focus out of off-screen pages
     $('onbTrack').querySelectorAll('.onb-page').forEach((pg, j) => { pg.inert = j !== onb.i; });
@@ -1978,7 +2002,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     onb.i = i || 0;
     const pr = IDX.profile || {};
     onb.name = onb.name || pr.name || ''; onb.email = onb.email || pr.email || '';
-    onb.budgets = budgetsOn(); onb.start = null;
+    onb.budgets = budgetsOn(); onb.start = null; if (IDX.prefs && IDX.prefs.uses) onb.uses = { ...onb.uses, ...IDX.prefs.uses };
     const e = IDX.list.find(x => x.id === IDX.active); onb.house = onb.house || (e && e.name !== 'My new home' ? e.name : '');
     const m = S.move || {}; onb.have = onb.have || (m.have || ''); onb.price = onb.price || (m.price || ''); onb.deposit = onb.deposit || (m.deposit || '');
     const el = $('onb'); el.hidden = false; el.classList.remove('off'); renderOnb();
@@ -1990,13 +2014,28 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const name = (onb.house || '').trim() || 'My new home';
     const start = onb.start || (hasPlan() ? 'keep' : 'example');
     const money = onb.budgets ? { have: n(onb.have), price: n(onb.price), deposit: n(onb.deposit) } : {};
-    if (start === 'fresh') newHouse(true, { name, ...money });
-    else {
+    if (start === 'fresh' || (start.startsWith('tpl:') && hasPlan())) {
+      newHouse(true, { name, ...money });
+      if (start.startsWith('tpl:')) { const t = templateRooms(start.slice(4)); S.rooms = t.rooms; S.uid = t.uid; S.cur = t.rooms[0].id; normalizeHouse(); save(); }
+    } else if (start.startsWith('tpl:')) {
+      const t = templateRooms(start.slice(4));
+      S = { currency: S.currency || '£', budget: 5000, rooms: t.rooms, cur: t.rooms[0].id, uid: t.uid };
+      if (onb.budgets) S.move = { lines: {}, custom: [], monthly: {}, ...money };
+      const e = IDX.list.find(x => x.id === IDX.active); if (e) e.name = name;
+      normalizeHouse(); save();
+    } else {
       if (start === 'empty') { S = { currency: S.currency || '£', budget: 5000, rooms: [], cur: null, uid: 1 }; }
       if (onb.budgets) S.move = Object.assign({ lines: {}, custom: [], monthly: {} }, S.move, money);
       const e = IDX.list.find(x => x.id === IDX.active); if (e) e.name = name;
       if (start === 'empty') normalizeHouse(); else save();
     }
+    const u = onb.uses, sc = ['continue', 'house'];
+    if (onb.budgets) sc.push('allBudget', 'money');
+    if (u.decor) sc.push('designs', 'add');
+    if (u.list) sc.push('list');
+    if (u.share) sc.push('settings');
+    sc.push('addRoom', 'newHouse');
+    IDX.shortcuts = [...new Set(sc)]; IDX.prefs.uses = { ...u };
     const ma = me(); if (onb.name.trim()) ma.name = onb.name.trim(); if (onb.email) ma.email = onb.email;
     IDX.onboarded = true; freshInstall = false; writeIdx();
     syncHouseName(); applyPrefs(); renderHome(); refreshAll();
@@ -2019,6 +2058,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (t.id === 'oPwShow') { const pw = $('oPw'), show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); return; }
     if (t.id === 'oForgot') { const em = $('oEmail').value.trim(); $('oErr').textContent = ''; $('oErr').style.color = 'var(--ok)'; $('oErr').textContent = em ? `In the real app we'd email a reset link to ${em}.` : 'Enter your email above and we would send a reset link.'; setTimeout(() => { $('oErr').style.color = ''; }, 4000); return; }
     if (t.id === 'oGuest') { onb.email = ''; $('oErr').textContent = ''; onbGo(onb.i + 1); return; }
+    const us = t.closest('[data-ouse]'); if (us) { onb.uses[us.dataset.ouse] = !onb.uses[us.dataset.ouse]; const i = onb.i; renderOnb(); onbGo(i, true); return; }
     if (t.closest('[data-obud]')) { onb.budgets = !onb.budgets; const i = onb.i; renderOnb(); onbGo(i, true); return; }
     const st = t.closest('[data-ostart]'); if (st) { onb.start = st.dataset.ostart; const i = onb.i; renderOnb(); onbGo(i, true); return; }
   });
@@ -2188,7 +2228,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   $('homeBody').addEventListener('click', e => { if (e.target.closest('#homeBudget')) openBudget(); });
   $('homeBtn').addEventListener('click', () => openHome());
   function normalizeHouse() {
-    S.rooms.forEach(ensureDesigns); settleWallItems();
+    S.rooms.forEach(ensureDesigns); simplifyTiers(S); settleWallItems();
     if (!S.cur || !S.rooms.some(r => r.id === S.cur)) S.cur = (S.rooms[0] || {}).id || null;
     undoStack = []; redoStack = []; lastSnap = snap(); lastPush = 0; sel = null; drag = null; houseSel = null;
     syncHist(); syncHouseName(); refreshAll();
@@ -2318,10 +2358,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyColours(); draw(); });
   new MutationObserver(() => { applyColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   S.rooms.forEach(ensureDesigns);
+  simplifyTiers(S);
   settleWallItems();
   lastSnap = snap();
   $('undoBtn').addEventListener('click', undo);
   $('redoBtn').addEventListener('click', redo);
+  // Backspace / Delete removes the selected piece (not while typing, and Undo brings it back)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+    if (e.target.closest('input, select, textarea, [contenteditable]') || !$('sheetWrap').hidden || homeOpen() || !$('onb').hidden) return;
+    const r = room(); if (!r || sel == null || S.view === 'house' || readOnly()) return;
+    const it = r.items.find(i => i.uid === sel); if (!it) return;
+    e.preventDefault();
+    r.items = r.items.filter(i => i !== it); sel = null; save(); draw(); renderPane();
+    toast(`Deleted ${it.name}. Press Ctrl+Z to undo`);
+  });
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.target.closest('input, select, textarea')) return;
     const k = e.key.toLowerCase();
