@@ -1392,6 +1392,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, sc0: sc, wx: (mx - ox) / sc, wy: (my - oy) / sc };
     draw();
   }
+  // hold a piece for 3 seconds and snapping lets go of it until you release
+  let holdTimer = 0;
+  const HOLD_MSG = 'Held 3 s: snapping is off for this move. Let go and press again to snap.';
+  function armHold() {
+    clearTimeout(holdTimer);
+    const d = drag;
+    holdTimer = setTimeout(() => { if (drag === d && d && !d.free && ['move', 'corner', 'rotate', 'scale', 'edge', 'resize'].includes(d.mode)) { d.free = true; toast(HOLD_MSG); draw(); } }, 3000);
+  }
   cvs.addEventListener('pointerdown', e => {
     const [px, py] = pointerWorld(e), r = room();
     if (!r) return;
@@ -1447,6 +1455,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (tab !== 'item') setTab('item'); else renderPane();
     draw();
   });
+  cvs.addEventListener('pointerdown', () => { if (drag && !pinch) armHold(); else clearTimeout(holdTimer); });
   cvs.addEventListener('pointermove', e => {
     if (!room()) return;
     const [px, py] = pointerWorld(e);
@@ -1508,14 +1517,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       let a = drag.a0 + (Math.atan2(py - cy, px - cx) - drag.start) * 180 / Math.PI;
       a = ((a % 360) + 360) % 360;
       const snap = Math.round(a / 45) * 45;
-      a = Math.abs(a - snap) < 4 ? snap % 360 : Math.round(a);
+      a = !drag.free && Math.abs(a - snap) < 4 ? snap % 360 : Math.round(a);
       it.a = a;
     } else {
       const [wx, wy] = toWorld(px, py);
       it.x = Math.round((wx - drag.dx) / 5) * 5; it.y = Math.round((wy - drag.dy) / 5) * 5;
       if (isWallItem(it)) { attachToWall(it, room(), keepWall(it, room(), wx, wy)); drag.walls = [it.wall]; }
       else {
-        drag.walls = S.snap === false ? [] : snapToWalls(it, room());
+        drag.walls = S.snap === false || drag.free ? [] : snapToWalls(it, room());
         // count each time the piece jumps onto a different wall or lets go of one
         const key = (drag.walls || []).join(',');
         if (key !== (drag.lastWalls ?? '')) { drag.flips = (drag.flips || 0) + 1; drag.lastWalls = key; }
@@ -1528,12 +1537,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (e) ptrs.delete(e.pointerId);
     if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
     if (!drag) return;
-    const d0 = drag, mode = drag.mode; drag = null;
-    if (mode === 'move' && S.snap !== false) snapStruggle(d0);
+    const d0 = drag, mode = drag.mode; drag = null; clearTimeout(holdTimer);
+    if (mode === 'move' && S.snap !== false && !d0.free) snapStruggle(d0);
     if (mode === 'move' && !d0.moved) noteTap(d0.uid); else if (mode === 'move' || mode === 'resize' || mode === 'rotate' || mode === 'edge') taps = { uid: null, n: 0, t: 0 };
     if (mode === 'draw') { finishDrawn(d0); draw(); return; }
     if (mode === 'pan') { draw(); return; }
-    if (mode === 'move' && d0.moved && S.snap !== false) {
+    if (mode === 'move' && d0.moved && S.snap !== false && !d0.free) {
       // with Snap on, nothing is left poking out through a wall
       const it = room() && room().items.find(i => i.uid === d0.uid), r = room();
       if (it && !isWallItem(it) && outside(it, r)) { keepInside(it, r); if (outside(it, r)) { it.x = d0.x0; it.y = d0.y0; it.a = d0.a0; } }
@@ -2179,8 +2188,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function snapDraw(last, wx, wy) {
     const raw = Math.atan2(wy - last.y, wx - last.x) * 180 / Math.PI;
     let len = Math.hypot(wx - last.x, wy - last.y), ang = raw, snapped = false;
-    if (S.snap !== false) { ang = hardSnap(raw, preview && !preview.close ? preview.ang : null); snapped = true; }
-    const g = S.snap !== false && shZoom() < 3 ? 5 : 1;
+    if (S.snap !== false && !shFree) { ang = hardSnap(raw, preview && !preview.close ? preview.ang : null); snapped = true; }
+    const g = S.snap !== false && !shFree && shZoom() < 3 ? 5 : 1;
     len = Math.max(g, Math.round(len / g) * g);
     return { x: +(last.x + Math.cos(rad(ang)) * len).toFixed(1), y: +(last.y + Math.sin(rad(ang)) * len).toFixed(1), ang, len, snapped };
   }
@@ -2205,6 +2214,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shLast) { const dt = Math.max(1, now - shLast.t), v = Math.hypot(px - shLast.x, py - shLast.y) / dt; shSpeed = shSpeed * 0.6 + v * 0.4; }
     shLast = { t: now, x: px, y: py };
   }
+  let shFree = false, shHold = 0;
+  function armShHold() {
+    clearTimeout(shHold); shFree = false;
+    const d = shDrag;
+    shHold = setTimeout(() => { if (d && shDrag === d) { shFree = true; toast('Held 3 s: snapping is off. Let go and press again to snap.'); if (shMode === 'draw' && preview && shLast) preview = draftPoint(shLast.x, shLast.y); shDraw(); } }, 3000);
+  }
   shc.addEventListener('pointerdown', e => {
     const rm = shRoom(); if (!rm) return;
     const [px, py] = shPos(e);
@@ -2225,6 +2240,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (mi >= 0) { if (!rm.shape) rm.shape = pts.map(q => ({ ...q })); shDrag = { kind: 'mid', i: mi, moved: false, sx: px, sy: py }; return; }
     shSel = null; renderShaperUI(); shDraw();
   });
+  shc.addEventListener('pointerdown', () => { if (shDrag && !shPinch) armShHold(); else { clearTimeout(shHold); shFree = false; } });
   shc.addEventListener('pointermove', e => {
     const [px, py] = shPos(e);
     if (shPtrs.has(e.pointerId)) shPtrs.set(e.pointerId, [px, py]);
@@ -2254,7 +2270,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function snapCorner(pts, i, wx, wy, d) {
     const n = pts.length, P = pts[(i + n - 1) % n], N = pts[(i + 1) % n];
     const wallAng = (Q, x, y) => Math.round(((Math.atan2(y - Q.y, x - Q.x) * 180 / Math.PI) % 360 + 360) % 360);
-    if (S.snap === false) { const x = Math.round(wx), y = Math.round(wy); return { x, y, rays: [], guides: [], precise: true, label: `Snap off · ${wallAng(P, x, y)}°` }; }
+    if (S.snap === false || shFree) { const x = Math.round(wx), y = Math.round(wy); return { x, y, rays: [], guides: [], precise: true, label: `${shFree ? 'Held: snap off' : 'Snap off'} · ${wallAng(P, x, y)}°` }; }
     const g = shZoom() >= 3 ? 1 : 5;
     const ray = (Q, key) => { const a = hardSnap(Math.atan2(wy - Q.y, wx - Q.x) * 180 / Math.PI, d[key]); d[key] = a; return { Q, ang: a, dx: Math.cos(rad(a)), dy: Math.sin(rad(a)) }; };
     const rP = ray(P, 'angP'), rN = ray(N, 'angN');
@@ -2293,6 +2309,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (d.moved) commitShape(rm, false); else { renderShaperUI(); shDraw(); }
   };
   shc.addEventListener('pointerup', shEnd); shc.addEventListener('pointercancel', shEnd);
+  const shUnhold = () => { if (!shDrag) { clearTimeout(shHold); shFree = false; } };
+  shc.addEventListener('pointerup', shUnhold); shc.addEventListener('pointercancel', shUnhold);
   window.addEventListener('resize', () => { if (!$('shaper').hidden) shResize(false); });
 
   // ---------------- everything in this room, with delete ----------------
