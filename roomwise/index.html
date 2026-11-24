@@ -501,7 +501,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   <div class="mtip" id="mtip" hidden></div>
   <section class="money" id="shaper" aria-label="Shape a room" hidden>
     <div class="money-grab" id="shGrab" role="button" tabindex="0" aria-label="Close room shapes"><span></span></div>
-    <div class="money-bar"><button class="btn sm" id="shBack">‹ Done</button><b>Shape rooms</b><button class="btn sm" id="shFit">Fit</button></div>
+    <div class="money-bar"><button class="btn sm" id="shBack">‹ Done</button><b>Shape rooms</b><div class="hist"><button class="hbtn" id="shUndo" aria-label="Undo" title="Undo" disabled>↶<span>Undo</span></button><button class="hbtn" id="shRedo" aria-label="Redo" title="Redo" disabled>↷<span>Redo</span></button></div><button class="btn sm" id="shFit">Fit</button></div>
     <div class="sh-rooms" id="shRooms"></div>
     <div class="sh-stage"><canvas id="shCanvas" aria-label="Room outline. Drag corners to move walls, pull the round middle handles to curve a wall, tap one to add a corner."></canvas><div class="sh-info" id="shInfo"></div></div>
     <div class="sh-tools" id="shTools"></div>
@@ -654,7 +654,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     syncHist();
   };
   function writeCur() { writeHouse(IDX.active, S); const e = IDX.list.find(h => h.id === IDX.active); if (e) e.updated = Date.now(); writeIdx(); }
-  function syncHist() { const u = document.getElementById('undoBtn'), rd = document.getElementById('redoBtn'); if (u) { u.disabled = !undoStack.length; rd.disabled = !redoStack.length; } }
+  function syncHist() {
+    const u = document.getElementById('undoBtn'), rd = document.getElementById('redoBtn'); if (u) { u.disabled = !undoStack.length; rd.disabled = !redoStack.length; }
+    const su = document.getElementById('shUndo'), sr = document.getElementById('shRedo');
+    if (su) { const drawing = typeof shMode !== 'undefined' && shMode === 'draw' && draft.length; su.disabled = !drawing && !undoStack.length; sr.disabled = !redoStack.length; }
+  }
   function restore(json) {
     const cur = S.cur, view = S.view;
     S = JSON.parse(json); S.view = view;
@@ -1838,8 +1842,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function closeShaper() { shMode = 'edit'; draft = []; preview = null; const el = $('shaper'); el.classList.add('off'); setTimeout(() => { if (el.classList.contains('off')) el.hidden = true; }, calm.matches ? 0 : 350); refreshAll(); }
   $('shBack').addEventListener('click', closeShaper); $('shGrab').addEventListener('click', closeShaper);
   $('shFit').addEventListener('click', () => shResize(true));
+  function shUndo() {
+    if (shMode === 'draw' && draft.length) { draft.pop(); preview = null; renderShaperUI(); shDraw(); syncHist(); return; }
+    undo(); shSel = null; if (!shRoom()) shRoomId = (S.rooms[0] || {}).id; renderShaperUI(); shResize(false); syncHist();
+  }
+  function shRedo() { redo(); shSel = null; renderShaperUI(); shResize(false); syncHist(); }
+  $('shUndo').addEventListener('click', shUndo); $('shRedo').addEventListener('click', shRedo);
   function renderShaperUI() {
-    const rm = shRoom(); if (!rm) return;
+    const rm = shRoom(); if (!rm) return; syncHist();
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
@@ -2819,8 +2829,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.target.closest('input, select, textarea')) return;
     const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    const onShaper = !$('shaper').hidden;
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); onShaper ? shUndo() : undo(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); onShaper ? shRedo() : redo(); }
   });
   renderRooms(); resize(); renderPane();
   if (S.example) { S.example = false; save(); }
