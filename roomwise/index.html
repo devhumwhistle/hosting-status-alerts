@@ -1863,7 +1863,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       return;
     }
     $('shTools').innerHTML = `<button class="btn primary" id="shDraw">✎ Draw walls</button><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
-      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. Drag it to move the walls.` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
+      <p class="sh-help">${shSel != null ? `Corner ${shSel + 1} selected. Drag it: walls snap to 90° and 45°. Hold still or move slowly to be exact.` : 'Drag a corner to move walls. Pull a round middle handle to curve that wall, or tap it to add a corner.'}</p>
       <div class="row">${shSel != null ? `<button class="btn danger" id="shDel" ${canDel ? '' : 'disabled'}>Delete corner</button>` : ''}<button class="btn" id="shStraight" ${pts.some(q => q.c) ? '' : 'disabled'}>Straighten all walls</button></div>`;
   }
   $('shRooms').addEventListener('click', e => { const b = e.target.closest('[data-shr]'); if (!b) return; shRoomId = b.dataset.shr; shSel = null; shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shResize(true); });
@@ -1934,6 +1934,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     pts.forEach((A, i) => { const [x, y] = shS(A.x, A.y); sx.fillStyle = shSel === i ? T.accent : T.surface; sx.strokeStyle = T.accent; sx.lineWidth = 2.5; sx.beginPath(); sx.rect(x - 8, y - 8, 16, 16); sx.fill(); sx.stroke(); });
     $('shInfo').textContent = `${rm.name} · ${(rm.w / 100).toFixed(2)} × ${(rm.l / 100).toFixed(2)} m · ${(shapeArea(pts) / 10000).toFixed(1)} m²`;
     if (shMode === 'draw') drawDraft();
+    if (shDrag && shDrag.kind === 'pt' && shDrag.info && shDrag.moved) {
+      const inf = shDrag.info, [cx, cy] = shS(inf.x, inf.y);
+      sx.save(); sx.strokeStyle = T.accent; sx.lineWidth = 1.5; sx.setLineDash([6, 5]);
+      for (const q of inf.rays) { const [ax, ay] = shS(q.Q.x - q.dx * 2000, q.Q.y - q.dy * 2000), [bx, by] = shS(q.Q.x + q.dx * 2000, q.Q.y + q.dy * 2000); sx.beginPath(); sx.moveTo(ax, ay); sx.lineTo(bx, by); sx.stroke(); }
+      for (const [k, q] of inf.guides) { sx.beginPath(); if (k === 'v') { const [gx2] = shS(q.x, 0); sx.moveTo(gx2, 0); sx.lineTo(gx2, shH); } else if (k === 'h') { const [, gy2] = shS(0, q.y); sx.moveTo(0, gy2); sx.lineTo(shW, gy2); } else { const [ax, ay] = shS(q.A.x, q.A.y), [bx, by] = shS(q.B.x, q.B.y); sx.moveTo(ax, ay); sx.lineTo(bx, by); } sx.stroke(); }
+      sx.setLineDash([]);
+      if (inf.label) { sx.font = '700 12px Inter, sans-serif'; const tw = sx.measureText(inf.label).width + 14; sx.fillStyle = inf.precise ? T.warn || T.ink : T.ink; sx.beginPath(); sx.roundRect ? sx.roundRect(cx - tw / 2, cy - 40, tw, 22, 11) : sx.rect(cx - tw / 2, cy - 40, tw, 22); sx.fill(); sx.fillStyle = T.surface; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(inf.label, cx, cy - 29); }
+      sx.restore();
+    }
   }
   function drawDraft() {
     sx.fillStyle = 'rgba(0,0,0,0)';
@@ -2012,13 +2021,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (shMode === 'draw') { if (shDrag && Math.hypot(px - shDrag.sx, py - shDrag.sy) > 6) shDrag.moved = true; if (draft.length && (shDrag || e.pointerType === 'mouse')) { preview = draftPoint(px, py); shDraw(); } return; }
     if (!shDrag) return; const rm = shRoom(); if (!rm || !rm.shape) return;
     if (!shDrag.moved && Math.hypot(px - shDrag.sx, py - shDrag.sy) < 5) return;
+    { const now = performance.now();
+      if (!shDrag.lp) { shDrag.lp = [px, py]; shDrag.still = now; }
+      else if (Math.hypot(px - shDrag.lp[0], py - shDrag.lp[1]) > 3) { if (now - shDrag.still > 500) shDrag.precise = true; shDrag.still = now; shDrag.lp = [px, py]; } }
     shDrag.moved = true;
     const wx = (px - shOX) / shK, wy = (py - shOY) / shK, pts = rm.shape, n = pts.length, slow = slowNow(), g = slow || shZoom() >= 3 ? 1 : 5;
     if (shDrag.kind === 'pt') {
-      let x = Math.round(wx / g) * g, y = Math.round(wy / g) * g;
-      // line up with neighbouring corners to keep walls square, unless you're moving slowly to be exact
-      if (!slow) { const tol = 12 / Math.max(1, shZoom()); for (const j of [(shDrag.i + n - 1) % n, (shDrag.i + 1) % n]) { if (Math.abs(pts[j].x - x) < tol) x = pts[j].x; if (Math.abs(pts[j].y - y) < tol) y = pts[j].y; } }
-      pts[shDrag.i].x = x; pts[shDrag.i].y = y;
+      const res = snapCorner(pts, shDrag.i, wx, wy, shDrag);
+      pts[shDrag.i].x = res.x; pts[shDrag.i].y = res.y; shDrag.info = res;
     } else {
       const A = pts[shDrag.i], B = pts[(shDrag.i + 1) % n], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
       let c = (wx - (A.x + B.x) / 2) * (-dy / L) + (wy - (A.y + B.y) / 2) * (dx / L);
@@ -2026,6 +2036,46 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
     shDraw();
   });
+  const angName = a => { const m = ((Math.round(a) % 180) + 180) % 180; return m === 0 ? '0°' : m === 90 ? '90°' : '45°'; };
+  // corner snapping: walls at 0/45/90° to the neighbouring corners, lined up with other corners, onto other walls.
+  // Moving slowly, holding still for half a second, or zooming in relaxes it so you can be exact.
+  function snapCorner(pts, i, wx, wy, d) {
+    const n = pts.length, P = pts[(i + n - 1) % n], N = pts[(i + 1) % n];
+    const precise = d.precise || slowNow(), z = shZoom();
+    const tolA = precise ? 0 : 7 / Math.max(1, z), tolW = precise ? 0 : 10 / shK, g = precise || z >= 3 ? 1 : 5;
+    let x = wx, y = wy, how = [];
+    const rays = [];
+    for (const Q of [P, N]) {
+      if (Math.hypot(wx - Q.x, wy - Q.y) < 5) continue;
+      const ang = Math.atan2(wy - Q.y, wx - Q.x) * 180 / Math.PI, near = Math.round(ang / 45) * 45;
+      if (Math.abs(ang - near) <= tolA) rays.push({ Q, ang: near, dx: Math.cos(rad(near)), dy: Math.sin(rad(near)) });
+    }
+    if (rays.length === 2 && Math.abs(rays[0].dx * rays[1].dy - rays[0].dy * rays[1].dx) > 1e-6) {
+      const [a, b] = rays, den = a.dx * b.dy - a.dy * b.dx, t = ((b.Q.x - a.Q.x) * b.dy - (b.Q.y - a.Q.y) * b.dx) / den;
+      const ix = a.Q.x + a.dx * t, iy = a.Q.y + a.dy * t;
+      if (Math.hypot(ix - wx, iy - wy) < 40 / Math.max(1, z)) { x = ix; y = iy; how = rays; }
+    }
+    if (!how.length && rays.length) {
+      const a = rays.reduce((m, q) => { const t = (wx - q.Q.x) * q.dx + (wy - q.Q.y) * q.dy, dd = Math.hypot(wx - (q.Q.x + q.dx * t), wy - (q.Q.y + q.dy * t)); return !m || dd < m.dd ? { ...q, t, dd } : m; }, null);
+      const t = Math.round(a.t / g) * g; x = a.Q.x + a.dx * t; y = a.Q.y + a.dy * t; how = [a];
+    }
+    let guides = [];
+    if (!how.length && !precise) {
+      // line up with any other corner, or land on another wall
+      let gx = null, gy = null;
+      pts.forEach((q, j) => { if (j === i) return; if (Math.abs(q.x - x) < tolW && (gx == null || Math.abs(q.x - x) < Math.abs(gx.x - x))) gx = q; if (Math.abs(q.y - y) < tolW && (gy == null || Math.abs(q.y - y) < Math.abs(gy.y - y))) gy = q; });
+      if (gx) { x = gx.x; guides.push(['v', gx]); } if (gy) { y = gy.y; guides.push(['h', gy]); }
+      if (!gx && !gy) for (const e of shapeEdges(pts)) {
+        if (e.curved || e.i === i || e.i === (i + n - 1) % n) continue;
+        const t = (x - e.A.x) * e.ux + (y - e.A.y) * e.uy; if (t < 0 || t > e.len) continue;
+        const px2 = e.A.x + e.ux * t, py2 = e.A.y + e.uy * t;
+        if (Math.hypot(px2 - x, py2 - y) < tolW) { x = px2; y = py2; guides.push(['edge', e]); break; }
+      }
+      if (!gx) x = guides.length ? x : Math.round(x / g) * g; if (!gy) y = guides.length ? y : Math.round(y / g) * g;
+    } else if (!how.length) { x = Math.round(x / g) * g; y = Math.round(y / g) * g; }
+    const wallAng = Q => Math.round(((Math.atan2(y - Q.y, x - Q.x) * 180 / Math.PI) % 360 + 360) % 360);
+    return { x: +x.toFixed(1), y: +y.toFixed(1), rays: how, guides, precise, label: how.length ? `${how.map(q => angName(q.ang)).join(' · ')} ✓` : precise ? `Precise · ${wallAng(P)}°` : guides.length ? 'Lined up ✓' : '' };
+  }
   const shEnd = e => {
     if (e) shPtrs.delete(e.pointerId);
     if (shPinch) { if (shPtrs.size < 2) shPinch = null; return; }
