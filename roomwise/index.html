@@ -52,6 +52,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .room-tab.house { border-color: var(--accent); color: var(--accent); }
 .room-tab.house.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .room-tab.add { border-style: dashed; color: var(--accent); }
+.room-tab.floor { background: var(--bg); border-color: var(--ink); color: var(--ink); }
 
 .plan-wrap { position: relative; flex: 1 1 auto; min-height: 220px; }
 #plan { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
@@ -731,7 +732,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const activeDesign = rm => rm.designs && rm.designs.find(x => x.id === rm.design);
   // history: every save is a step; quick bursts (typing a name) become one step; switching rooms isn't a step
   let undoStack = [], redoStack = [], lastSnap = null, lastPush = 0;
-  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined, view: undefined, hideWarn: undefined });
+  const snap = () => JSON.stringify({ ...S, cur: undefined, example: undefined, snap: undefined, view: undefined, hideWarn: undefined, floor: undefined });
   const save = () => {
     for (const rm of S.rooms) { const d = activeDesign(rm); if (d) d.items = rm.items; } // the open design always holds the latest changes
     const now = snap();
@@ -751,8 +752,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (su) { const drawing = typeof shMode !== 'undefined' && shMode === 'draw' && draft.length; su.disabled = !drawing && !undoStack.length; sr.disabled = !redoStack.length; }
   }
   function restore(json) {
-    const cur = S.cur, view = S.view, snapOn = S.snap, hideWarn = S.hideWarn;
-    S = JSON.parse(json); S.view = view; S.snap = snapOn; S.hideWarn = hideWarn;
+    const cur = S.cur, view = S.view, snapOn = S.snap, hideWarn = S.hideWarn, floor = S.floor;
+    S = JSON.parse(json); S.view = view; S.snap = snapOn; S.hideWarn = hideWarn; S.floor = floor;
     S.cur = S.rooms.some(x => x.id === cur) ? cur : (S.rooms[0] || {}).id || null;
     S.rooms.forEach(ensureDesigns);
     lastSnap = json; lastPush = 0; sel = null; drag = null;
@@ -763,7 +764,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function redo() { if (!redoStack.length) return; undoStack.push(lastSnap); restore(redoStack.pop()); toast('Redone'); }
   function settleRoomWallItems(rm) { for (const it of rm.items) if (it.id === 'door' || it.id === 'window') attachToWall(it, rm, it.wall); }
   function settleWallItems() { for (const rm of S.rooms) for (const it of rm.items) if (it.id === 'door' || it.id === 'window') { if (it.id === 'window' && it.d > 10) it.d = 10; attachToWall(it, rm, it.wall); } }
-  const room = () => S.rooms.find(r => r.id === S.cur) || S.rooms[0];
+  // floors: every room sits on one (0 = ground). The plan, tabs and whole-house view show the floor you're on.
+  const curFloor = () => S.floor || 0;
+  const FR = () => S.rooms.filter(r => (r.floor || 0) === curFloor());
+  const floorCount = () => Math.max(S.floors || 1, curFloor() + 1, ...S.rooms.map(r => (r.floor || 0) + 1));
+  const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+  const floorName = i => i === 0 ? 'Ground floor' : `${ordinal(i + 1)} floor`;
+  // jumping to a room on another floor (money, home screen, search) takes you up or down to it
+  const room = () => {
+    const c = S.cur && S.rooms.find(r => r.id === S.cur);
+    if (c && S.view !== 'house') { if ((c.floor || 0) !== curFloor()) S.floor = c.floor || 0; return c; }
+    return FR().find(r => r.id === S.cur) || FR()[0] || null;
+  };
 
   // ---------------- money ----------------
   const money = n => S.currency + Math.round(n).toLocaleString('en-GB');
@@ -1025,9 +1037,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   // each room has a place on the house plan (hx, hy in cm); rooms without one are packed in rows
   let houseSel = null;
   function packHouse() {
-    const todo = S.rooms.filter(r => typeof r.hx !== 'number');
+    const todo = FR().filter(r => typeof r.hx !== 'number');
     if (!todo.length) return;
-    const placed = S.rooms.filter(r => typeof r.hx === 'number');
+    const placed = FR().filter(r => typeof r.hx === 'number');
     const total = todo.reduce((a, r) => a + r.w * r.l, 0);
     const rowW = Math.max(Math.sqrt(total) * 1.4, ...todo.map(r => r.w));
     let x = 0, y = placed.length ? Math.max(...placed.map(r => r.hy + r.l)) + 10 : 0, rowH = 0;
@@ -1035,7 +1047,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   function houseBox() {
     const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-    for (const r of S.rooms) { b.x0 = Math.min(b.x0, r.hx); b.y0 = Math.min(b.y0, r.hy); b.x1 = Math.max(b.x1, r.hx + r.w); b.y1 = Math.max(b.y1, r.hy + r.l); }
+    for (const r of FR()) { b.x0 = Math.min(b.x0, r.hx); b.y0 = Math.min(b.y0, r.hy); b.x1 = Math.max(b.x1, r.hx + r.w); b.y1 = Math.max(b.y1, r.hy + r.l); }
     return b;
   }
   function fitHouse() {
@@ -1048,7 +1060,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   const roomsOverlap = (a, b) => a.hx < b.hx + b.w + 5 && a.hx + a.w + 5 > b.hx && a.hy < b.hy + b.l + 5 && a.hy + a.l + 5 > b.hy && !(a.hx + a.w + 10 <= b.hx + 1 || b.hx + b.w + 10 <= a.hx + 1 || a.hy + a.l + 10 <= b.hy + 1 || b.hy + b.l + 10 <= a.hy + 1);
   function snapRoom(rm, nx, ny) {
     const th = Math.max(25, 14 / sc); let bx = null, by = null, bdx = th, bdy = th;
-    for (const o of S.rooms) {
+    for (const o of FR()) {
       if (o === rm) continue;
       for (const cx of [o.hx + o.w + 10, o.hx - rm.w - 10, o.hx, o.hx + o.w - rm.w]) if (Math.abs(cx - nx) < bdx) { bdx = Math.abs(cx - nx); bx = cx; }
       for (const cy of [o.hy + o.l + 10, o.hy - rm.l - 10, o.hy, o.hy + o.l - rm.l]) if (Math.abs(cy - ny) < bdy) { bdy = Math.abs(cy - ny); by = cy; }
@@ -1078,21 +1090,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     }
   }
   function drawHouse() {
-    packHouse();
+    packHouse(); const HR = FR();
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = true; $('planTools').hidden = true; $('snapBtn').hidden = true; $('roomBtns').hidden = true; $('planLeft').hidden = true;
     wallPx = Math.max(3, 10 * sc);
     const bad = new Set();
-    for (let i = 0; i < S.rooms.length; i++) for (let j = i + 1; j < S.rooms.length; j++) if (roomsOverlap(S.rooms[i], S.rooms[j])) { bad.add(S.rooms[i].id); bad.add(S.rooms[j].id); }
-    for (const r of S.rooms) { const [fx, fy] = toScreen(r.hx, r.hy); drawRoomBody(r, fx, fy, sc); }
-    for (const r of S.rooms) {
+    for (let i = 0; i < HR.length; i++) for (let j = i + 1; j < HR.length; j++) if (roomsOverlap(HR[i], HR[j])) { bad.add(HR[i].id); bad.add(HR[j].id); }
+    for (const r of HR) { const [fx, fy] = toScreen(r.hx, r.hy); drawRoomBody(r, fx, fy, sc); }
+    for (const r of HR) {
       for (const it of [...r.items].sort((a, b) => rank(a) - rank(b))) {
         const [sx, sy] = toScreen(r.hx + it.x, r.hy + it.y);
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(rad(it.a)); if (it.later) ctx.globalAlpha = .35;
         drawShape(it, it.w * sc, it.d * sc); ctx.restore();
       }
     }
-    for (const r of S.rooms) {
+    for (const r of HR) {
       const [fx, fy] = toScreen(r.hx, r.hy), fw = r.w * sc, fh = r.l * sc;
       if (bad.has(r.id) && !S.hideWarn) { ctx.strokeStyle = T.danger; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(fx + 2, fy + 2, fw - 4, fh - 4); ctx.setLineDash([]); }
       if (houseSel === r.id) { ctx.strokeStyle = T.accent; ctx.lineWidth = 3; ctx.strokeRect(fx + 1.5, fy + 1.5, fw - 3, fh - 3); }
@@ -1109,8 +1121,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         ctx.fillStyle = over && !S.hideWarn ? T.danger : T.muted; ctx.font = '500 11px Inter, sans-serif'; ctx.fillText(l2, cx, cy + 8, tw - 8);
       }
     }
-    const area = S.rooms.reduce((a, r) => a + r.w * r.l, 0) / 10000, sp = spent();
-    $('status').innerHTML = `<span>${S.rooms.length} rooms · ${area.toFixed(1)} m²</span><button class="schip ${sp > S.budget && !S.hideWarn ? 'bad' : ''}" id="houseMoney">${money(sp)} of ${money(S.budget)} ›</button>` + (bad.size ? '<span class="bad">Rooms overlap</span>' : '');
+    const area = HR.reduce((a, r) => a + r.w * r.l, 0) / 10000, sp = spent();
+    $('status').innerHTML = `<span>${floorName(curFloor())} · ${HR.length} room${HR.length === 1 ? '' : 's'} · ${area.toFixed(1)} m²</span><button class="schip ${sp > S.budget && !S.hideWarn ? 'bad' : ''}" id="houseMoney">${money(sp)} of ${money(S.budget)} ›</button>` + (bad.size ? '<span class="bad">Rooms overlap</span>' : '');
   }
 
   // ---------------- canvas ----------------
@@ -1189,11 +1201,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function draw() {
     if (W < 60 || H < 60) { ctx.clearRect(0, 0, cvs.width, cvs.height); return; } // squeezed while the drawer animates
     readTheme();
-    if (S.view === 'house' && S.rooms.length) { if (drawTool) setDrawTool(null); return drawHouse(); }
+    if (S.view === 'house' && FR().length) { if (drawTool) setDrawTool(null); return drawHouse(); }
     const r = room();
     const houseEmpty = S.view === 'house';
-    $('noRoomsTitle').textContent = houseEmpty ? 'No house designed yet' : 'No rooms yet';
-    $('noRoomsText').textContent = houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
+    const upEmpty = S.rooms.length && !FR().length;
+    $('noRoomsTitle').textContent = upEmpty ? `Nothing on the ${floorName(curFloor()).toLowerCase()} yet` : houseEmpty ? 'No house designed yet' : 'No rooms yet';
+    $('noRoomsText').textContent = upEmpty ? 'Add the rooms on this floor, like bedrooms, a bathroom and the landing.' : houseEmpty ? 'Add your first room and it will appear here as part of your whole house plan.' : 'Add a room with its width and length to start planning.';
+    $('firstRoom').textContent = upEmpty ? '+ Add a room on this floor' : '+ Add your first room';
     ctx.clearRect(0, 0, W, H);
     $('noRooms').hidden = !!r; $('planTools').hidden = !r; $('snapBtn').hidden = !r; $('roomBtns').hidden = !r; $('planLeft').hidden = !r; if (r) $('roomNotes').classList.toggle('has-note', !!(r.notes && r.notes.trim()));
     if (!r) { $('status').innerHTML = ''; $('fitBtn').hidden = true; return; }
@@ -1417,7 +1431,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (drawTool && S.view !== 'house') { const [wx, wy] = toWorld(px, py), g = planZoom() >= 3 ? 1 : 5, x = drawTool === 'pen' ? wx : Math.round(wx / g) * g, y = drawTool === 'pen' ? wy : Math.round(wy / g) * g; drag = { mode: 'draw', tool: drawTool, x0: x, y0: y, x1: x, y1: y, pts: [[wx, wy]], t: performance.now(), lx: px, ly: py, speed: 1 }; draw(); return; }
     if (S.view === 'house') {
       const [wx, wy] = toWorld(px, py);
-      const hr = [...S.rooms].reverse().find(q => wx >= q.hx && wx <= q.hx + q.w && wy >= q.hy && wy <= q.hy + q.l);
+      const hr = [...FR()].reverse().find(q => wx >= q.hx && wx <= q.hx + q.w && wy >= q.hy && wy <= q.hy + q.l);
       if (hr) drag = { mode: 'hroom', rid: hr.id, dx: wx - hr.hx, dy: wy - hr.hy, sx: px, sy: py, moved: false, wasSel: houseSel === hr.id };
       else { houseSel = null; if (e.pointerType === 'mouse') drag = { mode: 'pan', sx: px, sy: py, ox0: ox, oy0: oy }; }
       draw(); return;
@@ -1573,9 +1587,26 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   function renderRooms() {
     if (room()) syncDesignBtn();
     const house = S.view === 'house';
-    $('rooms').innerHTML = (S.rooms.length ? `<button class="room-tab house ${house ? 'on' : ''}" data-house="1">⌂ Whole house</button>` : '') + S.rooms.map(r => `<button class="room-tab ${!house && r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
+    const many = floorCount() > 1 || S.rooms.length > 0;
+    $('rooms').innerHTML = (many ? `<button class="room-tab floor" id="floorBtn" aria-label="Change floor">⇅ ${floorName(curFloor())}</button>` : '') + (FR().length ? `<button class="room-tab house ${house ? 'on' : ''}" data-house="1">⌂ Whole ${floorCount() > 1 ? 'floor' : 'house'}</button>` : '') + FR().map(r => `<button class="room-tab ${!house && r.id === S.cur ? 'on' : ''}" data-r="${r.id}">${esc(r.name)}${roomOver(r) > 0 ? '<i class="rdot" aria-label="over room budget"></i>' : ''}</button>`).join('') + `<button class="room-tab add" id="addRoom">+ Room</button>`;
+  }
+  function goFloor(f) {
+    S.floor = f; S.floors = Math.max(S.floors || 1, f + 1); sel = null; houseSel = null;
+    const fr = FR(); S.cur = fr.length ? fr[0].id : null; if (!fr.length) S.view = 'room';
+    save(); renderRooms(); fit(); draw(); renderPane(); toast(`${floorName(f)}${fr.length ? '' : ': add its rooms'}`);
+  }
+  function floorSheet() {
+    const n = floorCount();
+    openSheet(`<h2>Floors</h2><p>Each floor has its own rooms and its own whole-floor plan. Money and budgets still add up across the whole home.</p>
+      <div class="menu-list">${Array.from({ length: n }, (_, i) => { const k = S.rooms.filter(r => (r.floor || 0) === i).length; return `<button class="mi" data-floor="${i}"><b>${i === curFloor() ? '✓ ' : ''}${floorName(i)}</b><small>${k ? `${k} room${k > 1 ? 's' : ''}` : 'No rooms yet'}</small></button>`; }).join('')}
+      ${n < 6 ? `<button class="mi" id="addFloor"><b>+ Add the ${floorName(n).toLowerCase()}</b><small>Go upstairs and start adding rooms</small></button>` : ''}</div>
+      <div class="row"><button class="btn" id="cancel">Close</button></div>`);
+    $('cancel').onclick = closeSheet;
+    $('sheet').querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { closeSheet(); goFloor(+b.dataset.floor); });
+    if ($('addFloor')) $('addFloor').onclick = () => { closeSheet(); goFloor(n); };
   }
   $('rooms').addEventListener('click', e => {
+    if (e.target.closest('#floorBtn')) { floorSheet(); return; }
     if (e.target.id === 'addRoom') { roomSheet(null); return; }
     if (e.target.closest('[data-house]')) { S.view = 'house'; sel = null; houseSel = null; packHouse(); save(); renderRooms(); fit(); draw(); renderPane(); return; }
     const b = e.target.closest('[data-r]'); if (!b) return;
@@ -1605,6 +1636,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       <div class="row"><div class="field"><label for="rw">Width (m)</label><input id="rw" type="number" step="0.05" min="1" max="20" inputmode="decimal" value="${r ? (r.w / 100).toFixed(2) : '3.50'}"></div>
       <div class="field"><label for="rl">Length (m)</label><input id="rl" type="number" step="0.05" min="1" max="20" inputmode="decimal" value="${r ? (r.l / 100).toFixed(2) : '3.20'}"></div></div>
       <div class="field"><label for="rb">Room budget (${S.currency}, optional)</label><input id="rb" type="number" min="0" step="50" inputmode="numeric" placeholder="No room budget" value="${r && r.budget > 0 ? r.budget : ''}"></div>
+      ${floorCount() > 1 ? `<div class="field"><label for="rfl">Floor</label><select id="rfl">${Array.from({ length: floorCount() }, (_, i) => `<option value="${i}" ${i === (r ? r.floor || 0 : curFloor()) ? 'selected' : ''}>${floorName(i)}</option>`).join('')}</select></div>` : ''}
       <p>Measure wall to wall. Furniture keeps its place if you resize.</p>
       <div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="ok">${isNew ? 'Add room' : 'Save'}</button></div>
       ${isNew ? '' : `<div class="menu-list">
@@ -1625,9 +1657,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
       const l = Math.round(Math.min(2000, Math.max(100, parseFloat($('rl').value) * 100)) || 320);
       const name = $('rn').value.trim() || 'Room';
       const budget = Math.max(0, Math.round(parseFloat($('rb').value) || 0)) || null;
-      if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [] }; ensureDesigns(nr); S.rooms.push(nr); S.cur = id; S.view = 'room'; }
+      const fl = $('rfl') ? +$('rfl').value : curFloor();
+      if (isNew) { const id = 'r' + Date.now(); const nr = { id, name, w, l, budget, items: [], floor: fl }; ensureDesigns(nr); S.rooms.push(nr); S.floor = fl; S.cur = id; S.view = 'room'; }
       else {
         if (r.shape && (w !== r.w || l !== r.l)) { const kx = w / r.w, ky = l / r.l; r.shape = r.shape.map(q => ({ x: q.x * kx, y: q.y * ky, c: (q.c || 0) * (kx + ky) / 2 })); }
+        if ((r.floor || 0) !== fl) { r.floor = fl; delete r.hx; delete r.hy; S.floor = fl; S.cur = r.id; toast(`${name} moved to the ${floorName(fl).toLowerCase()}`); }
         Object.assign(r, { name, w, l, budget });
         if (r.shape) settleRoomWallItems(r);
       }
@@ -1640,7 +1674,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
         if (!armed.del) { armed.del = true; const n = r.items.length; $('del').textContent = n ? `Tap again: delete room and ${n} item${n > 1 ? 's' : ''}` : 'Tap again to delete'; return; }
         const idx = S.rooms.indexOf(r);
         S.rooms = S.rooms.filter(x => x !== r);
-        S.cur = (S.rooms[Math.max(0, idx - 1)] || {}).id || null; sel = null;
+        S.cur = (FR()[0] || {}).id || null; sel = null;
         save(); closeSheet(); renderRooms(); fit(); draw(); renderPane();
         toast(`Deleted ${r.name}`);
       };
