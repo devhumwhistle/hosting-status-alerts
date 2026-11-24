@@ -930,7 +930,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const solid = r.items.filter(it => !isSoft(it) && !it.later);
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
       const a = solid[i], b = solid[j];
-      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || !overlap(a, b)) continue;
+      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || (a.id === 'iwall' && b.id === 'iwall') || !overlap(a, b)) continue;
       bad.add(a.uid); bad.add(b.uid);
       if (a.id === 'door' || b.id === 'door') doorsBlocked++; else clashes++;
     }
@@ -1980,6 +1980,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   C.custom = { id: 'custom', name: 'Custom', shape: 'box', col: 'store', prices: null, essential: true };
   C.box = { id: 'box', name: 'Box', shape: 'drawnbox', col: 'fix', prices: null, essential: true, drawn: true };
   C.line = { id: 'line', name: 'Line', shape: 'drawnline', col: 'fix', prices: null, essential: true, drawn: true };
+  C.iwall = { id: 'iwall', name: 'Wall', shape: 'drawnline', col: 'fix', prices: null, essential: true, drawn: true };
   C.sketch = { id: 'sketch', name: 'Sketch', shape: 'sketch', col: 'fix', prices: null, essential: true, drawn: true };
 
   // ---------------- sheets & toast ----------------
@@ -2072,8 +2073,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     $('shRooms').innerHTML = S.rooms.map(q => `<button class="room-tab ${q.id === shRoomId ? 'on' : ''}" data-shr="${q.id}">${esc(q.name)}</button>`).join('');
     const pts = ptsOf(rm), canDel = shSel != null && pts.length > 3;
     if (shMode === 'draw') {
-      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls.</b> ${draft.length ? 'Hold your finger down and drag to draw the next wall from the last corner. Let go where it ends. A tap on its own does nothing. Finish on the first corner to close the room.' : 'Press and hold where the first wall starts, then drag to draw it.'} ${S.snap !== false ? 'Snap is on, so walls go in 5° steps (0°, 5°, 10° … 45°, 50° … 90°). Turn Snap off for any angle.' : 'Snap is off: any angle.'}</p>
-        <div class="row"><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 3 ? '<button class="btn primary" id="shFinish">Finish room</button>' : ''}</div>`;
+      $('shTools').innerHTML = `<p class="sh-help"><b>Drawing walls inside ${esc(rm.name)}.</b> ${draft.length ? 'Hold your finger down and drag to draw the next wall from the last corner. Let go where it ends. A tap on its own does nothing. Press Add walls when you’re done.' : 'Press and hold where the first wall starts, then drag to draw it. These walls are added inside the room; the room’s shape stays the same.'} ${S.snap !== false ? 'Snap is on, so walls go in 5° steps (0°, 5°, 10° … 45°, 50° … 90°). Turn Snap off for any angle.' : 'Snap is off: any angle.'}</p>
+        <div class="row"><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button><button class="btn" id="shUndoPt" ${draft.length ? '' : 'disabled'}>Undo corner</button><button class="btn" id="shCancelDraw">Cancel</button>${draft.length >= 2 ? '<button class="btn primary" id="shFinish">Add walls</button>' : ''}</div>`;
       return;
     }
     $('shTools').innerHTML = `<div class="row"><button class="btn primary" id="shDraw">✎ Draw walls</button><button class="snap-toggle" id="shSnap" aria-pressed="${S.snap !== false}">Snap: ${S.snap !== false ? 'On' : 'Off'}</button></div><div class="sh-presets">${Object.keys(PRESETS).map(k => `<button data-preset="${k}" aria-label="${PRESETS[k].name}">${presetIcon(k)}${PRESETS[k].name}</button>`).join('')}</div>
@@ -2094,7 +2095,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (e.target.id === 'shDraw') { shMode = 'draw'; draft = []; preview = null; shSel = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shCancelDraw') { shMode = 'edit'; draft = []; preview = null; renderShaperUI(); shDraw(); return; }
     if (e.target.id === 'shUndoPt') { draft.pop(); preview = null; renderShaperUI(); shDraw(); return; }
-    if (e.target.id === 'shFinish') { finishDraw(); return; }
+    if (e.target.id === 'shFinish') { finishDraw(false); return; }
     if (e.target.id === 'shStraight') { rm.shape = ptsOf(rm).map(q => ({ ...q, c: 0 })); commitShape(rm, true); }
   });
   // keep the outline's top-left at 0,0, update the room size, and keep furniture where it was on the floor
@@ -2130,7 +2131,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     sx.fillStyle = T.floor; sx.fill(P);
     // furniture, faintly, so you can see what fits
     sx.save(); sx.globalAlpha = .35;
-    for (const it of rm.items) { if (it.id === 'window') continue; const [cx, cy] = shS(it.x, it.y); sx.save(); sx.translate(cx, cy); sx.rotate(rad(it.a)); sx.fillStyle = T['c-' + ((C[it.id] && C[it.id].col) || 'store')] || T['c-store']; sx.fillRect(-it.w * shK / 2, -it.d * shK / 2, it.w * shK, it.d * shK); sx.restore(); }
+    for (const it of rm.items) { if (it.id === 'window') continue; const [cx, cy] = shS(it.x, it.y); sx.save(); sx.translate(cx, cy); sx.rotate(rad(it.a)); if (it.id === 'iwall') sx.globalAlpha = 1; sx.fillStyle = it.id === 'iwall' ? T.wall : T['c-' + ((C[it.id] && C[it.id].col) || 'store')] || T['c-store']; sx.fillRect(-it.w * shK / 2, -it.d * shK / 2, it.w * shK, it.d * shK); sx.restore(); }
     sx.restore();
     // wall lengths
     sx.font = '700 11px Inter, sans-serif'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
@@ -2203,11 +2204,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (draft.length >= 3 && Math.hypot(px - fx, py - fy) < 16) { const a = draft[draft.length - 1]; return { x: f.x, y: f.y, close: true, len: Math.hypot(f.x - a.x, f.y - a.y), ang: Math.atan2(f.y - a.y, f.x - a.x) * 180 / Math.PI }; }
     return snapDraw(draft[draft.length - 1], wx, wy);
   }
-  function finishDraw() {
-    const rm = shRoom(); if (!rm || draft.length < 3) return;
-    rm.shape = draft.map(q => ({ x: q.x, y: q.y, c: 0 }));
+  // drawn walls go INTO the room you're shaping as wall pieces; the room's own outline is never replaced
+  function finishDraw(closed) {
+    const rm = shRoom(); if (!rm || draft.length < 2) return;
+    const pts = closed ? [...draft, draft[0]] : draft;
+    let n = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const A = pts[i], B = pts[i + 1], len = Math.hypot(B.x - A.x, B.y - A.y); if (len < 10) continue;
+      rm.items.push({ uid: S.uid++, id: 'iwall', name: 'Wall', w: Math.round(len) + 10, d: 10, x: +((A.x + B.x) / 2).toFixed(1), y: +((A.y + B.y) / 2).toFixed(1), a: ((Math.round(Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI) % 360) + 360) % 360, tier: 'standard', later: false });
+      n++;
+    }
     shMode = 'edit'; draft = []; preview = null; shSel = null;
-    commitShape(rm, true); toast(`${rm.name}: new walls drawn`);
+    save(); renderShaperUI(); shDraw();
+    toast(n ? `${n} wall${n > 1 ? 's' : ''} added inside ${rm.name}. The room itself hasn't changed.` : 'Nothing drawn');
   }
   const shPos = e => { const b = shc.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   function shZoomAt(nk, px, py) { const wx = (px - shOX) / shK, wy = (py - shOY) / shK; shK = Math.max(shFitK * .5, Math.min(shFitK * 12, nk)); shOX = px - wx * shK; shOY = py - wy * shK; shDraw(); }
@@ -2298,7 +2307,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     if (d.kind === 'draw') {
       if (!d.moved) { preview = null; if (d.started) { draft = []; renderShaperUI(); } shDraw(); toast('Hold and drag to draw a wall'); return; } // taps never add a wall
       const q = preview || (e ? draftPoint(...shPos(e)) : null); preview = null; if (!q) return;
-      if (q.close) { finishDraw(); return; }
+      if (q.close) { finishDraw(true); return; }
       const last = draft[draft.length - 1];
       if (!last || Math.hypot(q.x - last.x, q.y - last.y) >= 10) draft.push({ x: q.x, y: q.y });
       renderShaperUI(); shDraw(); return;
@@ -2377,7 +2386,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     const out = [], solid = r.items.filter(it => !isSoft(it) && !it.later);
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
       const a = solid[i], b = solid[j];
-      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || !overlap(a, b)) continue;
+      if (tucked(a, b) || (a.id === 'door' && b.id === 'door') || (a.id === 'iwall' && b.id === 'iwall') || !overlap(a, b)) continue;
       if (a.id === 'door' || b.id === 'door') { const door = a.id === 'door' ? a : b; out.push({ kind: 'door', door, it: door === a ? b : a }); }
       else out.push({ kind: 'overlap', a, b });
     }
