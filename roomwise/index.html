@@ -290,6 +290,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .pw button { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0 12px; cursor: pointer; }
 .strength { display: flex; gap: 4px; } .strength i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
 .strength.s1 i:nth-child(-n+1) { background: var(--danger); } .strength.s2 i:nth-child(-n+2) { background: var(--warn); } .strength.s3 i:nth-child(-n+3) { background: var(--ok); } .strength.s4 i { background: var(--ok); }
+.onb-guest { width: 100%; margin-top: 4px; }
 .onb-foot-note { margin: 0; text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; }
 .cost-card { width: 100%; max-width: 300px; align-self: center; box-sizing: border-box; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
 .cc-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
@@ -2911,7 +2912,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
             ${up ? '<div class="strength" id="oStr"><i></i><i></i><i></i><i></i></div><small id="oStrT" style="color:var(--muted);font-size:12px">Use 8 or more characters with a number and a capital letter.</small>' : ''}</div>
           ${up ? '' : '<button class="onb-link" id="oForgot">Forgot password?</button>'}
           <p class="onb-err" id="oErr" role="alert"></p>
-          <button class="onb-link" id="oGuest">Continue without an account</button>
+          <button class="btn onb-guest" id="oGuest">Skip: use Roomwise without an account</button>
           <p class="onb-note">Demo only: nothing is sent anywhere. Your name and email stay on this device and your password is never saved.</p>`;
       }
       case 'tour0': return `${ART.tour0}<h1>All your moving info <span>in one place</span></h1><p class="lead">No more notes spread across your phone. Keep your house details, money, room sizes, furniture, shopping list and the people helping you together, so you can find anything in seconds.</p>`;
@@ -2960,7 +2961,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     [...$('onbDots').children].forEach((d, j) => d.classList.toggle('on', j === onb.i));
     const k = pages[onb.i];
     $('onbBack').hidden = onb.i === 0;
-    $('onbSkip').hidden = !['tour0', 'tour1', 'tour2', 'tour3', 'money'].includes(k);
+    $('onbSkip').hidden = !['account', 'tour0', 'tour1', 'tour2', 'tour3', 'money'].includes(k);
     $('onbNote').hidden = k !== 'money';
     $('onbNext').textContent = { welcome: 'Get started', account: onb.mode === 'signup' ? 'Create account' : 'Sign in', choose: 'Continue', money: 'Continue', house: 'Continue', done: 'Open Roomwise' }[k] || 'Next';
     // keep keyboard focus out of off-screen pages
@@ -3028,7 +3029,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   }
   $('onbNext').addEventListener('click', onbNext);
   $('onbBack').addEventListener('click', () => onbGo(onb.i - 1));
-  $('onbSkip').addEventListener('click', () => { const pages = onbPages(), k = pages[onb.i]; onbGo(k === 'money' ? onb.i + 1 : pages.indexOf('choose')); });
+  $('onbSkip').addEventListener('click', () => { const pages = onbPages(), k = pages[onb.i]; if (k === 'account') { onb.email = ''; $('oErr').textContent = ''; toast('Skipped. You can add an account later in Settings'); } onbGo(k === 'money' || k === 'account' ? onb.i + 1 : pages.indexOf('choose')); });
   $('onbTrack').addEventListener('input', e => {
     const k = e.target.dataset.o; if (k) onb[k] = e.target.value;
     if (e.target.id === 'oPw' && $('oStr')) {
